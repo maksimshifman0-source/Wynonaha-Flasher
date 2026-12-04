@@ -1,0 +1,112 @@
+ESP32-S3  8MB   брюс
+ESP32-S3  8MB   1
+ESP32     —     Bruce CYD-2432S028
+ESP32     —     Esp-Hack 0.96 oled
+ESP32     —     Esp-Hack 1.3 oled
+ESP32     —     FreqFoxRF Esp32 Worom
+ESP32     —     Marauder Mini
+ESP32     —     Paper display bruce
+ESP32     —     TV-B-GONE BIN
+ESP32     —     WiFiX-DualBand-Deauther
+ESP32-C3  —     Better Pocket Puter!
+ESP32-C3  —     Bruce C3 (latest)
+ESP32-C3  —     C3 ZERO BY @JustHongYur
+ESP32-C3  —     C3 ZERO OLD
+ESP32-C3  —     C3 multiplayer gamebox
+ESP32-C3  —     EVIL MOCHI
+ESP32-C3  —     Esp32-c3 mini Ble Jam
+ESP32-C3  —     Esp32-c3 mini graber
+ESP32-C3  —     Fish feeder
+ESP32-C3  —     Flipper Zero C3
+ESP32-C3  —     FreqFoxRF
+ESP32-C3  —     Pocket Puter
+ESP32-C3  —     TV-B-GONE C3 MINI
+ESP32-C3  —     Tv-B-Gone C3 (new)
+ESP32-C3  —     TvBGone EU C3
+ESP32-C3  —     Xiaozhi.ai
+ESP32-C3  —     blueJammer c3
+ESP32-C3  —     bruce c3 oled
+ESP32-C5  —     Bruce C5 Supermini
+ESP32-C5  —     C5 1.47
+ESP32-C5  —     Esp32-c5 N8R8 bruce
+ESP32-C5  —     Esp32C5 Zero
+ESP32-C5  —     bruce c5 mini 1.47 by dongquan
+ESP32-S3  —     Bad USB Esp32-S3-Super-Mini
+ESP32-S3  —     Ble Jammer S3 Supermini
+ESP32-S3  —     Bruce S3 1.9
+ESP32-S3  —     Bruce S3 super mini
+ESP32-S3  —     Bruce S3/S3 Supermini 1.47inch
+ESP32-S3  —     Bruce S3/S3 Supermini 1.54
+ESP32-S3  —     Bruce S3/S3 Supermini 1.9
+ESP32-S3  —     Bruce S3/S3 supermini 1.14
+ESP32-S3  —     Bruce Smoochiee Board
+ESP32-S3  —     CYD S3 Bruce
+ESP32-S3  —     Flipper S3
+ESP32-S3  —     Flipper s3 mini
+ESP32-S3  —     Jammer RF Esp32-S3-Super-Mini
+ESP32-S3  —     Tv-B-Gone S3
+ESP32-S3  —     Tv-B-Gone S3 (new)
+ESP32-S3  —     flipper s3 n16r8 with oled
+ESP32-S3  —     Flipper S3 Oled 0.96
+ESP32     —     Bruce 1.17 arduino nesso n1
+ESP32     —     Bruce 1.17 Awok Mini
+ESP32     —     Bruce 1.17 Awok Touch
+ESP32     —     Bruce 1.17 CYD 2432S028
+ESP32     —     Bruce 1.17 CYD 2432W328C
+ESP32     —     Bruce 1.17 CYD 2432W328C 2
+ESP32     —     Bruce 1.17 CYD 2432W328R or S024R
+ESP32     —     Bruce 1.17 CYD 2USB
+ESP32     —     Bruce 1.17 CYD 3248S035C
+ESP32     —     Bruce 1.17 CYD 3248S035R
+ESP32     —     Bruce 1.17 elecrow 24B
+ESP32     —     Bruce 1.17 elecrow 28B
+ESP32-S3  —     Bruce 1.17 elecrow advance 35 s3
+ESP32-S3  —     Bruce 1.17 ES3C28P
+ESP32     —     Bruce 1.17 esp wroom32 ili9341
+ESP32     —     Bruce 1.17 esp wroom32 st7789
+ESP32-C5  —     Bruce 1.17 esp32 c5 tft ST7789 170x320
+ESP32-C5  —     Bruce 1.17 esp32 c5 tft ST7789 240x320
+ESP32-C5  —     Bruce 1.17 esp32 c5 tft
+ESP32-C5  —     Bruce 1.17 esp32 c5
+ESP32-S3  —     Bruce 1.17 esp32 s3 devkitc 1 psram
+ESP32-S3  —     Bruce 1.17 esp32 s3 devkitc 1
+ESP32     —     Bruce 1.17 Freenove FNK0104AB
+ESP32     —     Bruce 1.17 lilka
+ESP32     —     Bruce 1.17 lilygo t deck pro
+ESP32     —     Bruce 1.17 lilygo t deck
+ESP32-S3  —     Bruce 1.17 lilygo t display s3 mmc
+ESP32-S3  —     Bruce 1.17 lilygo t display S3 pro
+ESP32-S3  —     Bruce 1.17 lilygo t display s3 touch mmc
+ESP32-S3  —     Bruce 1.17 lilygo t display s3 touch
+ESP32-S3  —     Bruce 1.17 lilygo t display s3
+ESP32     —     Bruce 1.17 lilygo t display ttgo
+ESP32     —     Bruce 1.17 lilygo t embed cc1101
+ESP32     —     Bruce 1.17 lilygo t embed
+ESP32     —     Bruce 1.17 lilygo t hmi
+ESP32     —     Bruce 1.17 lilygo t lora pager
+ESP32-S3  —     Bruce 1.17 lilygo t watch s3
+ESP32     —     Bruce 1.17 lilygo t watch ultra
+ESP32     —     Bruce 1.17 lilygo t4
+ESP32-S3  —     Bruce 1.17 m5stack atoms3
+ESP32     —     Bruce 1.17 m5stack cardputer
+ESP32     —     Bruce 1.17 m5stack core16mb
+ESP32     —     Bruce 1.17 m5stack core2
+ESP32     —     Bruce 1.17 m5stack core4mb
+ESP32-S3  —     Bruce 1.17 m5stack cores3
+ESP32-S3  —     Bruce 1.17 m5stack cplus1 1
+ESP32-S3  —     Bruce 1.17 m5stack cplus2
+ESP32     —     Bruce 1.17 m5stack dinmeter
+ESP32     —     Bruce 1.17 m5stack stackchan
+ESP32-S3  —     Bruce 1.17 m5stack sticks3
+ESP32-P4  —     Bruce 1.17 m5stack tab5
+ESP32     —     Bruce 1.17 Marauder V4 V6
+ESP32     —     Bruce 1.17 Marauder v61
+ESP32     —     Bruce 1.17 Marauder v7
+ESP32-C5  —     Bruce 1.17 nm cyd c5
+ESP32     —     Bruce 1.17 Phantom S024R
+ESP32     —     Bruce 1.17 reaper
+ESP32-S3  —     Bruce 1.17 S3 supermini madara
+ESP32-S3  —     Bruce 1.17 seeedstudio xiao esp32s3
+ESP32     —     Bruce 1.17 smoochiee board
+ESP32     —     Bruce 1.17 WaveSentry R1
+ESP32-C5  —     Bruce 1.17 waveshare c5 35

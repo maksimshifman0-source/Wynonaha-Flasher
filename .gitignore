@@ -1,0 +1,14 @@
+venv/
+__pycache__/
+*.pyc
+dist_nuitka/
+dist_nuitka_debug/
+dist_nuitka_final/
+dist_nuitka_test/
+esptool_temp/
+esptool.exe
+esptool.zip
+admin_mode.txt
+error_log.txt
+app/main.py.bak*
+app/main.py.backup_before_patch

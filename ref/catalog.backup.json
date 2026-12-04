@@ -1,0 +1,39 @@
+{
+  "version": "1.0",
+  "firmwares": [
+    {
+      "id": "брюс-1",
+      "name": "брюс",
+      "version": "1",
+      "chip": "ESP32-S3",
+      "form_factor": "Обычная",
+      "flash_size": "8MB",
+      "psram": "Без PSRAM",
+      "author": "wynonaha",
+      "description": "укп",
+      "bin": "Bruce-esp32-s3-devkitc-1.bin",
+      "wiring_images": [
+        "diy-smoochiee-board.jpg"
+      ],
+      "sha256": "580b26c42dbfd4d205dc852f02a4b5ab9eaf8adc93abc4cf258032affe875e6e",
+      "status": "published"
+    },
+    {
+      "id": "1-1",
+      "name": "1",
+      "version": "1",
+      "chip": "ESP32-S3",
+      "form_factor": "Обычная",
+      "flash_size": "8MB",
+      "psram": "Без PSRAM",
+      "author": "wynonaha",
+      "description": "1",
+      "bin": "Bruce-esp32-s3-devkitc-1.bin",
+      "wiring_images": [
+        "diy-smoochiee-board.jpg"
+      ],
+      "sha256": "580b26c42dbfd4d205dc852f02a4b5ab9eaf8adc93abc4cf258032affe875e6e",
+      "status": "published"
+    }
+  ]
+}

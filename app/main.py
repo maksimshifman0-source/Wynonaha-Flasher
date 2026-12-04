@@ -1,0 +1,3119 @@
+import sys
+import os
+import json
+import math
+import re
+import time
+import subprocess
+import urllib.request
+import urllib.error
+import serial
+import serial.tools.list_ports
+from PySide6.QtWidgets import (
+    QApplication, QGridLayout, QMainWindow, QWidget, QVBoxLayout,
+    QHBoxLayout, QPushButton, QListWidget, QLabel, QListWidgetItem,
+    QSplitter, QTextEdit, QMessageBox, QProgressBar,
+    QDialog, QScrollArea, QToolButton, QTabWidget, QComboBox,
+    QFileDialog, QInputDialog, QLineEdit, QTreeWidget, QTreeWidgetItem
+)
+from PySide6.QtCore import Qt, QThread, Signal, QSize, QByteArray, QTimer, QPointF, QRectF
+from PySide6.QtGui import QPixmap, QFont, QIcon, QShortcut, QKeySequence, QColor, QPalette, QPainter, QPen, QBrush, QPainterPath, QPolygonF
+from app.generator import AddFirmwareDialog
+
+os.environ["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
+import multiprocessing
+multiprocessing.freeze_support()
+
+# Все пути — от папки приложения (в сборке это папка бинарника)
+if getattr(sys, "frozen", False):
+    BASE_DIR = os.path.dirname(sys.executable)
+else:
+    BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FIRMWARE_DIR = os.path.join(BASE_DIR, "firmware")
+SETTINGS_FILE = os.path.join(BASE_DIR, "settings.json")
+
+# --- GitHub ---
+# Значения по умолчанию; их можно менять на вкладке "Настройки"
+PRIVATE_REPO_DEFAULT = ""   # приватный репо с бинами, напр. "user/wynonaha-bins"
+PUBLIC_REPO_DEFAULT = ""    # публичный репо-конструктор, напр. "user/wynonaha-firmware"
+
+# В собранной версии esptool зовём через свой бинарник-воркер
+if getattr(sys, "frozen", False):
+    ESPTOOL_CMD = [sys.executable, "--esptool-worker"]
+else:
+    ESPTOOL_CMD = [sys.executable, "-m", "esptool"]
+
+# --- ТЕМЫ ---
+THEMES = {
+    "dark": {
+        "card_bg": "#1e1e1e", "card_text": "#ccc", "title_fg": "#4caf50",
+        "monitor_bg": "#111", "monitor_fg": "#0f0",
+        "flashlog_bg": "#111", "flashlog_fg": "#aaa",
+        "border": "#444", "muted": "#888",
+    },
+    "light": {
+        "card_bg": "#ffffff", "card_text": "#222", "title_fg": "#2e7d32",
+        "monitor_bg": "#111", "monitor_fg": "#0f0",
+        "flashlog_bg": "#f2f2f2", "flashlog_fg": "#333",
+        "border": "#bbb", "muted": "#666",
+    },
+}
+
+CUSTOM_SCREENS = {
+    "Без экрана": None,
+    "ILI9341 2.8\" (320x240)": (320, 240, False),
+    "ST7789 1.72\" (320x240)": (320, 240, False),
+    "ST7789 1.54\" (240x240)": (240, 240, False),
+    "ST7789 1.47\" (172x320, вытянутый)": (172, 320, False),
+    "ST7789 0.96\" (160x80)": (160, 80, False),
+    "ST7735 1.8\" (160x128)": (160, 128, False),
+    "GC9A01 круглый 1.28\" (240x240)": (240, 240, False),
+    "SSD1306 OLED 0.96\" (128x64)": (128, 64, True),
+    "SSD1306 OLED 0.91\" (128x32)": (128, 32, True),
+    "SSD1306 OLED 1.3\" (128x64)": (128, 64, True),
+    "SH1106 OLED 1.3\" (128x64)": (128, 64, True),
+    "SH1106 OLED 0.96\" (128x64)": (128, 64, True),
+    "SSD1306 OLED 0.49\" (64x32)": (64, 32, True),
+    "SSD1306 OLED 0.42\" (72x40)": (72, 40, True),
+}
+CUSTOM_EMOTIONS = ["Нейтрально", "Радость", "Радость 2", "Смех", "Грусть", "Плач", "Плач 2", "Злость", "Злость 2", "Злость 3", "Сон", "Дремота", "Удивление", "Влюблённость", "Влюблённость 2", "Подмигивание", "Смущение", "Скука", "Головокружение", "Пение", "Улыбка", "Сакура", "Пчёлка", "Полиция", "Дождь", "UwU"]
+CUSTOM_MODULES = {
+    "Wi-Fi": "Подключение к точке доступа, обновления по воздуху",
+    "Bluetooth": "BLE-соединение со смартфоном",
+    "NRF24L01": "Радиомодуль 2.4 ГГц: связь с устройствами и сниффинг",
+    "PN532 (NFC)": "NFC/RFID: чтение меток и эмуляция",
+    "CC1101": "Суб-ГГц радиомодуль: 315/433/868 МГц, приём и передача",
+    "LED": "RGB-индикация статуса (WS2812 или простой светодиод)",
+    "ИК (IR)": "ИК-приёмник и передатчик: пульты и команды",
+    "Кнопки": "Физические кнопки на корпусе",
+    "Датчики": "Температура, влажность, освещённость",
+    "Динамик": "Звуки и голосовые реакции",
+}
+
+CUSTOM_KINDS = {
+    "Компаньон (базовая)": "Эмоции, экран, монитор — твой робот-компаньон",
+    "Брюс": "Мультитул: радио 2.4 ГГц, NFC, ИК, Wi-Fi — швейцарский нож",
+    "Медиостанция": "Плеер, экран-статус, управление медиа",
+}
+
+KIND_MODULES = {
+    "Компаньон (базовая)": ["Wi-Fi", "Bluetooth", "Кнопки", "Датчики", "Динамик", "LED"],
+    "Брюс": ["Wi-Fi", "Bluetooth", "NRF24L01", "PN532 (NFC)", "CC1101", "ИК (IR)", "LED", "Кнопки"],
+    "Медиостанция": ["Wi-Fi", "Bluetooth", "Динамик", "LED", "Кнопки"],
+}
+CUSTOM_FEATURES = {
+    "Анимации (GIF)": "80+ анимаций: интро, случайные эмоции, мигание глаз",
+    "Часы и погода": "Время, дата, погода и батарея на экране",
+    "Уведомления (Chronos)": "Звонки, SMS и приложения с телефона по BLE",
+    "Навигация (Google Maps)": "Повороты и расстояние на экране",
+    "Сенсор касаний": "Реакции на тап и свайп",
+    "Звуки (buzzer)": "Мелодии интро, уведомлений и касаний",
+    "Интро при загрузке": "Стартовая анимация при включении",
+    "Музыка + GIF": "Плеер с анимацией под трек",
+    "Панель управления (веб)": "Настройка через браузер: Wi-Fi, звуки, пины",
+}
+KIND_FEATURES = {
+    "Компаньон (базовая)": list(CUSTOM_FEATURES),
+    "Брюс": ["Интро при загрузке", "Звуки (buzzer)", "Панель управления (веб)"],
+    "Медиостанция": ["Музыка + GIF", "Часы и погода", "Звуки (buzzer)", "Панель управления (веб)"],
+}
+
+# --- Встроенный каталог (подборка Danutz-DIY): шьётся прямо с GitHub-релизов ---
+DANUTZ_FIRMWARES = [
+    {"id": "bruce_cyd_2432s028", "name": "Bruce · CYD 2432S028 (классика)", "version": "1.17",
+     "author": "Danutz-DIY / Bruce", "type": "Bruce", "chip": "ESP32 (CYD)", "form_factor": "Обычная", "psram": "Без PSRAM",
+     "bin_url": "latest:BruceDevices/firmware:Bruce-CYD-2432S028.bin", "status": "published",
+     "description": "Мультитул: Wi-Fi, Bluetooth, радио 2.4 ГГц, NFC/RFID, ИК, BadUSB. Классический CYD с одним micro-USB."},
+    {"id": "bruce_cyd_2usb", "name": "Bruce · CYD 2USB", "version": "1.17",
+     "author": "Danutz-DIY / Bruce", "type": "Bruce", "chip": "ESP32 (CYD)", "form_factor": "Обычная", "psram": "Без PSRAM",
+     "bin_url": "latest:BruceDevices/firmware:Bruce-CYD-2USB.bin", "status": "published",
+     "description": "Bruce для варианта CYD с двумя портами (micro-USB + USB-C)."},
+    {"id": "bruce_cyd_328c", "name": "Bruce · CYD 2432W328C (тач)", "version": "1.17",
+     "author": "Danutz-DIY / Bruce", "type": "Bruce", "chip": "ESP32 (CYD)", "form_factor": "Обычная", "psram": "Без PSRAM",
+     "bin_url": "latest:BruceDevices/firmware:Bruce-CYD-2432W328C.bin", "status": "published",
+     "description": "Bruce для CYD с ёмкостным тачскрином (W328C)."},
+    {"id": "bruce_cyd_328r", "name": "Bruce · CYD 2432W328R / S024R", "version": "1.17",
+     "author": "Danutz-DIY / Bruce", "type": "Bruce", "chip": "ESP32 (CYD)", "form_factor": "Обычная", "psram": "Без PSRAM",
+     "bin_url": "latest:BruceDevices/firmware:Bruce-CYD-2432W328R-or-S024R.bin", "status": "published",
+     "description": "Bruce для CYD с резистивным тачскрином (W328R / S024R)."},
+    {"id": "bruce_cyd_3248c", "name": "Bruce · CYD 3.5\" 3248S035C", "version": "1.17",
+     "author": "Danutz-DIY / Bruce", "type": "Bruce", "chip": "ESP32 (CYD)", "form_factor": "Обычная", "psram": "Без PSRAM",
+     "bin_url": "latest:BruceDevices/firmware:Bruce-CYD-3248S035C.bin", "status": "published",
+     "description": "Bruce для CYD 3.5 дюйма с ёмкостным экраном."},
+    {"id": "bruce_cyd_3248r", "name": "Bruce · CYD 3.5\" 3248S035R", "version": "1.17",
+     "author": "Danutz-DIY / Bruce", "type": "Bruce", "chip": "ESP32 (CYD)", "form_factor": "Обычная", "psram": "Без PSRAM",
+     "bin_url": "latest:BruceDevices/firmware:Bruce-CYD-3248S035R.bin", "status": "published",
+     "description": "Bruce для CYD 3.5 дюйма с резистивным экраном."},
+    {"id": "marauder_cyd_2432s028", "name": "Marauder · CYD 2432S028", "version": "1.21.0",
+     "author": "Danutz-DIY / Marauder", "type": "Marauder", "chip": "ESP32 (CYD)", "form_factor": "Обычная", "psram": "Без PSRAM",
+     "bin_url": "latest:justcallmekoko/ESP32Marauder:cyd_2432S028.bin", "status": "published",
+     "description": "Анализатор Wi-Fi/BLE: скан точек доступа, клиентов, сниффинг. Только для тестирования собственных сетей."},
+    {"id": "marauder_cyd_2usb", "name": "Marauder · CYD 2432S028 (2 USB)", "version": "1.21.0",
+     "author": "Danutz-DIY / Marauder", "type": "Marauder", "chip": "ESP32 (CYD)", "form_factor": "Обычная", "psram": "Без PSRAM",
+     "bin_url": "latest:justcallmekoko/ESP32Marauder:cyd_2432S028_2usb.bin", "status": "published",
+     "description": "Marauder для варианта CYD с двумя портами."},
+    {"id": "marauder_cyd_guition", "name": "Marauder · CYD 2432S024 (Guition)", "version": "1.21.0",
+     "author": "Danutz-DIY / Marauder", "type": "Marauder", "chip": "ESP32 (CYD)", "form_factor": "Обычная", "psram": "Без PSRAM",
+     "bin_url": "latest:justcallmekoko/ESP32Marauder:cyd_2432S024_guition.bin", "status": "published",
+     "description": "Marauder для CYD 2432S024 (Guition / RL Phantom)."},
+    {"id": "mochi_c3_supermini", "name": "Mochi · Компаньон ESP32-C3 SuperMini", "version": "1.0",
+     "author": "DasaiMochi (MazBayID)", "type": "Компаньон", "chip": "ESP32-C3", "form_factor": "SuperMini", "psram": "Без PSRAM",
+     "bin_url": "ziplatest:MazBayID/Dasai-Mochi-Bot-firmware-for-ESP32-C3-Super-Mini:DasaiMochi-SuperMini-merged.bin", "status": "published",
+     "description": "Компаньон в стиле Dasai Mochi: живые глаза на OLED, реакции на касания, настройка через точку DasaiMochi-Setup. Merged-бин шьётся на 0x0 — подходит для первой прошивки платы."},
+    {"id": "marauder_cyd_3_5", "name": "Marauder · CYD 3.5\"", "version": "1.21.0",
+     "author": "Danutz-DIY / Marauder", "type": "Marauder", "chip": "ESP32 (CYD)", "form_factor": "Обычная", "psram": "Без PSRAM",
+     "bin_url": "latest:justcallmekoko/ESP32Marauder:cyd_3_5_inch.bin", "status": "published",
+     "description": "Marauder для CYD 3.5 дюйма."},
+]
+
+# --- Распиновка модулей по чипам (для итога сборки) ---
+MODULE_PINS = {
+    "ESP32-S3": {
+        "Экран (SPI)": "SCK=12, MOSI=11, CS=10, DC=8, RST=9, BL=14",
+        "Экран (I2C OLED)": "SDA=1, SCL=2",
+        "Wi-Fi": "встроенный, пины не нужны",
+        "Bluetooth": "встроенный, пины не нужны",
+        "Кнопки": "BOOT=0, кнопка 2=47",
+        "Датчики": "I2C (общая с PN532): SDA=41, SCL=40",
+        "Динамик": "I2S: BCLK=15, LRCLK=16, DOUT=17",
+        "LED": "WS2812=48 (или обычный LED=46)",
+        "NRF24L01": "CE=38, CSN=39, SCK=21, MOSI=45, MISO=42",
+        "PN532 (NFC)": "I2C (общая с датчиками): SDA=41, SCL=40",
+        "CC1101": "SPI общий с NRF24 (SCK=21, MOSI=45, MISO=42), CS=6, GDO0=7",
+        "ИК (IR)": "приём=4, передача=5",
+    },
+    "ESP32-C3": {
+        "Экран (SPI)": "SCK=4, MOSI=5, CS=6, DC=7, RST=10",
+        "Экран (I2C OLED)": "SDA=0, SCL=1",
+        "Wi-Fi": "встроенный, пины не нужны",
+        "Bluetooth": "встроенный, пины не нужны",
+        "Кнопки": "BOOT=9 (одна кнопка — пинов мало)",
+        "Датчики": "I2C (общая с OLED): SDA=0, SCL=1",
+        "Динамик": "пьезо/buzzer=2",
+        "LED": "WS2812=3",
+        "NRF24L01": "CE=20, CSN=21, SCK=4, MOSI=5, MISO=8",
+        "PN532 (NFC)": "I2C (общая с OLED): SDA=0, SCL=1",
+        "CC1101": "SPI (SCK=4, MOSI=5, MISO=8), CS=6",
+        "ИК (IR)": "приём=2, передача=10",
+    },
+}
+
+# Для юзер-версии: значения зашиваются в код на этапе сборки
+CATALOG_URL_DEFAULT = ""
+GITHUB_TOKEN_DEFAULT = ""
+
+# --- 1. КЛАСС ДЛЯ ОПРЕДЕЛЕНИЯ ЧИПА ---
+class ChipDetector(QThread):
+    result_ready = Signal(str, str, bool)
+    def __init__(self, port, description):
+        super().__init__()
+        self.port = port
+        self.description = description
+    def run(self):
+        known_chips = ["CH340", "CH343", "CP210", "USB-SERIAL", "USB Enhanced", "USB JTAG", "USB Serial", "USB UART"]
+        if not any(c in self.description for c in known_chips):
+            self.result_ready.emit(self.port, "", False)
+            return
+        try:
+            result = subprocess.run(
+                ESPTOOL_CMD + ["--port", self.port, "flash-id"],
+                capture_output=True, text=True, timeout=25
+            )
+            out = (result.stdout or "") + (result.stderr or "")
+            chip = ""
+            flash = ""
+            for line in out.splitlines():
+                if "Chip type:" in line:
+                    chip = line.split("Chip type:")[-1].strip()
+                elif "Chip is " in line:
+                    chip = line.split("Chip is")[-1].strip()
+                elif "Detected flash size:" in line:
+                    flash = line.split("Detected flash size:")[-1].strip()
+            if chip:
+                chip = chip.split("(")[0].strip()
+                text = chip + (" | Flash: " + flash if flash else "")
+                self.result_ready.emit(self.port, text, True)
+            else:
+                print("Нет ответа от чипа на порту", self.port)
+                self.result_ready.emit(self.port, "", False)
+        except Exception as e:
+            print("Ошибка детекта", self.port, ":", e)
+            self.result_ready.emit(self.port, "", False)
+
+class FlashWorker(QThread):
+    progress = Signal(str, int)
+    log_line = Signal(str)
+    finished = Signal(bool)
+
+    def __init__(self, port, bin_path, chip_type, erase_only=False, bin_url=None, remote_token=None):
+        super().__init__()
+        self.port = port
+        self.bin_path = bin_path
+        self.chip_type = chip_type or ""
+        self.erase_only = erase_only
+        self.bin_url = bin_url
+        self.remote_token = remote_token
+
+    def run_esptool(self, args, baud=None):
+        cmd = ESPTOOL_CMD + ["--port", self.port]
+        if baud:
+            cmd += ["--baud", str(baud)]
+        cmd += args
+        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
+        for line in proc.stdout:
+            self.log_line.emit(line.rstrip("\n"))
+            if not self.erase_only and "%" in line and "(" in line:
+                try:
+                    pct = int(line.split("(")[-1].split("%")[0].strip())
+                    self.progress.emit(f"Запись ({pct}%)...", 10 + int((pct / 100) * 85))
+                except: pass
+        proc.wait()
+        return proc.returncode
+
+    def run(self):
+        self.log_line.emit("=== Начало операции ===")
+        try:
+            if "S3" in self.chip_type: self.chip_val = "esp32s3"
+            elif "C3" in self.chip_type: self.chip_val = "esp32c3"
+            elif "C5" in self.chip_type: self.chip_val = "esp32c5"
+            elif "P4" in self.chip_type: self.chip_val = "esp32p4"
+            elif "C3" in self.chip_type: self.chip_val = "esp32c3"
+            elif "CYD" in self.chip_type: self.chip_val = "esp32"
+            else: self.chip_val = "esp32s3"
+
+            if self.erase_only:
+                self.progress.emit("Стирание...", 5)
+                rc = self.run_esptool(["erase-flash"])
+                self.log_line.emit(f"Код завершения: {rc}")
+                self.progress.emit("Готово!", 100 if rc == 0 else 0)
+                self.finished.emit(rc == 0)
+                return
+
+            if not os.path.exists(self.bin_path):
+                if self.bin_url:
+                    self.progress.emit("Скачивание прошивки...", 2)
+                    zip_inner = None
+                    if self.bin_url.startswith("ziplatest:"):
+                        repo, zip_inner = self.bin_url[len("ziplatest:"):].split(":", 1)
+                        api = f"https://api.github.com/repos/{repo}/releases/latest"
+                        self.log_line.emit(f"Ищу свежий релиз: {api}")
+                        with urllib.request.urlopen(api, timeout=60) as r:
+                            rel = json.loads(r.read().decode("utf-8"))
+                        pick = next((a for a in rel.get("assets", []) if a.get("name", "").lower().endswith(".zip")), None)
+                        if not pick:
+                            self.log_line.emit(f"zip не найден в релизе {rel.get('tag_name')}")
+                            self.progress.emit("Архив не найден", 0); self.finished.emit(False); return
+                        url = pick["browser_download_url"]
+                        self.log_line.emit(f"Найдено: {pick['name']} ({rel.get('tag_name')})")
+                    elif self.bin_url.startswith("latest:"):
+                        repo, suffix = self.bin_url[len("latest:"):].split(":", 1)
+                        api = f"https://api.github.com/repos/{repo}/releases/latest"
+                        self.log_line.emit(f"Ищу свежий релиз: {api}")
+                        with urllib.request.urlopen(api, timeout=60) as r:
+                            rel = json.loads(r.read().decode("utf-8"))
+                        pick = next((a for a in rel.get("assets", [])
+                                     if a.get("name", "").endswith(suffix)), None)
+                        if not pick:
+                            self.log_line.emit(f"Файл на суффикс {suffix} не найден в релизе {rel.get('tag_name')}")
+                            self.progress.emit("Файл прошивки не найден в релизе", 0)
+                            self.finished.emit(False)
+                            return
+                        url = pick["browser_download_url"]
+                        self.log_line.emit(f"Найдено: {pick['name']} ({rel.get('tag_name')})")
+                    else:
+                        url = self.bin_url
+                    self.log_line.emit(f"Скачиваю: {url}")
+                    req = urllib.request.Request(url)
+                    if self.remote_token:
+                        req.add_header("Authorization", f"Bearer {self.remote_token}")
+                    with urllib.request.urlopen(req, timeout=180) as r:
+                        data = r.read()
+                    if zip_inner:
+                        import zipfile, io
+                        with zipfile.ZipFile(io.BytesIO(data)) as z:
+                            member = next((n for n in z.namelist() if n.endswith(zip_inner)), None)
+                            if not member:
+                                self.log_line.emit(f"Внутри архива нет {zip_inner}: {z.namelist()}")
+                                self.progress.emit("Файл не найден в архиве", 0); self.finished.emit(False); return
+                            with open(self.bin_path, "wb") as f:
+                                f.write(z.read(member))
+                        self.log_line.emit(f"Распаковано: {member}")
+                    else:
+                        with open(self.bin_path, "wb") as f:
+                            f.write(data)
+                    self.log_line.emit(f"Скачано: {len(data)} байт")
+                else:
+                    self.log_line.emit("Файл прошивки не найден и сетевой каталог не задан")
+                    self.progress.emit("Файл прошивки не найден", 0)
+                    self.finished.emit(False)
+                    return
+
+            self.progress.emit("Стирание...", 5)
+            rc = self.run_esptool(["erase-flash"])
+            self.log_line.emit(f"Стирание: код {rc}")
+            self.progress.emit("Запись (0%)...", 10)
+            ok = False
+            for baud in (460800, 115200):
+                if baud != 460800:
+                    self.log_line.emit("460800 не сработала, пробую 115200...")
+                rc = self.run_esptool(["write-flash", "0x0", self.bin_path], baud=baud)
+                self.log_line.emit(f"Запись на {baud}: код {rc}")
+                if rc == 0:
+                    ok = True
+                    break
+            if ok:
+                self.progress.emit("Готово!", 100)
+                self.finished.emit(True)
+            else:
+                self.progress.emit("Ошибка (см. лог ниже)", 0)
+                self.finished.emit(False)
+        except Exception as e:
+            self.log_line.emit(f"Исключение: {e}")
+            self.progress.emit(f"Ошибка: {e}", 0)
+            self.finished.emit(False)
+
+class CatalogLoader(QThread):
+    done = Signal(object)
+    status = Signal(str)
+    def __init__(self, url, token):
+        super().__init__()
+        self.url = url
+        self.token = token
+    def run(self):
+        try:
+            req = urllib.request.Request(self.url)
+            if self.token:
+                req.add_header("Authorization", f"Bearer {self.token}")
+            with urllib.request.urlopen(req, timeout=30) as r:
+                data = json.loads(r.read().decode("utf-8"))
+            self.done.emit(data.get("firmwares", []))
+        except Exception as e:
+            self.status.emit(f"Сетевой каталог: {e}")
+            self.done.emit(None)
+
+# --- 3. МОНИТОР ---
+class MonitorWorker(QThread):
+    new_line = Signal(str)
+    def __init__(self, port, baud):
+        super().__init__()
+        self.port = port
+        self.baud = baud
+        self.running = True
+        self.ser = None
+    def run(self):
+        opened = False
+        while self.running and not opened:
+            try:
+                self.ser = serial.Serial(self.port, self.baud, timeout=0.1)
+                opened = True
+            except Exception:
+                self.msleep(300)
+        if not self.running:
+            return
+        errors_in_a_row = 0
+        while self.running:
+            try:
+                data = self.ser.readline()
+                errors_in_a_row = 0
+                if data:
+                    try:
+                        text = data.decode('utf-8', errors='replace').strip()
+                        if text: self.new_line.emit(text)
+                    except: pass
+            except Exception:
+                errors_in_a_row += 1
+                if errors_in_a_row >= 20:
+                    self.new_line.emit("!!! Порт недоступен. Переподключаюсь, если плата вернётся...")
+                    errors_in_a_row = 0
+                try:
+                    self.ser.close()
+                except: pass
+                self.msleep(500)
+                reopened = False
+                while self.running and not reopened:
+                    try:
+                        self.ser = serial.Serial(self.port, self.baud, timeout=0.1)
+                        reopened = True
+                    except Exception:
+                        self.msleep(300)
+        try:
+            self.ser.close()
+        except: pass
+    def send(self, text):
+        if self.ser and self.ser.is_open:
+            try: self.ser.write((text + "\n").encode('utf-8'))
+            except: pass
+    def stop(self):
+        self.running = False
+
+# --- 4. ПРОСМОТР КАРТИНОК ---
+class ImageViewer(QDialog):
+    def __init__(self, image_path, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Просмотр схемы")
+        self.resize(900, 700)
+        self.scale_factor = 1.0
+        self.last_pos = None
+
+        layout = QVBoxLayout(self)
+        self.label = QLabel()
+        self.label.setAlignment(Qt.AlignCenter)
+        self.pixmap = QPixmap(image_path)
+
+        self.scroll = QScrollArea()
+        self.scroll.setWidgetResizable(False)
+        self.scroll.setStyleSheet("background-color: #222; border: none;")
+        self.scroll.setWidget(self.label)
+        self.scroll.viewport().installEventFilter(self)
+        layout.addWidget(self.scroll)
+
+        btn_row = QHBoxLayout()
+        btn_zoom_in = QPushButton("Увеличить (+)")
+        btn_zoom_in.clicked.connect(lambda: self.zoom(1.2))
+        btn_zoom_out = QPushButton("Уменьшить (-)")
+        btn_zoom_out.clicked.connect(lambda: self.zoom(0.8))
+        btn_reset = QPushButton("Сбросить")
+        btn_reset.clicked.connect(self.reset_zoom)
+        btn_row.addWidget(btn_zoom_in)
+        btn_row.addWidget(btn_zoom_out)
+        btn_row.addWidget(btn_reset)
+        layout.addLayout(btn_row)
+
+        self.reset_zoom()
+
+    def reset_zoom(self):
+        if not self.pixmap.isNull():
+            self.scale_factor = 1.0
+            self.scaled_pixmap = self.pixmap.scaled(self.scroll.size(), Qt.KeepAspectRatio, Qt.SmoothTransformation)
+            self.label.setPixmap(self.scaled_pixmap)
+            self.label.resize(self.scaled_pixmap.size())
+            self.scale_factor = self.scaled_pixmap.width() / self.pixmap.width()
+
+    def zoom(self, factor):
+        self.scale_factor *= factor
+        if self.scale_factor < 0.1: self.scale_factor = 0.1
+        if self.scale_factor > 5.0: self.scale_factor = 5.0
+
+        new_size = self.pixmap.size() * self.scale_factor
+        self.scaled_pixmap = self.pixmap.scaled(new_size, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+        self.label.setPixmap(self.scaled_pixmap)
+        self.label.resize(self.scaled_pixmap.size())
+
+    def eventFilter(self, obj, event):
+        if obj is self.scroll.viewport():
+            if event.type() == event.Type.Wheel:
+                if event.angleDelta().y() > 0: self.zoom(1.1)
+                else: self.zoom(0.9)
+                return True
+            elif event.type() == event.Type.MouseButtonPress and event.button() == Qt.LeftButton:
+                self.last_pos = event.pos()
+                self.scroll.viewport().setCursor(Qt.ClosedHandCursor)
+                return True
+            elif event.type() == event.Type.MouseMove and self.last_pos is not None:
+                delta = event.pos() - self.last_pos
+                self.scroll.horizontalScrollBar().setValue(self.scroll.horizontalScrollBar().value() - delta.x())
+                self.scroll.verticalScrollBar().setValue(self.scroll.verticalScrollBar().value() - delta.y())
+                self.last_pos = event.pos()
+                return True
+            elif event.type() == event.Type.MouseButtonRelease and event.button() == Qt.LeftButton:
+                self.last_pos = None
+                self.scroll.viewport().setCursor(Qt.ArrowCursor)
+                return True
+        return super().eventFilter(obj, event)
+
+# --- 5. ГЛАВНОЕ ОКНО ---
+class MainWindow(QMainWindow):
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle("Wynonaha Flasher")
+        _logo = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "logo.png")
+        if os.path.exists(_logo):
+            self.setWindowIcon(QIcon(_logo))
+        self.resize(1100, 800)
+        self.settings = self.load_settings()
+        self.apply_theme(self.settings.get("theme", "dark"))
+        geo = self.settings.get("window_geometry")
+        if geo:
+            try:
+                self.restoreGeometry(QByteArray.fromHex(geo.encode()))
+            except Exception:
+                pass
+        self.selected_port = self.settings.get("last_port", None)
+        self.selected_fw_id = self.settings.get("last_fw_id", None)
+        self.selected_fw = None
+        self.admin_selected_fw = None
+        self.favorites = self.settings.get("favorites", [])
+        self.monitor_was_on = False
+        self.is_dev = os.path.exists(os.path.join(BASE_DIR, "admin_mode.txt"))
+        self.private_repo = self.settings.get("private_repo", PRIVATE_REPO_DEFAULT)
+        self.public_repo = self.settings.get("public_repo", PUBLIC_REPO_DEFAULT)
+        self.catalog_url = self.settings.get("catalog_url", CATALOG_URL_DEFAULT)
+        self.github_token = self.settings.get("github_token", GITHUB_TOKEN_DEFAULT)
+
+        central = QWidget(self)
+        layout = QVBoxLayout(central)
+
+        self.title_label = QLabel("Wynonaha Flasher")
+        self.title_label.setAlignment(Qt.AlignCenter)
+        self.title_label.setStyleSheet("font-size: 20px; font-weight: bold; padding: 10px;")
+
+        header = QHBoxLayout()
+        header.addStretch(1)
+        _logo_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "logo.png")
+        if os.path.exists(_logo_path):
+            self.logo_label = QLabel()
+            self.logo_label.setPixmap(QPixmap(_logo_path).scaledToHeight(36, Qt.SmoothTransformation))
+            header.addWidget(self.logo_label)
+        header.addWidget(self.title_label)
+        header.addStretch(1)
+        layout.addLayout(header)
+
+        self.tabs = QTabWidget()
+        layout.addWidget(self.tabs)
+        self.tabs.currentChanged.connect(self.on_tab_changed)
+
+        self.create_flash_tab()
+
+        if self.is_dev:
+            self.create_admin_tab()
+            self.tabs.setTabText(0, "Прошивки (Все)")
+
+        self.create_custom_tab()
+        self.create_settings_tab()
+
+        status_layout = QHBoxLayout()
+        self.status_label = QLabel("Готово.")
+        self.progress_bar = QProgressBar()
+        self.progress_bar.setValue(0)
+        self.progress_bar.setFixedWidth(300)
+        self.progress_bar.hide()
+        status_layout.addWidget(self.status_label)
+        status_layout.addStretch()
+        reload_btn = QPushButton("Обновить (F5)")
+        reload_btn.setToolTip("Полный перезапуск приложения: перечитает код, каталог и настройки")
+        reload_btn.clicked.connect(self.full_reload)
+        status_layout.addWidget(reload_btn)
+        status_layout.addWidget(self.progress_bar)
+        from PySide6.QtGui import QShortcut, QKeySequence
+        QShortcut(QKeySequence("F5"), self, activated=self.full_reload)
+        layout.addLayout(status_layout)
+
+        self.setCentralWidget(central)
+        self.detectors = []
+        self.monitor_worker = None
+        self.custom_monitor = None
+        self.detected_chips = {}
+        self.remote_firmwares = []
+        self.net_loader = None
+        if self.is_dev:
+            self.catalog_url = self.settings.get("catalog_url", "")
+            self.github_token = self.settings.get("github_token", "")
+        else:
+            self.catalog_url = self.settings.get("catalog_url", CATALOG_URL_DEFAULT)
+            self.github_token = self.settings.get("github_token", GITHUB_TOKEN_DEFAULT)
+
+        if self.catalog_url:
+            self.load_remote_cache()
+            self.refresh_remote_catalog()
+
+        self.shortcut_refresh = QShortcut(QKeySequence("F5"), self)
+        self.shortcut_refresh.activated.connect(self.refresh_ports)
+
+        self.load_catalog()
+        self.refresh_ports()
+
+    # ---------- Тема ----------
+    def apply_theme(self, name):
+        self.theme_name = name if name in THEMES else "dark"
+        self.T = THEMES[self.theme_name]
+        app = QApplication.instance()
+        app.setStyle("Fusion")
+        pal = app.palette()
+        if self.theme_name == "dark":
+            pal.setColor(QPalette.Window, QColor(37, 37, 37))
+            pal.setColor(QPalette.WindowText, QColor(222, 222, 222))
+            pal.setColor(QPalette.Base, QColor(45, 45, 45))
+            pal.setColor(QPalette.AlternateBase, QColor(53, 53, 53))
+            pal.setColor(QPalette.Text, QColor(222, 222, 222))
+            pal.setColor(QPalette.Button, QColor(53, 53, 53))
+            pal.setColor(QPalette.ButtonText, QColor(222, 222, 222))
+            pal.setColor(QPalette.Highlight, QColor(42, 130, 218))
+            pal.setColor(QPalette.HighlightedText, QColor(255, 255, 255))
+            pal.setColor(QPalette.ToolTipBase, QColor(60, 60, 60))
+            pal.setColor(QPalette.ToolTipText, QColor(222, 222, 222))
+        else:
+            pal.setColor(QPalette.Window, QColor(240, 240, 240))
+            pal.setColor(QPalette.WindowText, QColor(30, 30, 30))
+            pal.setColor(QPalette.Base, QColor(255, 255, 255))
+            pal.setColor(QPalette.AlternateBase, QColor(245, 245, 245))
+            pal.setColor(QPalette.Text, QColor(30, 30, 30))
+            pal.setColor(QPalette.Button, QColor(240, 240, 240))
+            pal.setColor(QPalette.ButtonText, QColor(30, 30, 30))
+            pal.setColor(QPalette.Highlight, QColor(42, 130, 218))
+            pal.setColor(QPalette.HighlightedText, QColor(255, 255, 255))
+            pal.setColor(QPalette.ToolTipBase, QColor(255, 255, 255))
+            pal.setColor(QPalette.ToolTipText, QColor(30, 30, 30))
+        app.setPalette(pal)
+
+    def set_theme(self, name):
+        self.settings["theme"] = name
+        self.save_settings()
+        # перезапуск приложения, чтобы тема применилась ко всем виджетам
+        try:
+            os.execl(sys.executable, sys.executable, *sys.argv)
+        except Exception as e:
+            print("Не удалось перезапустить:", e)
+
+    def closeEvent(self, event):
+        # Останавливаем монитор
+        self.stop_monitor()
+        self.stop_custom_monitor()
+        # Останавливаем прошивку, если идёт
+        fw = getattr(self, "flash_worker", None)
+        if fw is not None and fw.isRunning():
+            try:
+                fw.wait(3000)
+            except Exception:
+                pass
+        # Останавливаем детекторы портов
+        for d in self.detectors:
+            try:
+                d.wait(2000)
+            except Exception:
+                pass
+        try:
+            self.settings["window_geometry"] = bytes(self.saveGeometry().toHex()).decode()
+            self.save_settings()
+        except Exception:
+            pass
+        super().closeEvent(event)
+
+    def create_flash_tab(self):
+        tab = QWidget()
+        layout = QVBoxLayout(tab)
+        h_split = QSplitter(Qt.Horizontal)
+
+        # ЛЕВАЯ ПОЛОВИНА: сверху прошивки с фильтрами, снизу карточка
+        left_split = QSplitter(Qt.Vertical)
+        top_left = QWidget()
+        tl = QVBoxLayout(top_left)
+        tl.setContentsMargins(0, 0, 0, 0)
+        grid = QGridLayout()
+        grid.setHorizontalSpacing(6)
+        grid.setVerticalSpacing(4)
+
+        def rlabel(text):
+            lbl = QLabel(text)
+            lbl.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+            return lbl
+
+        self.section_filter = QComboBox()
+        self.section_filter.addItems(["Базовые", "Мои прошивки", "Избранное"])
+        self.section_filter.currentTextChanged.connect(self.on_filter_changed)
+        self.section_filter.setFixedWidth(160)
+        self.type_filter = QComboBox()
+        self.type_filter.addItems(["Все", "Bruce", "Marauder", "Компаньон", "Медиостанция"])
+        self.type_filter.currentTextChanged.connect(self.on_filter_changed)
+        self.type_filter.setFixedWidth(160)
+        self.chip_filter = QComboBox()
+        self.chip_filter.addItems(["Все", "ESP32 (CYD)", "ESP32-S3", "ESP32-C3"])
+        self.chip_filter.currentTextChanged.connect(self.on_filter_changed)
+        self.chip_filter.setFixedWidth(170)
+        self.form_filter = QComboBox()
+        self.form_filter.addItems(["Все", "Обычная", "SuperMini"])
+        self.form_filter.currentTextChanged.connect(self.on_filter_changed)
+        self.form_filter.setFixedWidth(160)
+        self.psram_filter = QComboBox()
+        self.psram_filter.addItems(["Все", "Без PSRAM", "2MB", "8MB"])
+        self.psram_filter.currentTextChanged.connect(self.on_filter_changed)
+        self.psram_filter.setFixedWidth(160)
+        self.search_edit = QLineEdit()
+        self.search_edit.setPlaceholderText("Поиск по названию...")
+        self.search_edit.setClearButtonEnabled(True)
+        self.search_edit.textChanged.connect(self.on_filter_changed)
+
+        grid.addWidget(rlabel("Раздел:"), 0, 0)
+        grid.addWidget(self.section_filter, 0, 1)
+        grid.addWidget(rlabel("Тип:"), 0, 2)
+        grid.addWidget(self.type_filter, 0, 3)
+        grid.addWidget(rlabel("Чип:"), 0, 4)
+        grid.addWidget(self.chip_filter, 0, 5)
+        grid.addWidget(rlabel("Форма:"), 1, 0)
+        grid.addWidget(self.form_filter, 1, 1)
+        grid.addWidget(rlabel("PSRAM:"), 1, 2)
+        grid.addWidget(self.psram_filter, 1, 3)
+        grid.addWidget(self.search_edit, 1, 4, 1, 2)
+        grid.setColumnStretch(5, 1)
+        tl.addLayout(grid)
+        self.catalog_caption = QLabel("Доступные прошивки:")
+        tl.addWidget(self.catalog_caption)
+        self.catalog_list = QListWidget()
+        self.catalog_list.currentItemChanged.connect(self.on_firmware_selected)
+        tl.addWidget(self.catalog_list, 1)
+
+        # КАРТОЧКА: описание, кнопки, лог
+        card_widget = QWidget()
+        card_layout = QVBoxLayout(card_widget)
+        card_widget.setStyleSheet(f"background-color: {self.T['card_bg']}; border-radius: 8px; padding: 10px;")
+        header_layout = QHBoxLayout()
+        self.card_title = QLabel("Выбери прошивку")
+        self.card_title.setWordWrap(True)
+        self.card_title.setStyleSheet(f"font-size: 16px; font-weight: bold; color: {self.T['title_fg']};")
+        header_layout.addWidget(self.card_title, 1)
+        self.btn_edit_selected = QPushButton("Изменить")
+        self.btn_edit_selected.setStyleSheet("background-color: #d35400; color: white; font-weight: bold; padding: 2px 5px;")
+        self.btn_edit_selected.hide()
+        self.btn_edit_selected.clicked.connect(self.edit_current_fw)
+        header_layout.addWidget(self.btn_edit_selected)
+        self.btn_to_draft = QPushButton("В черновики")
+        self.btn_to_draft.setStyleSheet("background-color: #8e7a1e; color: white; font-weight: bold; padding: 2px 5px;")
+        self.btn_to_draft.hide()
+        self.btn_to_draft.clicked.connect(self.to_draft_current)
+        header_layout.addWidget(self.btn_to_draft)
+        self.btn_del_selected = QPushButton("Удалить")
+        self.btn_del_selected.setStyleSheet("background-color: #c0392b; color: white; font-weight: bold; padding: 2px 5px;")
+        self.btn_del_selected.hide()
+        self.btn_del_selected.clicked.connect(self.delete_current_fw)
+        header_layout.addWidget(self.btn_del_selected)
+        self.btn_fav = QPushButton("В избранное")
+        self.btn_fav.setStyleSheet("background-color: #b8860b; color: white; font-weight: bold; padding: 2px 5px;")
+        self.btn_fav.hide()
+        self.btn_fav.clicked.connect(self.toggle_favorite)
+        header_layout.addWidget(self.btn_fav)
+        self.btn_del_user = QPushButton("Удалить сборку")
+        self.btn_del_user.setStyleSheet("background-color: #c0392b; color: white; font-weight: bold; padding: 2px 5px;")
+        self.btn_del_user.hide()
+        self.btn_del_user.clicked.connect(self.delete_user_fw)
+        header_layout.addWidget(self.btn_del_user)
+        header_layout.addStretch()
+        card_layout.addLayout(header_layout)
+        self.card_author = QLabel("")
+        card_layout.addWidget(self.card_author)
+        self.card_modules = QLabel("")
+        self.card_modules.setWordWrap(True)
+        card_layout.addWidget(self.card_modules)
+        self.card_desc = QTextEdit()
+        self.card_desc.setReadOnly(True)
+        self.card_desc.setMaximumHeight(110)
+        self.card_desc.setStyleSheet(f"background-color: {self.T['card_bg']}; color: {self.T['card_text']}; border: none;")
+        card_layout.addWidget(self.card_desc)
+        self.image_gallery = QWidget()
+        self.gallery_layout = QHBoxLayout(self.image_gallery)
+        self.gallery_layout.setContentsMargins(0, 0, 0, 0)
+        self.gallery_layout.setAlignment(Qt.AlignLeft)
+        card_layout.addWidget(self.image_gallery)
+        card_layout.addWidget(QLabel("Лог прошивки:"))
+        self.flash_log = QTextEdit()
+        self.flash_log.setReadOnly(True)
+        self.flash_log.setMaximumHeight(90)
+        self.flash_log.setFont(QFont("Consolas", 8))
+        self.flash_log.setStyleSheet(f"background-color: {self.T['flashlog_bg']}; color: {self.T['flashlog_fg']};")
+        card_layout.addWidget(self.flash_log)
+        self.btn_flash = QPushButton("Прошить")
+        self.btn_flash.setStyleSheet("background-color: #27ae60; color: white; font-size: 16px; font-weight: bold; padding: 10px; border-radius: 6px;")
+        self.btn_flash.setEnabled(False)
+        self.btn_flash.clicked.connect(self.do_flash)
+        self.btn_erase = QPushButton("Стереть флеш")
+        self.btn_erase.setStyleSheet(f"background-color: transparent; color: {self.T['muted']}; border: 1px solid {self.T['border']}; padding: 6px 12px; border-radius: 6px; font-size: 12px;")
+        self.btn_erase.setEnabled(False)
+        self.btn_erase.clicked.connect(self.do_erase)
+        flash_row = QHBoxLayout()
+        flash_row.addWidget(self.btn_flash, 1)
+        flash_row.addWidget(self.btn_erase)
+        card_layout.addLayout(flash_row)
+        card_widget.setMinimumWidth(430)
+        left_split.setChildrenCollapsible(False)
+        left_split.setSizes([340, 330])
+
+        # ПРАВАЯ ПОЛОВИНА: маленькое окошко порта + большой монитор
+        right_panel = QWidget()
+        rl = QVBoxLayout(right_panel)
+        rl.setContentsMargins(0, 0, 0, 0)
+        port_row = QHBoxLayout()
+        port_row.addWidget(QLabel("Порт:"))
+        self.port_combo = QComboBox()
+        self.port_combo.currentIndexChanged.connect(self.on_port_combo_changed)
+        port_row.addWidget(self.port_combo, 1)
+        self.btn_refresh = QPushButton("Обновить")
+        self.btn_refresh.clicked.connect(self.refresh_ports)
+        port_row.addWidget(self.btn_refresh)
+        rl.addLayout(port_row)
+        self.chip_label = QLabel("Чип не определён")
+        self.chip_label.setStyleSheet(f"color: {self.T['muted']}; font-size: 11px;")
+        rl.addWidget(self.chip_label)
+        self.monitor_status = QLabel("Монитор выключен")
+        rl.addWidget(self.monitor_status)
+        self.monitor_log = QTextEdit()
+        self.monitor_log.setReadOnly(True)
+        self.monitor_log.setFont(QFont("Consolas", 9))
+        self.monitor_log.setStyleSheet(f"background-color: {self.T['monitor_bg']}; color: {self.T['monitor_fg']};")
+        rl.addWidget(self.monitor_log, 1)
+        self.input_field = QTextEdit()
+        self.input_field.setMaximumHeight(56)
+        self.input_field.setPlaceholderText("Команда для монитора (Enter — отправить)...")
+        send_row = QHBoxLayout()
+        self.btn_send = QPushButton("Отправить")
+        self.btn_send.clicked.connect(self.send_command)
+        send_row.addWidget(self.input_field, 1)
+        send_row.addWidget(self.btn_send)
+        rl.addLayout(send_row)
+        h_split.setChildrenCollapsible(False)
+        left_split.addWidget(right_panel)
+        left_split.addWidget(card_widget)
+        left_split.setSizes([420, 320])
+        h_split.addWidget(left_split)
+        h_split.addWidget(top_left)
+        h_split.setStretchFactor(0, 1)
+        h_split.setStretchFactor(1, 1)
+        h_split.setSizes([600, 500])
+        layout.addWidget(h_split, 1)
+        self.tabs.addTab(tab, "Прошивки")
+
+    def create_admin_tab(self):
+        tab = QWidget()
+        layout = QVBoxLayout(tab)
+
+        btn_row = QHBoxLayout()
+        btn_add = QPushButton("+ Добавить новый черновик")
+        btn_add.setStyleSheet("background-color: #2b5c2b; color: white; font-weight: bold; padding: 5px;")
+        btn_add.clicked.connect(self.open_add_dialog)
+        btn_row.addWidget(btn_add)
+
+        self.btn_publish = QPushButton("✅ Опубликовать выбранный")
+        self.btn_publish.setStyleSheet("background-color: #2980b9; color: white; font-weight: bold; padding: 5px;")
+        self.btn_publish.setEnabled(False)
+        self.btn_publish.clicked.connect(self.publish_draft)
+        btn_row.addWidget(self.btn_publish)
+
+        self.btn_test_draft = QPushButton("🔥 Прошить черновик")
+        self.btn_test_draft.setStyleSheet("background-color: #d35400; color: white; font-weight: bold; padding: 5px;")
+        self.btn_test_draft.setEnabled(False)
+        self.btn_test_draft.clicked.connect(self.test_draft)
+        btn_row.addWidget(self.btn_test_draft)
+
+        self.btn_del_draft = QPushButton("🗑️ Удалить черновик")
+        self.btn_del_draft.setStyleSheet("background-color: #c0392b; color: white; font-weight: bold; padding: 5px;")
+        self.btn_del_draft.setEnabled(False)
+        self.btn_del_draft.clicked.connect(self.delete_draft)
+        btn_row.addWidget(self.btn_del_draft)
+
+        btn_export = QPushButton("📤 Экспорт каталога")
+        btn_export.clicked.connect(self.export_catalog)
+        btn_row.addWidget(btn_export)
+        btn_import = QPushButton("📥 Импорт каталога")
+        btn_import.clicked.connect(self.import_catalog)
+        btn_row.addWidget(btn_import)
+        btn_row.addStretch()
+        layout.addLayout(btn_row)
+
+        self.draft_list = QListWidget()
+        self.draft_list.currentItemChanged.connect(self.on_draft_selected)
+        layout.addWidget(self.draft_list)
+
+        self.tabs.addTab(tab, "Админ (Черновики)")
+
+    def create_custom_tab(self):
+        if not getattr(self, "is_dev", False):
+            self.custom_tab_index = -1
+            return
+        tab = QWidget()
+        layout = QVBoxLayout(tab)
+
+        title = QLabel("Конструктор: собери своего компаньона")
+        title.setStyleSheet("font-size: 18px; font-weight: bold; padding: 6px;")
+        layout.addWidget(title)
+
+        splitter = QSplitter(Qt.Horizontal)
+
+        self.custom_tree = QTreeWidget()
+        self.custom_tree.setHeaderLabel("Компоненты")
+        splitter.addWidget(self.custom_tree)
+
+        right = QWidget()
+        right_layout = QVBoxLayout(right)
+        self.preview_label = QLabel("Загрузка...")
+        self.preview_label.setAlignment(Qt.AlignCenter)
+        self.preview_label.setMinimumHeight(260)
+        self.preview_tick = 0
+        self.preview_mode = None
+        self.preview_key = None
+        self.preview_timer = QTimer(self)
+        self.preview_timer.timeout.connect(self.preview_animate)
+        self.preview_timer.start(140)
+        right_layout.addWidget(self.preview_label, 1)
+        self.custom_info = QLabel("Выбирай компоненты слева — предпросмотр обновится сразу.")
+        self.custom_info.setWordWrap(True)
+        right_layout.addWidget(self.custom_info)
+        splitter.addWidget(right)
+        splitter.setSizes([320, 760])
+        layout.addWidget(splitter, 1)
+
+        self.custom_choice = {"chip": "ESP32-S3", "flash": "8MB", "psram": "Нет",
+                              "screen": 'ILI9341 2.8" (320x240)', "emotion": "Радость",
+                              "kind": "Компаньон (базовая)"}
+        self.custom_modules_on = set()
+        self.custom_emotions = [self.custom_choice.get("emotion")] if self.custom_choice.get("emotion") else []
+        self.custom_features = set()
+
+        tree = self.custom_tree
+
+        def add_group(name, labels, checked):
+            top = QTreeWidgetItem([name])
+            tree.addTopLevelItem(top)
+            for lb in labels:
+                c = QTreeWidgetItem([lb])
+                c.setCheckState(0, Qt.Checked if lb == checked else Qt.Unchecked)
+                top.addChild(c)
+            return top
+
+        add_group("Тип прошивки", list(CUSTOM_KINDS), self.custom_choice["kind"])
+        it_board = add_group("Плата", ["Чип: ESP32-S3", "Чип: ESP32-C3"], "Чип: " + self.custom_choice["chip"])
+        it_mem = QTreeWidgetItem(["Память (flash)"])
+        it_board.addChild(it_mem)
+        for label in ["4MB", "8MB", "16MB"]:
+            c = QTreeWidgetItem([label])
+            c.setCheckState(0, Qt.Checked if label == self.custom_choice["flash"] else Qt.Unchecked)
+            it_mem.addChild(c)
+        it_psram = QTreeWidgetItem(["PSRAM"])
+        it_board.addChild(it_psram)
+        for label in ["Нет", "2MB", "8MB"]:
+            c = QTreeWidgetItem([label])
+            c.setCheckState(0, Qt.Checked if label == self.custom_choice["psram"] else Qt.Unchecked)
+            it_psram.addChild(c)
+        add_group("Экран", list(CUSTOM_SCREENS), self.custom_choice["screen"])
+        add_group("Эмоции", CUSTOM_EMOTIONS, self.custom_choice["emotion"])
+        it_feat = QTreeWidgetItem(["Функции"])
+        tree.addTopLevelItem(it_feat)
+        for label in KIND_FEATURES.get(self.custom_choice["kind"], []):
+            c = QTreeWidgetItem([label])
+            c.setCheckState(0, Qt.Unchecked)
+            it_feat.addChild(c)
+        it_mod = QTreeWidgetItem(["Модули"])
+        tree.addTopLevelItem(it_mod)
+        for label in KIND_MODULES.get(self.custom_choice["kind"], []):
+            c = QTreeWidgetItem([label])
+            c.setCheckState(0, Qt.Unchecked)
+            it_mod.addChild(c)
+
+        def _mark_emo(_it):
+            for _j in range(_it.childCount()):
+                _ch = _it.child(_j)
+                if _ch.parent() is not None and _ch.parent().text(0) == "Эмоции" and _ch.text(0) in self.custom_emotions:
+                    _ch.setCheckState(0, Qt.Checked)
+                _mark_emo(_ch)
+        for _ti in range(tree.topLevelItemCount()):
+            _mark_emo(tree.topLevelItem(_ti))
+        self.custom_tree = tree
+        tree.collapseAll()
+        tree.itemChanged.connect(self.on_custom_item_changed)
+        tree.currentItemChanged.connect(self.on_custom_current_changed)
+        tree.itemClicked.connect(self.on_custom_item_clicked)
+        tree.itemPressed.connect(self.on_custom_item_pressed)
+
+        self.btn_custom_build = QPushButton("🛠 Собрать прошивку")
+        self.btn_custom_build.setStyleSheet("background-color: #6a4fbb; color: white; font-size: 15px; font-weight: bold; padding: 10px; border-radius: 6px;")
+        self.btn_custom_build.clicked.connect(self.build_custom_firmware)
+        layout.addWidget(self.btn_custom_build)
+
+        mon_head = QHBoxLayout()
+        self.custom_monitor_status = QLabel("Монитор выключен")
+        mon_head.addWidget(self.custom_monitor_status)
+        mon_head.addStretch()
+        layout.addLayout(mon_head)
+        self.custom_log = QTextEdit()
+        self.custom_log.setReadOnly(True)
+        self.custom_log.setMinimumHeight(140)
+        self.custom_log.setFont(QFont("Consolas", 9))
+        self.custom_log.setStyleSheet("background-color: #111; color: #0f0;")
+        layout.addWidget(self.custom_log)
+        in_row = QHBoxLayout()
+        self.custom_input = QTextEdit()
+        self.custom_input.hide()
+        self.custom_input.setPlaceholderText("Команда в порт — Enter для отправки...")
+        self.custom_input.setVisible(False)
+        self.custom_input.installEventFilter(self)
+        in_row.addWidget(self.custom_input)
+        btn_send = QPushButton("Отправить")
+        btn_send.clicked.connect(self.send_custom_command)
+        in_row.addWidget(btn_send)
+        layout.addLayout(in_row)
+
+        self.custom_tab_index = self.tabs.addTab(tab, "Кастом")
+        self.custom_tab_built = True
+        self.update_preview()
+
+    def on_custom_item_changed(self, item, col):
+        parent = item.parent()
+        if parent is None:
+            return
+        text = item.text(0)
+        group = parent.text(0)
+        if group == "Эмоции":
+            if item.checkState(0) == Qt.Checked:
+                if text not in self.custom_emotions:
+                    self.custom_emotions.append(text)
+            elif text in self.custom_emotions:
+                self.custom_emotions.remove(text)
+            self.custom_choice["emotion"] = self.custom_emotions[0] if self.custom_emotions else CUSTOM_EMOTIONS[0]
+            self.update_preview()
+            return
+        if group == "Модули":
+            if item.checkState(0) == Qt.Checked:
+                self.custom_modules_on.add(text)
+            else:
+                self.custom_modules_on.discard(text)
+        elif group == "Функции":
+            if item.checkState(0) == Qt.Checked:
+                self.custom_features.add(text)
+            else:
+                self.custom_features.discard(text)
+        else:
+            if item.checkState(0) != Qt.Checked:
+                return
+            for i in range(parent.childCount()):
+                ch = parent.child(i)
+                if ch is not item:
+                    ch.setCheckState(0, Qt.Unchecked)
+            if group == "Тип прошивки":
+                self.custom_choice["kind"] = text
+                self.apply_kind_modules()
+            if group == "Плата":
+                self.custom_choice["chip"] = text.replace("Чип: ", "")
+            elif group == "Память (flash)":
+                self.custom_choice["flash"] = text
+            elif group == "PSRAM":
+                self.custom_choice["psram"] = text
+            elif group == "Экран":
+                self.custom_choice["screen"] = text
+            elif group == "Эмоции":
+                self.custom_choice["emotion"] = text
+        if group == "Модули":
+            if item.checkState(0) == Qt.Checked:
+                self.preview_label.setText("")
+                self.preview_label.setPixmap(self.draw_module_icon(text))
+                return
+            self.update_preview()
+            return
+        self.update_preview()
+
+    def on_custom_current_changed(self, current, previous):
+        if current is None:
+            return
+        t = current.text(0)
+        if t in CUSTOM_KINDS:
+            self.custom_info.setText(f"{t}: {CUSTOM_KINDS[t]}")
+        elif t in CUSTOM_MODULES:
+            self.custom_info.setText(f"{t}: {CUSTOM_MODULES[t]}")
+        elif t in CUSTOM_FEATURES:
+            self.custom_info.setText(f"{t}: {CUSTOM_FEATURES[t]}")
+        elif t.startswith("Чип:"):
+            self.custom_info.setText(f"Целевой чип: {t[5:]}. Прошивка соберётся под эту плату.")
+        elif t == "Экран":
+            self.custom_info.setText("Выбери дисплей — предпросмотр покажет, как эмоция выглядит на нём.")
+        elif t == "Эмоции":
+            self.custom_info.setText("Отметь эмоции (можно несколько) — первая станет стартовой, предпросмотр прокручивает их по кругу.")
+        elif t == "Функции":
+            self.custom_info.setText("Отметь функции прошивки — они войдут в сборку.")
+        elif t == "Плата":
+            self.custom_info.setText("Выбери чип, память и PSRAM — от этого зависит сборка прошивки.")
+        if t in CUSTOM_MODULES:
+            self.preview_label.setText("")
+            self.preview_label.setPixmap(self.draw_module_icon(t))
+            return
+        self.update_preview()
+
+    def on_custom_item_pressed(self, item, col):
+        self._press_state = item.checkState(0) if item.parent() is not None else None
+
+    def on_custom_item_clicked(self, item, col):
+        if item.parent() is None:
+            return
+        ps = getattr(self, "_press_state", None)
+        if ps is not None and item.checkState(0) != ps:
+            return  # клик по квадратику: Qt уже переключил — не переключаем второй раз
+        st = item.checkState(0)
+        item.setCheckState(0, Qt.Unchecked if st == Qt.Checked else Qt.Checked)
+
+    def _start_preview_movie(self, emo):
+        """Крутит анимированный GIF эмоции из assets/emotions, если он есть."""
+        from PySide6.QtGui import QMovie
+        from PySide6.QtCore import QSize
+        path = os.path.normpath(os.path.join(
+            os.path.dirname(os.path.abspath(__file__)),
+            "..", "assets", "emotions", f"{emo}.gif"))
+        movie = getattr(self, "preview_movie", None)
+        if movie is not None and getattr(movie, "_wpath", None) == path:
+            return True  # нужная гифка уже крутится
+        if not os.path.exists(path):
+            self.preview_movie = None
+            return False
+        movie = QMovie(path)
+        movie.setCacheMode(QMovie.CacheAll)
+        pm0 = movie.currentPixmap()
+        sw, sh = (pm0.width(), pm0.height()) if not pm0.isNull() else (160, 128)
+        k = 240.0 / max(sw, sh)
+        movie.setScaledSize(QSize(int(sw * k), int(sh * k)))
+        self.preview_label.setMovie(movie)
+        movie.start()
+        self.preview_movie = movie
+        self.preview_movie._wpath = path
+        return True
+
+    def update_preview(self):
+        if not getattr(self, "custom_tab_built", False):
+            return
+        scr = self.custom_choice["screen"]
+        spec = CUSTOM_SCREENS.get(scr)
+        if spec is None:
+            self.preview_label.setPixmap(QPixmap())
+            self.preview_label.setText("Экран не выбран — предпросмотр недоступен")
+            return
+        w, h, mono = spec
+        kind = self.custom_choice.get("kind", "")
+        emo = self.custom_choice["emotion"]
+        if kind == "Компаньон (базовая)":
+            emos = list(getattr(self, "custom_emotions", None) or ([emo] if emo else []))
+            if emos:
+                emo = emos[(getattr(self, "preview_tick", 0) // 40) % len(emos)]
+        if kind == "Компаньон (базовая)" and self._start_preview_movie(emo):
+            pass
+        else:
+            if getattr(self, "preview_movie", None) is not None:
+                self.preview_movie.stop()
+                self.preview_movie = None
+            self.preview_label.setMovie(None)
+            pm2 = (self.draw_screen_preview(w, h, mono, emo)
+                   if kind == "Компаньон (базовая)"
+                   else self.draw_kind_screen_preview(w, h, mono, kind))
+            self.preview_label.setText("")
+            self.preview_label.setPixmap(pm2)
+        mods = ", ".join(sorted(self.custom_modules_on)) or "нет"
+        self.custom_info.setText(
+            f"Плата: {self.custom_choice['chip']} | Flash: {self.custom_choice['flash']} | PSRAM: {self.custom_choice['psram']}\n"
+            f"Экран: {scr}\n"
+            f"Тип: {kind}\n"
+            f"Функции: {', '.join(sorted(self.custom_features)) or 'нет'}\n"
+            f"Модули: {mods}"
+        )
+
+    FW_EMOTION_MAP = {
+        "Нейтрально": "idle",
+        "Радость": "happy",
+        "Смех": "laugh",
+        "Грусть": "sad",
+        "Плач": "cry",
+        "Сон": "sleep",
+        "Удивление": "surprise",
+        "Пение": "sing",
+    }
+
+    def fw_face_pixmap(self, *a, **kw):
+        w = a[0] if len(a) > 0 else kw.get("w", 160)
+        h = a[1] if len(a) > 1 else kw.get("h", 120)
+        mono = a[2] if len(a) > 2 else kw.get("mono", False)
+        emotion = a[3] if len(a) > 3 else kw.get("emotion", "")
+        tick = a[4] if len(a) > 4 else kw.get("tick", 0)
+        state = self.FW_EMOTION_MAP.get(emotion)
+        if state is None:
+            return None
+        import math
+        from PySide6.QtGui import QPixmap, QPainter, QColor, QPen, QPainterPath
+        from PySide6.QtCore import QRectF
+        from PySide6.QtCore import Qt
+        bgc = QColor("#000000") if mono else QColor("#14141c")
+        fgc = QColor("#ffffff") if mono else QColor("#3dff6e")
+        pup = QColor("#000000") if mono else QColor("#0d0d12")
+        pm = QPixmap(128, 64)
+        pm.fill(bgc)
+        p = QPainter(pm)
+        p.setRenderHint(QPainter.Antialiasing, False)
+        pen = QPen(fgc, 1)
+        p.setPen(pen)
+        cycle = tick % 90
+        blink = (cycle - 85) if cycle >= 85 else -1
+        gazes = [(0, 0), (-3, -2), (3, 1), (0, 2), (-2, 0)]
+        gx, gy = gazes[(tick // 40) % 5]
+
+        def eyes(c1, c2, cy, ew, eh, gx2, gy2, bl):
+            hh = max(1, eh - bl * (eh // 4)) if bl >= 0 else eh
+            for cx in (c1, c2):
+                path = QPainterPath()
+                path.addRoundedRect(QRectF(cx - ew / 2, cy - hh / 2, ew, hh), 4, 4)
+                p.fillPath(path, fgc)
+            if hh > 6:
+                for cx in (c1, c2):
+                    p.fillRect(cx - 3 + gx2, cy - 3 + gy2, 6, 6, pup)
+
+        def caret_eyes():
+            p.drawLine(34, 30, 44, 22)
+            p.drawLine(44, 22, 54, 30)
+            p.drawLine(74, 30, 84, 22)
+            p.drawLine(84, 22, 94, 30)
+
+        def smile(y0, amp, invert=False):
+            for x in range(48, 81):
+                v = math.sin((x - 48) * math.pi / 32)
+                y = y0 - amp * v if invert else y0 + amp * v
+                p.fillRect(x, int(round(y)), 1, 1, fgc)
+
+        def draw_z(x, y):
+            p.fillRect(x, y, 6, 1, fgc)
+            p.fillRect(x, y + 5, 6, 1, fgc)
+            for i in range(5):
+                p.fillRect(x + 5 - i, y + 1 + i, 1, 1, fgc)
+
+        if state == "idle":
+            eyes(44, 84, 28, 26, 30, gx, gy, blink)
+            p.fillRect(54, 50, 20, 1, fgc)
+        elif state == "happy":
+            caret_eyes()
+            smile(48, 8)
+        elif state == "laugh":
+            caret_eyes()
+            for x in range(48, 81):
+                yy = 48 + int(round(8 * math.sin((x - 48) * math.pi / 32)))
+                p.fillRect(x, 46, 1, yy - 44, fgc)
+        elif state == "sad":
+            eyes(44, 84, 28, 22, 22, 0, 2, -1)
+            smile(54, 6, invert=True)
+        elif state == "cry":
+            p.fillRect(34, 28, 20, 1, fgc)
+            p.fillRect(74, 28, 20, 1, fgc)
+            smile(54, 6, invert=True)
+            ty = (tick * 2) % 22
+            for cx in (44, 84):
+                p.fillRect(cx - 1, 36 + ty, 2, 5, fgc)
+        elif state == "sleep":
+            p.fillRect(32, 30, 24, 1, fgc)
+            p.fillRect(72, 30, 24, 1, fgc)
+            zz = (tick // 15) % 3
+            draw_z(96, 18 - zz * 4)
+        elif state == "surprise":
+            p.drawEllipse(31, 15, 26, 26)
+            p.drawEllipse(71, 15, 26, 26)
+            p.setBrush(fgc)
+            p.drawEllipse(58, 46, 12, 12)
+            p.setBrush(Qt.NoBrush)
+        elif state == "sing":
+            eyes(44, 84, 26, 26, 28, 0, 0, blink)
+            mh = 3 + ((tick * 12) % 255) * 14 // 255
+            path = QPainterPath()
+            path.addRoundedRect(QRectF(54, 50 - mh / 2, 20, mh), 3, 3)
+            p.fillPath(path, fgc)
+        p.end()
+
+        out = QPixmap(max(int(w), 1), max(int(h), 1))
+        out.fill(bgc)
+        p2 = QPainter(out)
+        sc = min(out.width() / 128.0, out.height() / 64.0)
+        pw = int(128 * sc)
+        ph = int(64 * sc)
+        p2.drawPixmap((out.width() - pw) // 2, (out.height() - ph) // 2, pw, ph, pm)
+        p2.end()
+        return out
+
+    def draw_face_pixmap(self, *a, **kw):
+        pm = self.fw_face_pixmap(*a, **kw)
+        if pm is not None:
+            return pm
+        return self.draw_face_pixmap_legacy(*a, **kw)
+
+    def draw_face_pixmap_legacy(self, w, h, mono, emotion, tick=None):
+        t = tick if tick is not None else getattr(self, "preview_tick", 0)
+        pm = QPixmap(w, h)
+        bg = QColor("#000000") if mono else QColor("#101020")
+        fg = QColor("#ffffff") if mono else QColor("#3dff5e")
+        pm.fill(bg)
+        p = QPainter(pm)
+        p.setRenderHint(QPainter.Antialiasing)
+        cx, cy = w / 2.0, h / 2.0
+        s = min(w, h)
+        edx = w * 0.20
+        ey = cy - s * 0.10
+        blink = (t % 30) >= 27
+        dark = QColor("#000000") if mono else QColor("#101020")
+        hlcol = QColor("#000000") if mono else QColor("#ffffff")
+        tonguecol = fg if mono else QColor(255, 90, 120)
+        tearcol = fg if mono else QColor(120, 190, 255)
+        blushcol = QColor(255, 255, 255, 60) if mono else QColor(255, 110, 150, 100)
+
+        def pen(wd=1.0):
+            pn = QPen(fg)
+            pn.setWidthF(max(1.6, s * 0.026 * wd))
+            pn.setCapStyle(Qt.RoundCap)
+            pn.setJoinStyle(Qt.RoundJoin)
+            return pn
+
+        def arc(x, y, rx, ry, start, span, wd=1.0):
+            p.setPen(pen(wd))
+            p.setBrush(Qt.NoBrush)
+            p.drawArc(QRectF(x - rx, y - ry, rx * 2.0, ry * 2.0), start, span)
+            p.setBrush(QBrush(fg))
+
+        def eye_open(x, y, rx, ry, look=(0.0, 0.0), pr=0.5):
+            p.setPen(Qt.NoPen)
+            p.setBrush(QBrush(fg))
+            p.drawEllipse(QPointF(x, y), rx, ry)
+            px, py = x + look[0] * rx * 0.45, y + look[1] * ry * 0.35
+            p.setBrush(QBrush(dark))
+            p.drawEllipse(QPointF(px, py), rx * pr, ry * pr)
+            p.setBrush(QBrush(hlcol))
+            p.drawEllipse(QPointF(px - rx * 0.30, py - ry * 0.40), rx * 0.26, ry * 0.26)
+            p.drawEllipse(QPointF(px + rx * 0.32, py + ry * 0.30), rx * 0.13, ry * 0.13)
+            p.setBrush(QBrush(fg))
+
+        def eye_up(x, y, rx, ry, wd=1.4):
+            arc(x, y, rx, ry, 0, 180 * 16, wd)
+
+        def eye_down(x, y, rx, ry, wd=1.4):
+            arc(x, y, rx, ry, 180 * 16, 180 * 16, wd)
+
+        def eye_flat(x, y, rx):
+            p.setPen(pen(1.4))
+            p.drawLine(QPointF(x - rx, y), QPointF(x + rx, y))
+
+        def eye_half(x, y, rx, ry, look=(0.0, 0.0)):
+            eye_open(x, y, rx, ry, look)
+            p.setPen(Qt.NoPen)
+            p.setBrush(QBrush(bg))
+            p.drawRect(QRectF(x - rx - 2, y - ry - 2, (rx + 2) * 2, ry * 1.0))
+            p.setBrush(QBrush(fg))
+
+        def mouth_smile(wd_=0.30, y_off=0.14, wob=0.0):
+            arc(cx, cy + s * y_off, w * wd_ / 2.0, w * wd_ * 0.32 + wob, 180 * 16, 180 * 16)
+
+        def mouth_frown(wd_=0.28, y_off=0.20):
+            arc(cx, cy + s * y_off, w * wd_ / 2.0, w * wd_ * 0.30, 0, 180 * 16)
+
+        def mouth_open(wd_=0.20, y_off=0.18, hh=0.10, laugh=False):
+            rx = w * wd_ / 2.0
+            ry = s * hh * (1.0 + (0.35 if laugh else 0.0) * math.sin(t / 2.0))
+            p.setPen(pen())
+            p.setBrush(QBrush(dark))
+            p.drawEllipse(QPointF(cx, cy + s * y_off), rx, ry)
+            if laugh:
+                p.setPen(Qt.NoPen)
+                p.setBrush(QBrush(tonguecol))
+                p.drawEllipse(QPointF(cx, cy + s * y_off + ry * 0.45), rx * 0.6, ry * 0.38)
+            p.setBrush(QBrush(fg))
+
+        def mouth_cat(y_off=0.16, r_=0.055):
+            r = w * r_
+            arc(cx - r, cy + s * y_off, r, r * 0.6, 180 * 16, 180 * 16)
+            arc(cx + r, cy + s * y_off, r, r * 0.6, 180 * 16, 180 * 16)
+
+        def mouth_zigzag(y_off=0.20):
+            p.setPen(pen(1.2))
+            mw = w * 0.18
+            y0 = cy + s * y_off
+            amp = s * 0.028
+            path = QPainterPath()
+            path.moveTo(cx - mw / 2.0, y0)
+            for i in range(1, 5):
+                path.lineTo(cx - mw / 2.0 + mw * i / 4.0, y0 + (amp if i % 2 else -amp))
+            p.drawPath(path)
+            p.setPen(pen())
+
+        def mouth_wave(y_off=0.18):
+            p.setPen(pen(1.1))
+            mw = w * 0.16
+            y0 = cy + s * y_off
+            path = QPainterPath()
+            path.moveTo(cx - mw / 2.0, y0)
+            for i in range(1, 17):
+                path.lineTo(cx - mw / 2.0 + mw * i / 16.0, y0 + math.sin(i / 16.0 * math.pi * 2) * s * 0.015)
+            p.drawPath(path)
+            p.setPen(pen())
+
+        def brows(kind):
+            p.setPen(pen(1.2))
+            if kind == "angry":
+                p.drawLine(QPointF(cx - edx - s * 0.07, ey - s * 0.17), QPointF(cx - edx + s * 0.06, ey - s * 0.09))
+                p.drawLine(QPointF(cx + edx - s * 0.06, ey - s * 0.09), QPointF(cx + edx + s * 0.07, ey - s * 0.17))
+            else:
+                p.drawLine(QPointF(cx - edx - s * 0.06, ey - s * 0.10), QPointF(cx - edx + s * 0.07, ey - s * 0.17))
+                p.drawLine(QPointF(cx + edx - s * 0.07, ey - s * 0.17), QPointF(cx + edx + s * 0.06, ey - s * 0.10))
+            p.setPen(pen())
+
+        def blush(y_off=0.05):
+            p.setPen(Qt.NoPen)
+            p.setBrush(QBrush(blushcol))
+            for dx in (-edx * 1.35, edx * 1.35):
+                p.drawEllipse(QPointF(cx + dx, cy + s * y_off), s * 0.075, s * 0.045)
+            p.setBrush(QBrush(fg))
+
+        def heart(x, y, r):
+            path = QPainterPath()
+            path.moveTo(x, y + r)
+            path.cubicTo(x - r * 1.5, y - r * 0.3, x - r * 0.5, y - r * 1.4, x, y - r * 0.4)
+            path.cubicTo(x + r * 0.5, y - r * 1.4, x + r * 1.5, y - r * 0.3, x, y + r)
+            p.drawPath(path)
+
+        def spiral(x, y, rot):
+            path = QPainterPath()
+            for i in range(60):
+                a = math.radians(i * 14 + rot)
+                rr = s * 0.0016 * i
+                xx, yy = x + rr * math.cos(a), y + rr * math.sin(a)
+                if i == 0:
+                    path.moveTo(xx, yy)
+                else:
+                    path.lineTo(xx, yy)
+            p.setPen(pen(1.0))
+            p.setBrush(Qt.NoBrush)
+            p.drawPath(path)
+            p.setBrush(QBrush(fg))
+
+        def tears(rate=3):
+            drop = (t * rate) % max(1.0, s * 0.35)
+            p.setPen(Qt.NoPen)
+            p.setBrush(QBrush(tearcol))
+            for dx in (-edx, edx):
+                p.drawEllipse(QPointF(cx + dx, ey + s * 0.08 + drop), s * 0.022, s * 0.040)
+            p.setBrush(QBrush(fg))
+
+        def zzz():
+            f = QFont("Consolas", max(8, int(s * 0.13)))
+            f.setBold(True)
+            p.setFont(f)
+            off = (t % 12)
+            p.drawText(QPointF(w * 0.66, h * 0.30 - off), "z")
+            p.drawText(QPointF(w * 0.78, h * 0.18 - off), "Z")
+
+        if emotion == "Радость":
+            wob = math.sin(t / 3.0) * s * 0.01
+            eye_up(cx - edx, ey, s * 0.09, s * 0.06, 1.8)
+            eye_up(cx + edx, ey, s * 0.09, s * 0.06, 1.8)
+            mouth_smile(0.34, 0.12, wob)
+            blush()
+        elif emotion == "Смех":
+            eye_up(cx - edx, ey, s * 0.085, s * 0.05, 1.8)
+            eye_up(cx + edx, ey, s * 0.085, s * 0.05, 1.8)
+            mouth_open(0.24, 0.16, 0.11, laugh=True)
+            blush()
+        elif emotion == "Грусть":
+            brows("sad")
+            eye_open(cx - edx, ey, s * 0.085, s * 0.10, look=(0.0, 0.5))
+            eye_open(cx + edx, ey, s * 0.085, s * 0.10, look=(0.0, 0.5))
+            mouth_frown(0.26, 0.20)
+        elif emotion == "Плач":
+            eye_down(cx - edx, ey, s * 0.09, s * 0.05)
+            eye_down(cx + edx, ey, s * 0.09, s * 0.05)
+            mouth_frown(0.30, 0.20)
+            tears(3)
+        elif emotion == "Злость":
+            brows("angry")
+            eye_open(cx - edx, ey, s * 0.085, s * 0.09, look=(0.35, 0.3))
+            eye_open(cx + edx, ey, s * 0.085, s * 0.09, look=(-0.35, 0.3))
+            mouth_zigzag(0.20)
+        elif emotion == "Сон":
+            eye_down(cx - edx, ey, s * 0.09, s * 0.045)
+            eye_down(cx + edx, ey, s * 0.09, s * 0.045)
+            mouth_cat(0.18)
+            zzz()
+        elif emotion == "Удивление":
+            eye_open(cx - edx, ey, s * 0.105, s * 0.125, pr=0.22)
+            eye_open(cx + edx, ey, s * 0.105, s * 0.125, pr=0.22)
+            p.setPen(pen())
+            p.setBrush(Qt.NoBrush)
+            p.drawEllipse(QPointF(cx, cy + s * 0.22), w * 0.045, s * 0.06)
+            p.setBrush(QBrush(fg))
+        elif emotion == "Влюблённость":
+            r = s * 0.10 * (1.0 + 0.12 * math.sin(t / 2.5))
+            heart(cx - edx, ey, r)
+            heart(cx + edx, ey, r)
+            mouth_smile(0.26, 0.14)
+            blush()
+        elif emotion == "Подмигивание":
+            eye_flat(cx - edx, ey, s * 0.09)
+            eye_open(cx + edx, ey, s * 0.09, s * 0.11, look=(0.3, 0.0))
+            mouth_smile(0.24, 0.14)
+        elif emotion == "Смущение":
+            eye_open(cx - edx, ey, s * 0.085, s * 0.10, look=(-0.5, 0.3))
+            eye_open(cx + edx, ey, s * 0.085, s * 0.10, look=(-0.5, 0.3))
+            blush(0.02)
+            mouth_wave(0.18)
+        elif emotion == "Скука":
+            eye_half(cx - edx, ey, s * 0.085, s * 0.10, look=(0.2, -0.2))
+            eye_half(cx + edx, ey, s * 0.085, s * 0.10, look=(0.2, -0.2))
+            p.setPen(pen())
+            p.drawLine(QPointF(cx - w * 0.10, cy + s * 0.20), QPointF(cx + w * 0.10, cy + s * 0.20))
+        elif emotion == "Головокружение":
+            rot = t * 12
+            spiral(cx - edx, ey, rot)
+            spiral(cx + edx, ey, rot)
+            mouth_wave(0.18)
+        elif emotion == "Пение":
+            eye_up(cx - edx, ey, s * 0.085, s * 0.055, 1.8)
+            eye_up(cx + edx, ey, s * 0.085, s * 0.055, 1.8)
+            mh = s * 0.10 * (1.0 + 0.4 * math.sin(t / 2.0))
+            p.setPen(pen())
+            p.setBrush(QBrush(dark))
+            p.drawEllipse(QPointF(cx, cy + s * 0.20), s * 0.075, mh)
+            p.setBrush(QBrush(fg))
+            f = QFont("Consolas", max(9, int(s * 0.13)))
+            p.setFont(f)
+            bob = math.sin(t / 2.5) * s * 0.03
+            p.drawText(QPointF(w * 0.78, h * 0.28 + bob), "♪")
+        else:
+            look = (math.sin(t / 6.0) * 0.4, math.cos(t / 9.0) * 0.15)
+            if blink:
+                eye_flat(cx - edx, ey, s * 0.09)
+                eye_flat(cx + edx, ey, s * 0.09)
+            else:
+                eye_open(cx - edx, ey, s * 0.085, s * 0.11, look=look)
+                eye_open(cx + edx, ey, s * 0.085, s * 0.11, look=look)
+            mouth_cat(0.16)
+        p.end()
+        return pm
+
+    def apply_kind_modules(self):
+        kind = self.custom_choice.get("kind", "")
+        allowed = KIND_MODULES.get(kind, [])
+        feats = KIND_FEATURES.get(kind, [])
+        tree = getattr(self, "custom_tree", None)
+        if not tree:
+            return
+        for i in range(tree.topLevelItemCount()):
+            top = tree.topLevelItem(i)
+            name = top.text(0)
+            if name in ("Модули", "Функции"):
+                src = allowed if name == "Модули" else feats
+                while top.childCount():
+                    top.takeChild(0)
+                for lb in src:
+                    c = QTreeWidgetItem([lb])
+                    c.setCheckState(0, Qt.Unchecked)
+                    top.addChild(c)
+                top.setHidden(not src)
+            elif name == "Эмоции":
+                has_emo = kind == "Компаньон (базовая)"
+                top.setHidden(not has_emo)
+                if not has_emo:
+                    for j in range(top.childCount()):
+                        top.child(j).setCheckState(0, Qt.Unchecked)
+        self.custom_modules_on = {m for m in self.custom_modules_on if m in allowed}
+        self.custom_features = {f for f in self.custom_features if f in feats}
+        self.update_preview()
+
+    def draw_screen_preview(self, w, h, mono, emotion):
+        scr = self.custom_choice.get("screen", "")
+        is_round = "круглый" in scr
+        scale = max(1.0, min(560.0 / w, 420.0 / h))
+        face = self.draw_face_pixmap(int(w * scale), int(h * scale), mono, emotion)
+        pad = 16
+        bw, bh = face.width() + pad * 2, face.height() + pad * 2
+        pm = QPixmap(bw, bh)
+        pm.fill(Qt.transparent)
+        p = QPainter(pm)
+        p.setRenderHint(QPainter.Antialiasing)
+        bezel, edge = QColor("#26262e"), QColor("#4a4a55")
+        if is_round:
+            d = min(bw, bh)
+            p.setPen(QPen(edge, 3)); p.setBrush(QBrush(bezel))
+            p.drawEllipse(QRectF((bw - d) / 2, (bh - d) / 2, d, d))
+            inner = d - pad * 1.4
+            irect = QRectF((bw - inner) / 2, (bh - inner) / 2, inner, inner)
+            p.save()
+            path = QPainterPath()
+            path.addEllipse(irect)
+            p.setClipPath(path)
+            p.drawPixmap(int((bw - face.width()) / 2), int((bh - face.height()) / 2), face)
+            p.restore()
+            p.setPen(QPen(edge, 2)); p.setBrush(Qt.NoBrush)
+            p.drawEllipse(irect)
+        else:
+            p.setPen(QPen(edge, 3)); p.setBrush(QBrush(bezel))
+            p.drawRoundedRect(QRectF(3, 3, bw - 6, bh - 6), 12, 12)
+            p.setBrush(QBrush(QColor("#050508")))
+            p.drawRoundedRect(QRectF(pad / 2, pad / 2, face.width() + 4, face.height() + 4), 4, 4)
+            p.drawPixmap(int(pad / 2 + 2), int(pad / 2 + 2), face)
+            p.setPen(QPen(Qt.NoPen)); p.setBrush(QBrush(QColor("#2ecc71")))
+            p.drawEllipse(QPointF(bw - pad * 0.8, bh - pad * 0.8), 3.2, 3.2)
+        p.end()
+        return pm
+
+    def draw_kind_screen_preview(self, w, h, mono, kind):
+        scr = self.custom_choice.get("screen", "")
+        is_round = "круглый" in scr
+        scale = max(1.0, min(560.0 / w, 420.0 / h))
+        tw, th = int(w * scale), int(h * scale)
+        s = min(tw, th)
+        pm = QPixmap(tw, th)
+        pm.fill(QColor("#000000") if mono else QColor("#101020"))
+        p = QPainter(pm)
+        p.setRenderHint(QPainter.Antialiasing)
+        green = QColor("#ffffff") if mono else QColor("#3dff5e")
+        if kind == "Медиостанция":
+            self._draw_weather_screen(p, tw, th, s, green)
+        elif kind == "Брюс":
+            self._draw_bruce_menu(p, tw, th, s, green)
+        p.end()
+        pad = 16
+        bw, bh = tw + pad * 2, th + pad * 2
+        frame = QPixmap(bw, bh)
+        frame.fill(Qt.transparent)
+        fp = QPainter(frame)
+        fp.setRenderHint(QPainter.Antialiasing)
+        bezel, edge = QColor("#26262e"), QColor("#4a4a55")
+        if kind == "Брюс":
+            edge = QColor("#ff5fa2")
+        if is_round:
+            d = min(bw, bh)
+            fp.setPen(QPen(edge, 3))
+            fp.setBrush(QBrush(bezel))
+            fp.drawEllipse(QRectF((bw - d) / 2, (bh - d) / 2, d, d))
+            inner = d - pad * 1.4
+            irect = QRectF((bw - inner) / 2, (bh - inner) / 2, inner, inner)
+            fp.save()
+            path = QPainterPath()
+            path.addEllipse(irect)
+            fp.setClipPath(path)
+            fp.drawPixmap(int((bw - tw) / 2), int((bh - th) / 2), pm)
+            fp.restore()
+            fp.setPen(QPen(edge, 2))
+            fp.setBrush(Qt.NoBrush)
+            fp.drawEllipse(irect)
+        else:
+            fp.setPen(QPen(edge, 3))
+            fp.setBrush(QBrush(bezel))
+            fp.drawRoundedRect(QRectF(3, 3, bw - 6, bh - 6), 12, 12)
+            fp.setBrush(QBrush(QColor("#050508")))
+            fp.drawRoundedRect(QRectF(pad / 2, pad / 2, tw + 4, th + 4), 4, 4)
+            fp.drawPixmap(int(pad / 2 + 2), int(pad / 2 + 2), pm)
+            fp.setPen(QPen(Qt.NoPen))
+            fp.setBrush(QBrush(QColor("#ff5fa2") if kind == "Брюс" else QColor("#2ecc71")))
+            fp.drawEllipse(QPointF(bw - pad * 0.8, bh - pad * 0.8), 3.2, 3.2)
+        fp.end()
+        return frame
+
+    def _draw_weather_screen(self, p, tw, th, s, green):
+        t = getattr(self, "preview_tick", 0)
+        scx, scy = tw * 0.20, th * 0.26
+        sr = s * 0.10
+        p.setPen(QPen(QColor("#ffd54a"), max(2.0, s / 40)))
+        p.setBrush(QBrush(QColor("#ffd54a")))
+        p.drawEllipse(QPointF(scx, scy), sr, sr)
+        p.setBrush(Qt.NoBrush)
+        rot = (t * 3) % 45
+        for k in range(8):
+            a = math.radians(rot + k * 45)
+            x1, y1 = scx + sr * 1.5 * math.cos(a), scy + sr * 1.5 * math.sin(a)
+            x2, y2 = scx + sr * 2.0 * math.cos(a), scy + sr * 2.0 * math.sin(a)
+            p.drawLine(QPointF(x1, y1), QPointF(x2, y2))
+        cloud_y = th * 0.78 + math.sin(t / 5.0) * s * 0.012
+        p.setPen(QPen(QColor("#cfd8dc"), max(2.0, s / 45)))
+        for dx, dy, r in ((-0.7, 0.0, 0.09), (0.0, -0.06, 0.13), (0.7, 0.0, 0.09)):
+            p.drawEllipse(QPointF(tw * 0.68 + tw * 0.09 * dx, cloud_y + th * 0.09 * dy), s * r, s * r * 0.75)
+        f_big = QFont("Consolas", max(10, int(s * 0.20)))
+        f_big.setBold(True)
+        p.setFont(f_big)
+        p.setPen(QPen(green))
+        p.drawText(QRectF(tw * 0.38, th * 0.06, tw * 0.60, th * 0.34), Qt.AlignCenter, "+23°")
+        f_med = QFont("Consolas", max(8, int(s * 0.09)))
+        f_med.setBold(True)
+        p.setFont(f_med)
+        p.drawText(QRectF(0, th * 0.46, tw, th * 0.12), Qt.AlignCenter, "Новосибирск")
+        p.drawText(QRectF(0, th * 0.60, tw, th * 0.10), Qt.AlignCenter, "Ясно · ветер 3 м/с")
+        p.drawText(QRectF(0, th * 0.72, tw, th * 0.10), Qt.AlignCenter, "днём +25 · ночью +14")
+
+    def _draw_bruce_menu(self, p, tw, th, s, green):
+        t = getattr(self, "preview_tick", 0)
+        f_t = QFont("Consolas", max(9, int(s * 0.13)))
+        f_t.setBold(True)
+        p.setFont(f_t)
+        p.setPen(QPen(QColor("#ff5fa2")))
+        p.drawText(QRectF(0, 0, tw, th * 0.18), Qt.AlignCenter, "B R U C E")
+        on = self.custom_modules_on
+        items = [
+            ("Радио 2.4G", "NRF24L01" in on or "CC1101" in on),
+            ("NFC / RFID", "PN532 (NFC)" in on),
+            ("Инфракрасный", "ИК (IR)" in on),
+            ("Wi-Fi", "Wi-Fi" in on),
+            ("Bluetooth", "Bluetooth" in on),
+        ]
+        f_m = QFont("Consolas", max(8, int(s * 0.09)))
+        f_m.setBold(True)
+        p.setFont(f_m)
+        sel = (t // 4) % len(items)
+        y = th * 0.28
+        for i, (label, active) in enumerate(items):
+            color = QColor("#ff5fa2") if i == sel else green
+            p.setPen(QPen(color))
+            p.drawText(QPointF(tw * 0.08, y), ("√ " if active else "· ") + label)
+            y += th * 0.14
+
+    def draw_screen_preview(self, w, h, mono, emotion):
+        scr = self.custom_choice.get("screen", "")
+        is_round = "круглый" in scr
+        scale = max(1.0, min(560.0 / w, 420.0 / h))
+        face = self.draw_face_pixmap(int(w * scale), int(h * scale), mono, emotion, self.preview_tick)
+        return self._bezel_wrap(face, is_round, False)
+
+    def draw_kind_screen_preview(self, w, h, mono, kind):
+        scale = max(1.0, min(560.0 / w, 420.0 / h))
+        tw, th = int(w * scale), int(h * scale)
+        pm = QPixmap(tw, th)
+        pm.fill(QColor("#000000") if mono else QColor("#0b0b12"))
+        p = QPainter(pm)
+        p.setRenderHint(QPainter.Antialiasing)
+        fg = QColor("#ffffff") if mono else QColor("#3dff5e")
+        pink = QColor("#ff2d78")
+        t = getattr(self, "preview_tick", 0)
+        if kind == "Брюс":
+            p.setFont(QFont("Consolas", max(12, th // 9), QFont.Bold))
+            p.drawText(QPointF(tw * 0.08, th * 0.16), "BRUCE")
+            p.setFont(QFont("Consolas", max(8, th // 18)))
+            y = th * 0.28
+            for name in KIND_MODULES.get("Брюс", []):
+                sel = name in self.custom_modules_on
+                if sel:
+                    p.fillRect(QRectF(tw * 0.04, y - th * 0.055, tw * 0.92, th * 0.09), QColor(255, 45, 120, 70))
+                p.setPen(QPen(pink if sel else fg))
+                p.drawText(QPointF(tw * 0.08, y), ("[x] " if sel else "[ ] ") + name)
+                y += th * 0.09
+                if y > th * 0.96: break
+        else:
+            cover = QRectF(tw * 0.06, th * 0.12, tw * 0.30, tw * 0.30)
+            p.setPen(QPen(fg, 2)); p.setBrush(QBrush(QColor("#14141c")))
+            p.drawRoundedRect(cover, 8, 8)
+            p.setFont(QFont("Arial", max(16, th // 8))); p.setPen(QPen(fg))
+            p.drawText(QPointF(tw * 0.15, th * 0.36), "N")
+            p.setFont(QFont("Arial", max(11, th // 12), QFont.Bold))
+            p.drawText(QPointF(tw * 0.42, th * 0.22), "Трек 1")
+            p.setFont(QFont("Arial", max(9, th // 16)))
+            p.drawText(QPointF(tw * 0.42, th * 0.34), "Wynonaha FM")
+            bar = QRectF(tw * 0.06, th * 0.56, tw * 0.88, th * 0.07)
+            p.setBrush(QBrush(QColor("#222222"))); p.setPen(QPen(QColor("#3a3a46"), 1))
+            p.drawRoundedRect(bar, 4, 4)
+            frac = (t % 60) / 60.0
+            p.setBrush(QBrush(fg)); p.setPen(QPen(Qt.NoPen))
+            p.drawRoundedRect(QRectF(bar.left(), bar.top(), bar.width() * frac, bar.height()), 4, 4)
+            total = 245; cur = int(total * frac)
+            p.setFont(QFont("Consolas", max(8, th // 18))); p.setPen(QPen(fg))
+            p.drawText(QPointF(tw * 0.06, th * 0.72), f"{cur//60:02d}:{cur%60:02d} / {total//60:02d}:{total%60:02d}")
+            for i in range(5):
+                bh2 = int(((math.sin(t * 0.7 + i) + 1) / 2) * th * 0.14) + 3
+                p.fillRect(QRectF(tw * 0.10 + i * tw * 0.17, th * 0.95 - bh2, tw * 0.10, bh2), fg)
+        p.end()
+        is_round = "круглый" in self.custom_choice.get("screen", "")
+        return self._bezel_wrap(pm, is_round, kind == "Брюс")
+
+    def build_custom_summary(self, cfg):
+        chip = cfg.get("chip", "")
+        key = "ESP32-C3" if "C3" in chip else "ESP32-S3"
+        P = MODULE_PINS[key]
+        scr = cfg.get("screen", "Без экрана")
+        spec = CUSTOM_SCREENS.get(scr)
+        mono = bool(spec and spec[2])
+        lines = [f"Тип прошивки: {cfg.get('kind', '')}"]
+        lines.append(f"Плата: {chip} | Flash: {cfg.get('flash', '')} | PSRAM: {cfg.get('psram', '')}")
+        if scr and scr != "Без экрана":
+            lines.append("Экран: " + scr)
+            lines.append("   пины: " + (P["Экран (I2C OLED)"] if mono else P["Экран (SPI)"]))
+        else:
+            lines.append("Экран: нет")
+        if cfg.get("emotion"):
+            lines.append("Эмоция: " + cfg["emotion"])
+        feats = cfg.get("features", [])
+        lines.append("Функции: " + (", ".join(feats) if feats else "нет"))
+        mods = cfg.get("modules", [])
+        lines.append("Модули и подключение:")
+        used, conflicts = {}, []
+        for m in mods:
+            pins = P.get(m, "пины задаются в прошивке")
+            lines.append(f"   {m} → {pins}")
+            if "общ" in pins:
+                continue
+            for g in re.findall(r"=(\d+)", pins):
+                if g in used and used[g] != m:
+                    conflicts.append(f"GPIO{g}: {used[g]} и {m}")
+                used.setdefault(g, m)
+        if conflicts:
+            lines.append("⚠ КОНФЛИКТЫ ПИНОВ (убери один из модулей):")
+            lines.extend("   " + c for c in conflicts)
+        if key == "ESP32-C3" and len(mods) > 3:
+            lines.append("⚠ На C3 около 11 свободных GPIO — 4+ модуля не поместятся без расширителя")
+        lines.append("")
+        lines.append("Собрать эту конфигурацию?")
+        return "\n".join(lines)
+
+    def draw_module_icon(self, name):
+        W, H = 300, 210
+        pm = QPixmap(W, H)
+        pm.fill(QColor("#15151d"))
+        p = QPainter(pm)
+        p.setRenderHint(QPainter.Antialiasing)
+        p.setPen(QPen(QColor("#3a3a46"), 2, Qt.DashLine))
+        p.drawRoundedRect(QRectF(8, 8, W - 16, H - 16), 12, 12)
+        p.setBrush(Qt.NoBrush)
+        cx, cy = W / 2, H / 2
+        def line(x1, y1, x2, y2, color, w=4):
+            pen = QPen(QColor(color), w); pen.setCapStyle(Qt.RoundCap)
+            p.setPen(pen); p.drawLine(QPointF(x1, y1), QPointF(x2, y2))
+        def arc(cx_, cy_, rr, a0, a1, color, w=4):
+            pen = QPen(QColor(color), w); pen.setCapStyle(Qt.RoundCap)
+            p.setPen(pen)
+            p.drawArc(QRectF(cx_ - rr, cy_ - rr, 2 * rr, 2 * rr), a0 * 16, (a1 - a0) * 16)
+        if name == "Wi-Fi":
+            for rr in (18, 34, 50):
+                arc(cx, cy + 26, rr, 45, 135, "#3b82f6")
+            p.setPen(QPen(Qt.NoPen)); p.setBrush(QBrush(QColor("#3b82f6")))
+            p.drawEllipse(QPointF(cx, cy + 26), 6, 6)
+        elif name == "Bluetooth":
+            line(cx, cy - 42, cx, cy + 42, "#3b82f6", 5)
+            for sgn in (-1, 1):
+                line(cx, cy + sgn * 42, cx + 24, cy + sgn * 20, "#3b82f6", 5)
+                line(cx + 24, cy + sgn * 20, cx, cy, "#3b82f6", 5)
+        elif name == "Динамик":
+            p.setPen(QPen(Qt.NoPen)); p.setBrush(QBrush(QColor("#f59e0b")))
+            p.drawRoundedRect(QRectF(cx - 40, cy - 15, 16, 30), 3, 3)
+            p.drawPolygon(QPolygonF([QPointF(cx - 24, cy - 15), QPointF(cx + 4, cy - 38),
+                                     QPointF(cx + 4, cy + 38), QPointF(cx - 24, cy + 15)]))
+            arc(cx + 12, cy, 20, -50, 50, "#f59e0b")
+            arc(cx + 12, cy, 36, -50, 50, "#f59e0b")
+        elif name == "LED":
+            p.setBrush(QBrush(QColor("#22c55e"))); p.setPen(QPen(QColor("#166534"), 2))
+            p.drawEllipse(QRectF(cx - 22, cy - 34, 44, 48))
+            line(cx - 10, cy + 14, cx - 10, cy + 44, "#cbd5e1", 3)
+            line(cx + 10, cy + 14, cx + 10, cy + 44, "#cbd5e1", 3)
+            for a in range(0, 360, 45):
+                x1 = cx + 34 * __import__("math").cos(__import__("math").radians(a))
+                y1 = cy - 12 + 34 * __import__("math").sin(__import__("math").radians(a))
+                x2 = cx + 46 * __import__("math").cos(__import__("math").radians(a))
+                y2 = cy - 12 + 46 * __import__("math").sin(__import__("math").radians(a))
+                line(x1, y1, x2, y2, "#22c55e", 2)
+        elif name == "Кнопки":
+            for dx in (-38, 8):
+                p.setBrush(QBrush(QColor("#e5e7eb"))); p.setPen(QPen(QColor("#6b7280"), 2))
+                p.drawRoundedRect(QRectF(cx + dx, cy - 18, 30, 36), 8, 8)
+                p.setPen(QPen(QColor("#9ca3af"), 2))
+                p.drawLine(QPointF(cx + dx + 6, cy - 2), QPointF(cx + dx + 24, cy - 2))
+        elif name == "Датчики":
+            p.setBrush(QBrush(QColor("#ef4444"))); p.setPen(QPen(QColor("#7f1d1d"), 2))
+            p.drawEllipse(QPointF(cx - 30, cy + 22), 14, 14)
+            p.drawRoundedRect(QRectF(cx - 34, cy - 34, 8, 46), 4, 4)
+            p.setBrush(QBrush(QColor("#facc15"))); p.setPen(QPen(Qt.NoPen))
+            p.drawEllipse(QPointF(cx + 30, cy - 10), 14, 14)
+            for a in range(0, 360, 45):
+                x1 = cx + 30 + 20 * __import__("math").cos(__import__("math").radians(a))
+                y1 = cy - 10 + 20 * __import__("math").sin(__import__("math").radians(a))
+                x2 = cx + 30 + 28 * __import__("math").cos(__import__("math").radians(a))
+                y2 = cy - 10 + 28 * __import__("math").sin(__import__("math").radians(a))
+                line(x1, y1, x2, y2, "#facc15", 2)
+        elif name == "NRF24L01":
+            p.setBrush(QBrush(QColor("#065f46"))); p.setPen(QPen(QColor("#34d399"), 2))
+            p.drawRoundedRect(QRectF(cx - 62, cy - 30, 124, 64), 6, 6)
+            p.setBrush(QBrush(QColor("#111"))); p.setPen(QPen(QColor("#22d3ee"), 1))
+            p.drawRoundedRect(QRectF(cx - 26, cy - 10, 52, 22), 3, 3)
+            p.setFont(QFont("Arial", 7)); p.drawText(QRectF(cx - 26, cy - 10, 52, 22), Qt.AlignCenter, "NRF24L01")
+            for i in range(7):
+                p.setBrush(QBrush(QColor("#facc15"))); p.setPen(QPen(Qt.NoPen))
+                p.drawRect(int(cx - 56 + i * 17), int(cy + 34), 8, 10)
+            line(cx + 58, cy - 30, cx + 58, cy - 52, "#e2e8f0", 3)
+        elif name == "PN532 (NFC)":
+            p.setBrush(QBrush(QColor("#1d4ed8"))); p.setPen(QPen(QColor("#60a5fa"), 2))
+            p.drawRoundedRect(QRectF(cx - 62, cy - 26, 100, 56), 6, 6)
+            p.setBrush(QBrush(QColor("#111"))); p.setPen(QPen(QColor("#a5b4fc"), 1))
+            p.drawRoundedRect(QRectF(cx - 40, cy - 8, 44, 20), 3, 3)
+            p.setFont(QFont("Arial", 7)); p.drawText(QRectF(cx - 40, cy - 8, 44, 20), Qt.AlignCenter, "PN532")
+            for rr in (14, 28, 42):
+                arc(cx + 58, cy, rr, -50, 50, "#22d3ee", 3)
+        elif name == "CC1101":
+            p.setBrush(QBrush(QColor("#7f1d1d"))); p.setPen(QPen(QColor("#f87171"), 2))
+            p.drawRoundedRect(QRectF(cx - 58, cy - 22, 96, 52), 6, 6)
+            p.setBrush(QBrush(QColor("#111"))); p.setPen(QPen(QColor("#fca5a5"), 1))
+            p.drawRoundedRect(QRectF(cx - 40, cy - 8, 44, 20), 3, 3)
+            p.setFont(QFont("Arial", 7)); p.drawText(QRectF(cx - 40, cy - 8, 44, 20), Qt.AlignCenter, "CC1101")
+            line(cx + 52, cy, cx + 52, cy - 44, "#e2e8f0", 3)
+            p.setPen(QPen(Qt.NoPen)); p.setBrush(QBrush(QColor("#e2e8f0")))
+            p.drawEllipse(QPointF(cx + 52, cy - 50), 5, 5)
+        elif name == "ИК (IR)":
+            p.setBrush(QBrush(QColor("#1e3a8a"))); p.setPen(QPen(QColor("#60a5fa"), 2))
+            p.drawEllipse(QRectF(cx - 56, cy - 18, 34, 36))
+            p.setBrush(QBrush(QColor("#111"))); p.drawEllipse(QPointF(cx - 44, cy), 6, 6)
+            for rr in (16, 30, 44):
+                arc(cx - 18, cy, rr, -45, 45, "#fca5a5", 3)
+        else:
+            p.setPen(QPen(QColor("#9aa0b0")))
+            p.setFont(QFont("Arial", 12))
+            p.drawText(QRectF(0, 0, W, H - 30), Qt.AlignCenter, name)
+        p.setPen(QPen(QColor("#9aa0b0")))
+        p.setFont(QFont("Arial", 11))
+        p.drawText(QRectF(0, H - 34, W, 26), Qt.AlignCenter, name)
+        p.end()
+        return pm
+
+    def _bezel_wrap(self, pm, is_round, pink=False):
+        pad = 16
+        bw, bh = pm.width() + pad * 2, pm.height() + pad * 2
+        out = QPixmap(bw, bh)
+        out.fill(Qt.transparent)
+        p = QPainter(out)
+        p.setRenderHint(QPainter.Antialiasing)
+        edge = QColor("#ff2d78") if pink else QColor("#4a4a55")
+        bezel = QColor("#2a1a24") if pink else QColor("#26262e")
+        led = QColor("#ff2d78") if pink else QColor("#2ecc71")
+        if is_round:
+            d = min(bw, bh)
+            p.setPen(QPen(edge, 3)); p.setBrush(QBrush(bezel))
+            p.drawEllipse(QRectF((bw - d) / 2, (bh - d) / 2, d, d))
+            inner = d - pad * 1.4
+            irect = QRectF((bw - inner) / 2, (bh - inner) / 2, inner, inner)
+            p.save()
+            path = QPainterPath(); path.addEllipse(irect)
+            p.setClipPath(path)
+            p.drawPixmap(int((bw - pm.width()) / 2), int((bh - pm.height()) / 2), pm)
+            p.restore()
+            p.setPen(QPen(edge, 2)); p.setBrush(Qt.NoBrush); p.drawEllipse(irect)
+            p.setPen(QPen(Qt.NoPen)); p.setBrush(QBrush(led))
+            p.drawEllipse(QPointF(bw / 2, bh - 7), 3.2, 3.2)
+        else:
+            p.setPen(QPen(edge, 3)); p.setBrush(QBrush(bezel))
+            p.drawRoundedRect(QRectF(3, 3, bw - 6, bh - 6), 12, 12)
+            p.setBrush(QBrush(QColor("#050508")))
+            p.drawRoundedRect(QRectF(pad / 2, pad / 2, pm.width() + 4, pm.height() + 4), 4, 4)
+            p.drawPixmap(int(pad / 2 + 2), int(pad / 2 + 2), pm)
+            p.setPen(QPen(Qt.NoPen)); p.setBrush(QBrush(led))
+            p.drawEllipse(QPointF(bw - pad * 0.8, bh - pad * 0.8), 3.2, 3.2)
+        p.end()
+        return out
+
+    def preview_animate(self):
+        if getattr(self, "preview_movie", None) is not None:
+            return
+        self.preview_tick = getattr(self, "preview_tick", 0) + 1
+        cidx = getattr(self, "custom_tab_index", -1)
+        if cidx != -1 and self.tabs.currentIndex() == cidx:
+            self.update_preview()
+
+    def draw_module_on_screen(self, name, w, h, mono, kind):
+        scale = max(1.0, min(560.0 / w, 420.0 / h))
+        tw, th = int(w * scale), int(h * scale)
+        pm = QPixmap(tw, th)
+        pm.fill(QColor("#000000") if mono else QColor("#0b0b12"))
+        icon = self.draw_module_icon(name).scaled(tw, th, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+        p = QPainter(pm)
+        p.drawPixmap((tw - icon.width()) // 2, (th - icon.height()) // 2, icon)
+        p.end()
+        return self._bezel_wrap(pm, "круглый" in self.custom_choice.get("screen", ""), kind == "Брюс")
+
+    def draw_feature_on_screen(self, name, w, h, mono, kind):
+        scale = max(1.0, min(560.0 / w, 420.0 / h))
+        tw, th = int(w * scale), int(h * scale)
+        pm = QPixmap(tw, th)
+        pm.fill(QColor("#000000") if mono else QColor("#0b0b12"))
+        p = QPainter(pm)
+        p.setRenderHint(QPainter.Antialiasing)
+        fg = QColor("#ffffff") if mono else QColor("#3dff5e")
+        t = self.preview_tick
+        math = __import__("math")
+        is_round = "круглый" in self.custom_choice.get("screen", "")
+        if name == "Часы и погода":
+            p.setFont(QFont("Consolas", max(12, th // 8), QFont.Bold))
+            p.setPen(QPen(fg))
+            p.drawText(QPointF(tw * 0.08, th * 0.35), time.strftime("%H:%M"))
+            p.setFont(QFont("Consolas", max(8, th // 18)))
+            p.drawText(QPointF(tw * 0.08, th * 0.5), time.strftime("%d.%m.%Y"))
+            sun = QPointF(tw * 0.78, th * 0.22)
+            p.setBrush(QBrush(QColor("#facc15"))); p.setPen(QPen(Qt.NoPen))
+            p.drawEllipse(sun, tw * 0.05, tw * 0.05)
+            p.setPen(QPen(QColor("#facc15"), 2))
+            for a in range(0, 360, 45):
+                r1, r2 = tw * 0.07, tw * 0.10
+                p.drawLine(QPointF(sun.x() + r1 * math.cos(math.radians(a)), sun.y() + r1 * math.sin(math.radians(a))),
+                           QPointF(sun.x() + r2 * math.cos(math.radians(a)), sun.y() + r2 * math.sin(math.radians(a))))
+            p.setPen(QPen(fg)); p.drawText(QPointF(tw * 0.08, th * 0.68), "+21°C")
+            b = QRectF(tw * 0.7, th * 0.8, tw * 0.2, th * 0.09)
+            p.setPen(QPen(fg, 1)); p.setBrush(Qt.NoBrush); p.drawRect(b)
+            p.setPen(QPen(Qt.NoPen)); p.setBrush(QBrush(QColor("#22c55e")))
+            p.fillRect(QRectF(b.left() + 2, b.top() + 2, (b.width() - 4) * 0.87, b.height() - 4), QColor("#22c55e"))
+        elif name == "Уведомления (Chronos)":
+            p.setFont(QFont("Arial", max(11, th // 12), QFont.Bold))
+            p.setPen(QPen(fg))
+            p.drawText(QPointF(tw * 0.08, th * 0.2), "Звонок: Мама")
+            p.setFont(QFont("Arial", max(9, th // 18)))
+            p.drawText(QPointF(tw * 0.08, th * 0.34), "SMS: Ты где?")
+            bx = tw * 0.2
+            p.setBrush(QBrush(QColor("#22c55e"))); p.setPen(QPen(Qt.NoPen))
+            p.drawEllipse(QPointF(bx, th * 0.75), tw * 0.09, tw * 0.09)
+            p.setBrush(QBrush(QColor("#ef4444")))
+            p.drawEllipse(QPointF(bx + tw * 0.34, th * 0.75), tw * 0.09, tw * 0.09)
+            bell = QPointF(tw * 0.82, th * 0.55)
+            p.setBrush(QBrush(fg))
+            p.drawRoundedRect(QRectF(bell.x() - tw * 0.04, bell.y() - tw * 0.04, tw * 0.08, tw * 0.08), 4, 4)
+            if (t % 10) < 5:
+                p.setPen(QPen(fg, 2)); p.setBrush(Qt.NoBrush)
+                p.drawArc(QRectF(bell.x() - tw * 0.08, bell.y() - tw * 0.08, tw * 0.16, tw * 0.16), 30 * 16, 120 * 16)
+                p.drawArc(QRectF(bell.x() - tw * 0.12, bell.y() - tw * 0.12, tw * 0.24, tw * 0.24), 30 * 16, 120 * 16)
+        elif name == "Навигация (Google Maps)":
+            p.setFont(QFont("Arial", max(12, th // 9), QFont.Bold))
+            p.setPen(QPen(fg))
+            p.drawText(QPointF(tw * 0.08, th * 0.3), "300 м")
+            p.setFont(QFont("Arial", max(9, th // 16)))
+            p.drawText(QPointF(tw * 0.08, th * 0.42), "ул. Ленина")
+            arrow = QPolygonF([QPointF(tw * 0.5, th * 0.12), QPointF(tw * 0.68, th * 0.52),
+                               QPointF(tw * 0.56, th * 0.48), QPointF(tw * 0.56, th * 0.85),
+                               QPointF(tw * 0.44, th * 0.85), QPointF(tw * 0.44, th * 0.48),
+                               QPointF(tw * 0.32, th * 0.52)])
+            p.setBrush(QBrush(QColor("#22c55e"))); p.setPen(QPen(Qt.NoPen))
+            p.drawPolygon(arrow)
+        elif name == "Музыка + GIF":
+            p.setFont(QFont("Arial", max(18, th // 6)))
+            p.setPen(QPen(fg))
+            bounce = math.sin(t * 0.5) * th * 0.03
+            p.drawText(QPointF(tw * 0.12, th * 0.5 + bounce), "N")
+            bar = QRectF(tw * 0.34, th * 0.42, tw * 0.55, th * 0.07)
+            p.setPen(QPen(QColor("#3a3a46"), 1)); p.setBrush(QBrush(QColor("#222222"))); p.drawRoundedRect(bar, 3, 3)
+            p.setBrush(QBrush(fg)); p.setPen(QPen(Qt.NoPen))
+            p.drawRoundedRect(QRectF(bar.left(), bar.top(), bar.width() * ((t % 40) / 40.0), bar.height()), 3, 3)
+            for i in range(5):
+                b2 = int(((math.sin(t * 0.8 + i) + 1) / 2) * th * 0.12) + 3
+                p.fillRect(QRectF(tw * 0.36 + i * tw * 0.09, th * 0.85 - b2, tw * 0.05, b2), fg)
+        elif name == "Сенсор касаний":
+            center = QPointF(tw * 0.5, th * 0.5)
+            for k in range(3):
+                ph = ((t + k * 4) % 12) / 12.0
+                r = tw * 0.06 + ph * tw * 0.25
+                c = QColor(fg); c.setAlpha(255 - int(200 * ph))
+                p.setPen(QPen(c, 2)); p.setBrush(Qt.NoBrush)
+                p.drawEllipse(center, r, r)
+        elif name == "Звуки (buzzer)":
+            p.setPen(QPen(Qt.NoPen)); p.setBrush(QBrush(fg))
+            p.drawRoundedRect(QRectF(tw * 0.28, th * 0.42, tw * 0.06, th * 0.16), 2, 2)
+            p.drawPolygon(QPolygonF([QPointF(tw * 0.34, th * 0.42), QPointF(tw * 0.46, th * 0.3),
+                                     QPointF(tw * 0.46, th * 0.7), QPointF(tw * 0.34, th * 0.58)]))
+            amp = 1.0 + 0.4 * math.sin(t * 0.6)
+            p.setPen(QPen(fg, 2)); p.setBrush(Qt.NoBrush)
+            for k, rr in enumerate((tw * 0.06, tw * 0.12)):
+                p.drawArc(QRectF(tw * 0.48 + k * tw * 0.02, th * 0.5 - rr * amp, rr * 2 * amp, rr * 2 * amp), -50 * 16, 100 * 16)
+        elif name == "Интро при загрузке":
+            cx, cy = tw / 2, th / 2
+            ang = t * 12
+            pts = []
+            R = tw * 0.3
+            for k in range(10):
+                rr = R if k % 2 == 0 else R * 0.45
+                aa = math.radians(ang + k * 36 - 90)
+                pts.append(QPointF(cx + rr * math.cos(aa), cy + rr * math.sin(aa)))
+            p.setBrush(QBrush(QColor("#facc15"))); p.setPen(QPen(Qt.NoPen))
+            p.drawPolygon(QPolygonF(pts))
+            p.setPen(QPen(fg)); p.setFont(QFont("Arial", max(8, th // 20)))
+            p.drawText(QPointF(tw * 0.2, th * 0.92), "Wynonaha booting...")
+        elif name == "Панель управления (веб)":
+            c = QPointF(tw * 0.32, th * 0.45)
+            p.setBrush(Qt.NoBrush); p.setPen(QPen(fg, 2))
+            p.drawEllipse(c, tw * 0.16, tw * 0.16)
+            p.drawEllipse(c, tw * 0.16, tw * 0.07)
+            p.drawLine(QPointF(c.x() - tw * 0.16, c.y()), QPointF(c.x() + tw * 0.16, c.y()))
+            p.setFont(QFont("Consolas", max(8, th // 16)))
+            p.drawText(QPointF(tw * 0.56, th * 0.4), "http://")
+            p.drawText(QPointF(tw * 0.56, th * 0.52), "DasaiMochi")
+            p.drawText(QPointF(tw * 0.56, th * 0.64), "-Setup")
+            for i in range(24):
+                if (i * 7 + t) % 3 == 0:
+                    p.fillRect(QRectF(tw * 0.08 + (i % 8) * tw * 0.03, th * 0.78 + (i // 8) * th * 0.05, tw * 0.02, th * 0.035), fg)
+        else:
+            for i in range(4):
+                x = tw * 0.08 + i * tw * 0.22
+                fr = QRectF(x, th * 0.2, tw * 0.18, th * 0.3)
+                p.setPen(QPen(QColor("#3a3a46"), 2)); p.setBrush(QBrush(QColor("#14141c")))
+                p.drawRoundedRect(fr, 4, 4)
+                act = (t + i * 2) % 8
+                ey2 = fr.top() + fr.height() * (0.4 if act < 6 else 0.55)
+                p.setBrush(QBrush(fg)); p.setPen(QPen(Qt.NoPen))
+                p.drawEllipse(QPointF(fr.left() + fr.width() * 0.3, ey2), fr.width() * 0.08, fr.width() * 0.08)
+                p.drawEllipse(QPointF(fr.left() + fr.width() * 0.7, ey2), fr.width() * 0.08, fr.width() * 0.08)
+            p.setFont(QFont("Arial", max(8, th // 18)))
+            p.setPen(QPen(fg)); p.drawText(QPointF(tw * 0.08, th * 0.7), "GIF: 80+ анимаций")
+        p.end()
+        return self._bezel_wrap(pm, is_round, kind == "Брюс")
+
+    def build_custom_firmware(self):
+        cfg = dict(self.custom_choice)
+        if getattr(self, "custom_emotions", None):
+            cfg["emotions"] = sorted(self.custom_emotions)
+        cfg["modules"] = sorted(self.custom_modules_on)
+        cfg["features"] = sorted(getattr(self, "custom_features", set()))
+        if cfg.get("kind") != "Компаньон (базовая)":
+            cfg.pop("emotion", None)
+            cfg.pop("emotions", None)
+        summary = self.build_custom_summary(cfg)
+        reply = QMessageBox.question(self, "Проверь сборку", summary,
+                                     QMessageBox.Ok | QMessageBox.Cancel)
+        if reply != QMessageBox.Ok:
+            self.custom_log.append("Сборка отменена")
+            return
+        out_dir = os.path.join(FIRMWARE_DIR, "custom_build")
+        os.makedirs(out_dir, exist_ok=True)
+        path = os.path.join(out_dir, "config.json")
+        try:
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(cfg, f, ensure_ascii=False, indent=2)
+        except Exception as e:
+            self.custom_log.append(f"Ошибка сохранения конфига: {e}")
+            return
+        self.custom_log.append(f"Конфигурация сохранена: {path}")
+        chip_dir = os.path.join(out_dir, cfg["chip"].replace(" ", "_"))
+        base = os.path.join(chip_dir, "base.bin")
+        if not os.path.exists(base):
+            def _chip_ok(a, b):
+                return a.split("(")[0].strip().lower() == b.split("(")[0].strip().lower()
+
+            pools = list(DANUTZ_FIRMWARES)
+            for attr in ("catalog", "remote_catalog", "catalog_items", "remote_items", "firmwares", "all_firmwares"):
+                v = getattr(self, attr, None)
+                if isinstance(v, list):
+                    pools += [x for x in v if isinstance(x, dict)]
+            seen, cands = set(), []
+            for f in pools:
+                if not isinstance(f, dict) or not f.get("bin_url") or not _chip_ok(cfg["chip"], str(f.get("chip", ""))):
+                    continue
+                fid = f.get("id") or f.get("name") or f.get("bin_url")
+                if fid in seen: continue
+                seen.add(fid)
+                cands.append(f)
+            cands.sort(key=lambda f: 0 if f.get("type") == "Bruce" else 1)
+            if not cands:
+                self.custom_log.append(f"В каталоге нет базы под чип {cfg['chip']} — положи base.bin вручную в {chip_dir}")
+            for f in cands:
+                try:
+                    spec = f["bin_url"]
+                    url, zip_inner = spec, None
+                    if spec.startswith("ziplatest:"):
+                        repo, zip_inner = spec[len("ziplatest:"):].split(":", 1)
+                        api = f"https://api.github.com/repos/{repo}/releases/latest"
+                        self.custom_log.append(f"Ищу свежий релиз: {api}")
+                        with urllib.request.urlopen(api, timeout=60) as r:
+                            rel = json.loads(r.read().decode("utf-8"))
+                        pick = next((a for a in rel.get("assets", []) if a.get("name", "").lower().endswith(".zip")), None)
+                        if not pick:
+                            self.custom_log.append(f"zip не найден в релизе {rel.get('tag_name')}"); continue
+                        url = pick["browser_download_url"]
+                    elif spec.startswith("latest:"):
+                        repo, suffix = spec[len("latest:"):].split(":", 1)
+                        api = f"https://api.github.com/repos/{repo}/releases/latest"
+                        self.custom_log.append(f"Ищу свежий релиз: {api}")
+                        with urllib.request.urlopen(api, timeout=60) as r:
+                            rel = json.loads(r.read().decode("utf-8"))
+                        pick = next((a for a in rel.get("assets", []) if a.get("name", "").endswith(suffix)), None)
+                        if not pick:
+                            self.custom_log.append(f"Файл {suffix} не найден в релизе {rel.get('tag_name')}"); continue
+                        url = pick["browser_download_url"]
+                    self.custom_log.append(f"Скачиваю базу ({f.get('name')}): {url}")
+                    req = urllib.request.Request(url)
+                    if getattr(self, "remote_token", None):
+                        req.add_header("Authorization", f"Bearer {self.remote_token}")
+                    with urllib.request.urlopen(req, timeout=300) as r:
+                        data = r.read()
+                    if zip_inner:
+                        import zipfile, io
+                        with zipfile.ZipFile(io.BytesIO(data)) as z:
+                            member = next((n for n in z.namelist() if n.endswith(zip_inner)), None)
+                            if not member:
+                                self.custom_log.append(f"Внутри архива нет {zip_inner}"); continue
+                            data = z.read(member)
+                    os.makedirs(chip_dir, exist_ok=True)
+                    with open(base, "wb") as fh:
+                        fh.write(data)
+                    self.custom_log.append(f"База сохранена: {base} ({len(data) // 1024} КБ)")
+                    break
+                except Exception as e:
+                    self.custom_log.append(f"База «{f.get('name')}» не скачалась: {e}")
+        parts = []
+        if os.path.exists(base):
+            parts.append(base)
+            for m in cfg["modules"]:
+                mp = os.path.join(chip_dir, m + ".bin")
+                if os.path.exists(mp):
+                    parts.append(mp)
+                else:
+                    self.custom_log.append(f"Модуль {m}: bin не найден ({mp}) — пропускаю")
+        if parts:
+            out_bin = os.path.join(out_dir, "custom.bin")
+            cmd = ESPTOOL_CMD + ["merge-bin", "-o", out_bin, "0x0"] + parts
+            self.custom_log.append("Сборка: " + " ".join(cmd))
+            try:
+                proc = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+                self.custom_log.append((proc.stdout or "") + (proc.stderr or ""))
+                if proc.returncode == 0:
+                    self.custom_log.append(f"Готово: {out_bin}")
+                    self.register_custom_firmware(cfg, out_bin)
+                    QMessageBox.information(self, "Кастом", f"Прошивка собрана и добавлена в раздел «Мои прошивки»:\n{out_bin}")
+                else:
+                    QMessageBox.warning(self, "Кастом", "Сборка не удалась — смотри лог выше.")
+            except Exception as e:
+                self.custom_log.append(f"Ошибка сборки: {e}")
+        else:
+            self.custom_log.append("Локальные модульные .bin не найдены — сохранена только конфигурация.")
+            QMessageBox.information(self, "Кастом",
+                "Конфигурация сохранена.\n\nЧтобы собирался готовый .bin, положи модули в\nfirmware/custom_build/<Чип>/ (base.bin, Wi-Fi.bin, ...).")
+
+    def on_tab_changed(self, idx):
+        cidx = getattr(self, "custom_tab_index", -1)
+        if cidx == -1:
+            return
+        if idx == cidx:
+            self.stop_monitor()
+            self.start_custom_monitor()
+        else:
+            self.stop_custom_monitor()
+            if getattr(self, "selected_port", None):
+                self.ensure_monitor()
+
+    def start_custom_monitor(self):
+        if not self.selected_port:
+            self.custom_monitor_status.setText("Порт не выбран (выбери на вкладке «Прошивки»)")
+            return
+        if getattr(self, "custom_monitor", None) is not None and self.custom_monitor.running:
+            return
+        self.custom_monitor = MonitorWorker(self.selected_port, 115200)
+        self.custom_monitor.new_line.connect(self.custom_log.append)
+        self.custom_monitor.start()
+        self.custom_monitor_status.setText(f"Монитор: {self.selected_port}")
+
+    def stop_custom_monitor(self):
+        cm = getattr(self, "custom_monitor", None)
+        if cm is not None:
+            try:
+                cm.stop()
+                cm.wait(2000)
+            except Exception:
+                pass
+            self.custom_monitor = None
+            if hasattr(self, "custom_monitor_status"):
+                self.custom_monitor_status.setText("Монитор выключен")
+
+    def send_custom_command(self):
+        text = self.custom_input.toPlainText().strip()
+        if not text or not self.custom_monitor:
+            return
+        self.custom_monitor.send(text)
+        self.custom_log.append(f"<span style='color: yellow;'>{text}</span>")
+        self.custom_input.clear()
+
+    def delete_draft(self):
+        item = self.draft_list.currentItem()
+        if not item:
+            return
+        fw = item.data(Qt.UserRole)
+        reply = QMessageBox.question(self, "Удалить черновик",
+            f"Точно удалить черновик {fw.get('name')}?", QMessageBox.Yes | QMessageBox.No)
+        if reply != QMessageBox.Yes:
+            return
+        catalog_path = os.path.join(FIRMWARE_DIR, "catalog.json")
+        if not os.path.exists(catalog_path):
+            return
+        with open(catalog_path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        data["firmwares"] = [i for i in data["firmwares"] if i.get("id") != fw.get("id")]
+        with open(catalog_path, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
+        self.load_catalog()
+        QMessageBox.information(self, "Готово", "Черновик удалён.")
+
+    def create_settings_tab(self):
+        tab = QWidget()
+        layout = QVBoxLayout(tab)
+
+        title = QLabel("Настройки")
+        title.setStyleSheet("font-size: 18px; font-weight: bold; padding: 6px;")
+        layout.addWidget(title)
+
+        layout.addWidget(QLabel("Тема оформления:"))
+        row = QHBoxLayout()
+        b_dark = QPushButton("🌙 Тёмная")
+        b_dark.clicked.connect(lambda: self.set_theme("dark"))
+        b_light = QPushButton("☀️ Светлая")
+        b_light.clicked.connect(lambda: self.set_theme("light"))
+        row.addWidget(b_dark)
+        row.addWidget(b_light)
+        row.addStretch()
+        layout.addLayout(row)
+
+        layout.addSpacing(20)
+        if self.is_dev:
+            layout.addWidget(QLabel("GitHub (только админ-режим):"))
+            self.inp_private = QLineEdit(self.private_repo)
+            self.inp_private.setPlaceholderText("user/wynonaha-bins (приватный репо с бинами)")
+            layout.addWidget(self.inp_private)
+            self.inp_public = QLineEdit(self.public_repo)
+            self.inp_public.setPlaceholderText("user/wynonaha-firmware (публичный репо-конструктор)")
+            layout.addWidget(self.inp_public)
+            self.inp_token = QLineEdit(self.github_token)
+            self.inp_token.setEchoMode(QLineEdit.Password)
+            self.inp_token.setPlaceholderText("Personal Access Token")
+            layout.addWidget(self.inp_token)
+            self.inp_catalog = QLineEdit(self.catalog_url)
+            self.inp_catalog.setPlaceholderText("URL catalog.json (raw.githubusercontent.com/...)")
+            layout.addWidget(self.inp_catalog)
+
+            btn_save = QPushButton("💾 Сохранить и обновить каталог")
+            btn_save.clicked.connect(self.save_github_settings)
+            layout.addWidget(btn_save)
+        else:
+            note = QLabel("Сетевые источники зашиты в сборку и настраиваются администратором.")
+            note.setWordWrap(True)
+            layout.addWidget(note)
+        layout.addStretch()
+
+        self.tabs.addTab(tab, "Настройки")
+
+    def save_github_settings(self):
+        if not hasattr(self, "inp_private"):
+            return
+        self.private_repo = self.inp_private.text().strip()
+        self.public_repo = self.inp_public.text().strip()
+        self.github_token = self.inp_token.text().strip()
+        self.catalog_url = self.inp_catalog.text().strip()
+        self.save_settings()
+        if self.catalog_url:
+            self.refresh_remote_catalog()
+        else:
+            self.status_label.setText("Сетевой каталог не задан — только локальный")
+
+    def trigger_custom_build(self):
+        modules = [m for m, c in self.custom_modules.items() if c.isChecked()]
+        if not self.public_repo:
+            QMessageBox.information(self, "Кастом",
+                "Публичный репозиторий ещё не задан.\n\n"
+                "Создай GitHub-аккаунт и репозиторий с workflow build.yml,\n"
+                "затем укажи его на вкладке 'Настройки'.")
+            return
+        if not self.github_token:
+            QMessageBox.warning(self, "Кастом",
+                "Нужен GitHub-токен для запуска сборки.\nУкажи его на вкладке 'Настройки'.")
+            return
+        url = f"https://api.github.com/repos/{self.public_repo}/actions/workflows/build.yml/dispatches"
+        body = json.dumps({"ref": "main", "inputs": {"modules": ",".join(modules)}}).encode("utf-8")
+        req = urllib.request.Request(url, data=body, headers={
+            "Accept": "application/vnd.github+json",
+            "Authorization": f"Bearer {self.github_token}",
+        }, method="POST")
+        try:
+            urllib.request.urlopen(req, timeout=30)
+            QMessageBox.information(self, "Кастом",
+                "Сборка запущена!\n\nКогда GitHub закончит, новый .bin появится\nв Releases и в списке прошивок.")
+        except urllib.error.HTTPError as e:
+            QMessageBox.warning(self, "Кастом", f"GitHub ответил ошибкой {e.code}.\nПроверь репозиторий и токен.")
+        except Exception as e:
+            QMessageBox.warning(self, "Кастом", f"Ошибка сети: {e}")
+
+    def load_settings(self):
+        if os.path.exists(SETTINGS_FILE):
+            try:
+                with open(SETTINGS_FILE, "r", encoding="utf-8") as f:
+                    return json.load(f)
+            except: pass
+        return {}
+
+    def save_settings(self):
+        self.settings["last_port"] = self.selected_port
+        self.settings["last_fw_id"] = self.selected_fw_id
+        if self.is_dev:
+            self.settings["catalog_url"] = getattr(self, "catalog_url", "")
+            self.settings["github_token"] = getattr(self, "github_token", "")
+        self.settings["theme"] = getattr(self, "theme_name", "dark")
+        self.settings["private_repo"] = getattr(self, "private_repo", "")
+        self.settings["public_repo"] = getattr(self, "public_repo", "")
+        self.settings["favorites"] = getattr(self, "favorites", [])
+        try:
+            with open(SETTINGS_FILE, "w", encoding="utf-8") as f:
+                json.dump(self.settings, f)
+        except: pass
+
+    def open_add_dialog(self):
+        dialog = AddFirmwareDialog(self)
+        if dialog.exec():
+            card = dialog.get_data()
+            catalog_path = os.path.join(FIRMWARE_DIR, "catalog.json")
+            if os.path.exists(catalog_path):
+                with open(catalog_path, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+            else:
+                data = {"version": "1.0", "firmwares": []}
+            data["firmwares"].append(card)
+            with open(catalog_path, "w", encoding="utf-8") as f:
+                json.dump(data, f, ensure_ascii=False, indent=2)
+            self.load_catalog()
+            QMessageBox.information(self, "Готово", "Черновик добавлен.")
+
+    def publish_draft(self):
+        item = self.draft_list.currentItem()
+        if not item: return
+        fw = item.data(Qt.UserRole)
+
+        catalog_path = os.path.join(FIRMWARE_DIR, "catalog.json")
+        with open(catalog_path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        for f in data["firmwares"]:
+            if f["id"] == fw["id"]:
+                f["status"] = "published"
+                break
+        with open(catalog_path, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
+        self.load_catalog()
+        QMessageBox.information(self, "Готово", "Опубликовано!")
+
+    def to_draft_current(self):
+        if not self.selected_fw: return
+        reply = QMessageBox.question(self, "В черновики",
+            f"Перевести {self.selected_fw.get('name')} обратно в черновики?",
+            QMessageBox.Yes | QMessageBox.No)
+        if reply != QMessageBox.Yes: return
+        catalog_path = os.path.join(FIRMWARE_DIR, "catalog.json")
+        if not os.path.exists(catalog_path): return
+        with open(catalog_path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        for fw_ in data["firmwares"]:
+            if fw_["id"] == self.selected_fw["id"]:
+                fw_["status"] = "draft"
+                break
+        with open(catalog_path, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
+        self.selected_fw = None
+        self.load_catalog()
+        QMessageBox.information(self, "Готово", "Переведено в черновики.")
+
+    def test_draft(self):
+        item = self.draft_list.currentItem()
+        if not item: return
+        fw = item.data(Qt.UserRole)
+
+        if not self.selected_port:
+            QMessageBox.warning(self, "Ошибка", "Сначала выбери порт на вкладке 'Прошивки'")
+            return
+
+        bin_name = fw.get("bin")
+        bin_path = os.path.join(FIRMWARE_DIR, bin_name)
+        if not os.path.exists(bin_path):
+            QMessageBox.warning(self, "Ошибка", f"Файл {bin_name} не найден")
+            return
+
+        reply = QMessageBox.question(self, "Подтверждение", f"Прошить ЧЕРНОВИК {fw.get('name')} в плату на {self.selected_port}?", QMessageBox.Yes | QMessageBox.No)
+        if reply != QMessageBox.Yes: return
+
+        self.btn_test_draft.setEnabled(False)
+        self.btn_test_draft.setText("Прошивка...")
+        self.status_label.setText("Идет прошивка черновика...")
+        self.progress_bar.show()
+        self.progress_bar.setValue(0)
+
+        self.stop_monitor()
+        self.flash_worker = FlashWorker(self.selected_port, bin_path, fw.get("chip"), remote_token=self.github_token)
+        self.flash_worker.progress.connect(self.on_flash_progress)
+        self.flash_worker.log_line.connect(self.flash_log.append)
+        self.flash_worker.finished.connect(self.on_flash_done_draft)
+        self.flash_worker.start()
+
+    def on_flash_done_draft(self, success):
+        self.progress_bar.hide()
+        self.btn_test_draft.setText("🔥 Прошить черновик")
+        self.btn_test_draft.setEnabled(True)
+
+        if success:
+            self.status_label.setText("Черновик успешно прошит!")
+            QMessageBox.information(self, "Готово", "Черновик успешно прошит! Можешь проверять.")
+        else:
+            self.status_label.setText("Ошибка прошивки черновика.")
+
+    def edit_current_fw(self):
+        if not self.selected_fw: return
+        dialog = AddFirmwareDialog(self, fw_data=self.selected_fw)
+        if dialog.exec():
+            updated_card = dialog.get_data()
+            if "wiring_images" not in updated_card:
+                updated_card["wiring_images"] = []
+
+            catalog_path = os.path.join(FIRMWARE_DIR, "catalog.json")
+            with open(catalog_path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+
+            for i, item in enumerate(data["firmwares"]):
+                if item["id"] == self.selected_fw["id"]:
+                    data["firmwares"][i] = updated_card
+                    break
+
+            with open(catalog_path, "w", encoding="utf-8") as f:
+                json.dump(data, f, ensure_ascii=False, indent=2)
+
+            self.selected_fw_id = updated_card["id"]
+            self.load_catalog()
+            QMessageBox.information(self, "Готово", "Прошивка обновлена.")
+
+    def delete_current_fw(self):
+        if not self.selected_fw: return
+        reply = QMessageBox.question(self, "Удалить?", f"Точно удалить {self.selected_fw.get('name')}?", QMessageBox.Yes | QMessageBox.No)
+        if reply != QMessageBox.Yes: return
+
+        catalog_path = os.path.join(FIRMWARE_DIR, "catalog.json")
+        with open(catalog_path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        data["firmwares"] = [item for item in data["firmwares"] if item["id"] != self.selected_fw["id"]]
+        with open(catalog_path, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
+        self.load_catalog()
+        QMessageBox.information(self, "Готово", "Удалено.")
+
+    def on_draft_selected(self, current, previous):
+        self.btn_publish.setEnabled(bool(current))
+        self.btn_test_draft.setEnabled(bool(current))
+        if hasattr(self, "btn_del_draft"):
+            self.btn_del_draft.setEnabled(bool(current))
+
+    def on_filter_changed(self, text):
+        self.load_catalog()
+
+    def refresh_ports(self):
+        self.stop_monitor()
+        self.port_combo.blockSignals(True)
+        self.port_combo.clear()
+        ports = list(serial.tools.list_ports.comports())
+        known = ["CH340", "CH343", "CH9102", "CP210", "USB-SERIAL", "USB Enhanced", "USB JTAG", "USB Serial", "USB UART", "ESP32"]
+        ports = [q for q in ports if any(k in (q.description or "") for k in known) and not q.device.startswith("/dev/ttyS")]
+        if not ports:
+            self.port_combo.addItem("ESP32 не найден — F5", None)
+            self.port_combo.setEnabled(False)
+            self.selected_port = None
+            self.chip_label.setText("Чип не определён")
+            self.monitor_status.setText("Монитор выключен")
+            self.save_settings()
+            self.update_flash_button()
+            self.port_combo.blockSignals(False)
+            return
+        self.port_combo.setEnabled(True)
+        idx = 0
+        for i, q in enumerate(ports):
+            self.port_combo.addItem(f"{q.device} — {q.description}", q.device)
+            if q.device == self.selected_port:
+                idx = i
+        self.port_combo.setCurrentIndex(idx)
+        self.port_combo.blockSignals(False)
+        self.on_port_combo_changed(idx)
+
+    def on_detected(self, port, chip_text, is_esp):
+        if is_esp and chip_text:
+            self.detected_chips[port] = chip_text
+            if port == self.selected_port:
+                self.chip_label.setText(chip_text)
+                self.load_catalog()
+
+    def on_port_combo_changed(self, idx):
+        if idx < 0:
+            return
+        data = self.port_combo.itemData(idx)
+        if not data:
+            self.selected_port = None
+            self.chip_label.setText("Чип не определён")
+            self.update_flash_button()
+            return
+        self.selected_port = data
+        self.save_settings()
+        if hasattr(self, "btn_erase"):
+            self.btn_erase.setEnabled(True)
+        self.update_flash_button()
+        self.start_chip_detect()
+        cidx = getattr(self, "custom_tab_index", -1)
+        if cidx != -1 and self.tabs.currentIndex() == cidx:
+            self.stop_custom_monitor()
+            self.start_custom_monitor()
+        else:
+            self.ensure_monitor()
+
+    def start_chip_detect(self):
+        if not self.selected_port:
+            return
+        detector = ChipDetector(self.selected_port, "ESP32")
+        detector.result_ready.connect(self.on_detected)
+        self.detectors.append(detector)
+        detector.start()
+
+    def update_flash_button(self):
+        self.btn_flash.setEnabled(bool(self.selected_fw and self.selected_port))
+
+    def load_catalog(self):
+        self.catalog_list.clear()
+        section = self.section_filter.currentText() if hasattr(self, "section_filter") else "Базовые"
+        self.catalog_caption.setText(f"Прошивки — раздел: {section}")
+        if self.is_dev and hasattr(self, 'draft_list'):
+            self.draft_list.clear()
+
+        entries = []
+        local_ids = set()
+        catalog_path = os.path.join(FIRMWARE_DIR, "catalog.json")
+        if os.path.exists(catalog_path):
+            try:
+                with open(catalog_path, "r", encoding="utf-8") as f:
+                    entries = json.load(f).get("firmwares", [])
+                local_ids = {fw.get("id") for fw in entries}
+            except Exception as e:
+                print(f"Ошибка каталога: {e}")
+
+        for fw in self.remote_firmwares:
+            if fw.get("id") not in local_ids and fw.get("status", "published") == "published":
+                entries.append(fw)
+
+        user_cat_path = os.path.join(FIRMWARE_DIR, "custom_build", "user_catalog.json")
+        if os.path.exists(user_cat_path):
+            try:
+                with open(user_cat_path, "r", encoding="utf-8") as f:
+                    for fw in json.load(f).get("firmwares", []):
+                        fw = dict(fw)
+                        fw["custom"] = True
+                        if fw.get("id") not in local_ids:
+                            entries.append(fw)
+                            local_ids.add(fw.get("id"))
+            except Exception as e:
+                print(f"Ошибка каталога сборок: {e}")
+
+        for fw in DANUTZ_FIRMWARES:
+            if fw.get("id") not in local_ids:
+                entries.append(dict(fw))
+                local_ids.add(fw.get("id"))
+
+        filter_chip = self.chip_filter.currentText()
+        filter_form = self.form_filter.currentText()
+        filter_psram = self.psram_filter.currentText()
+
+        detected = self.detected_chips.get(self.selected_port, "") if self.selected_port else ""
+
+        saved_item = None
+        for fw in entries:
+            status = fw.get("status", "published")
+            fw_chip = fw.get("chip", "ESP32-S3")
+            fw_form = fw.get("form_factor", "Обычная")
+            fw_psram = fw.get("psram", "Без PSRAM")
+            chip_disp = fw_chip.replace(" (CYD)", "-CYD")
+            ps_disp = "без PSRAM" if "Без" in fw_psram else fw_psram
+            item_text = f"[{chip_disp} · {fw.get('flash', '4MB')} · {ps_disp}] {fw.get('name', '?')} v{fw.get('version', '?')}"
+
+            bin_path = os.path.join(FIRMWARE_DIR, fw.get("bin", ""))
+            if os.path.exists(bin_path):
+                item_text += f" · {os.path.getsize(bin_path) / (1024 * 1024):.1f} МБ"
+            elif fw.get("size"):
+                try:
+                    item_text += f" · {int(fw['size']) / (1024 * 1024):.1f} МБ"
+                except Exception:
+                    pass
+
+            mismatch = bool(detected and fw_chip and detected.split()[0] != fw_chip.split()[0])
+
+            is_custom = bool(fw.get("custom"))
+            fid = fw.get("id")
+            if section == "Базовые" and is_custom:
+                continue
+            if section == "Мои прошивки" and not is_custom:
+                continue
+            if section == "Избранное" and fid not in self.favorites:
+                continue
+
+            if getattr(self, "search_edit", None) and self.search_edit.text().strip():
+                if self.search_edit.text().strip().lower() not in fw.get("name", "").lower():
+                    continue
+            ftype = fw.get("type", "")
+            if getattr(self, "type_filter", None) and self.type_filter.currentText() != "Все" and ftype != self.type_filter.currentText():
+                continue
+            if status == "published":
+                if filter_chip != "Все" and filter_chip not in fw_chip:
+                    continue
+                if filter_form != "Все" and filter_form != fw_form:
+                    continue
+                if filter_psram != "Все" and filter_psram != fw_psram:
+                    continue
+
+                item = QListWidgetItem(item_text + (" ⚠" if mismatch else ""))
+                item.setData(Qt.UserRole, fw)
+                if mismatch:
+                    item.setBackground(QColor("#5a2b0e"))
+                    item.setToolTip(f"Чип платы: {detected}, а прошивка для {fw_chip}")
+                self.catalog_list.addItem(item)
+                if fw.get("id") == self.selected_fw_id:
+                    saved_item = item
+            elif self.is_dev and hasattr(self, 'draft_list'):
+                draft_item = QListWidgetItem(item_text)
+                draft_item.setData(Qt.UserRole, fw)
+                self.draft_list.addItem(draft_item)
+
+        if saved_item:
+            self.catalog_list.setCurrentItem(saved_item)
+        elif self.catalog_list.count() > 0:
+            self.catalog_list.setCurrentRow(0)
+        else:
+            self.selected_fw = None
+            self.update_flash_button()
+            for _b in ("btn_edit_selected", "btn_del_selected", "btn_to_draft", "btn_fav", "btn_del_user"):
+                if hasattr(self, _b):
+                    getattr(self, _b).hide()
+            self.card_title.setText("Нет прошивок для выбранного фильтра")
+            self.card_author.setText("")
+            self.card_desc.clear()
+            for i in reversed(range(self.gallery_layout.count())):
+                w = self.gallery_layout.itemAt(i).widget()
+                if w: w.setParent(None)
+
+    def on_firmware_selected(self, current, previous):
+        if not current:
+            return
+        fw = current.data(Qt.UserRole)
+        if not fw: return
+
+        self.selected_fw = fw
+        self.selected_fw_id = fw.get("id")
+        self.save_settings()
+
+        self.card_title.setText(f"{fw.get('name', '?')} v{fw.get('version', '?')}")
+        self.card_author.setText(f"Автор: {fw.get('author', '?')} | Чип: {fw.get('chip', '?')}")
+        mods = fw.get('modules')
+        if isinstance(mods, list):
+            mods = ' · '.join(str(m) for m in mods)
+        if not mods:
+            nm = (fw.get('name', '') + ' ' + fw.get('description', '')).lower()
+            FALLBACK = {
+                'bruce': "RF CC1101 · MFRC522 (RFID) · WS2812 LED · дисплеи ST7789 и ILI9341",
+                'marauder': "WiFi/BT-сканер · дисплеи ST7789 и ILI9341 · GPS NEO-6M",
+                'cyd': "дисплей ILI9341 с тачем XPT2046 · слот microSD",
+                'mochi': "OLED SSD1306 · тач-кнопки · питание LiPo",
+            }
+            mods = ''
+            for key, txt in FALLBACK.items():
+                if key in nm:
+                    mods = txt
+                    break
+        self.card_modules.setText(("Подходит: " + mods) if mods else "")
+
+        desc_text = fw.get('description', fw.get('summary', ''))
+        repo = fw.get('repo') or fw.get('repository') or ''
+        bin_url = fw.get('bin_url') or ''
+        if not repo and bin_url and 'github.com' in bin_url:
+            parts = bin_url.split('/')
+            try:
+                i = parts.index('github.com')
+                repo = '/'.join(parts[:i + 3])
+            except ValueError:
+                repo = ''
+        if not repo and not bin_url:
+            cu = getattr(self, 'catalog_url', '') or ''
+            if 'github.com' in cu:
+                parts = cu.split('/')
+                try:
+                    i = parts.index('github.com')
+                    repo = '/'.join(parts[:i + 3])
+                except ValueError:
+                    repo = ''
+        html_text = f"<div style='word-wrap: break-word;'>{desc_text}</div>"
+        if repo:
+            html_text += f"<div style='margin-top:6px;'><a href='{repo}'>Репозиторий: {repo}</a></div>"
+            if hasattr(self.card_desc, 'openExternalLinks'):
+                self.card_desc.openExternalLinks(True)
+            if hasattr(self.card_desc, 'setOpenExternalLinks'):
+                self.card_desc.setOpenExternalLinks(True)
+        self.card_desc.setHtml(html_text)
+
+        if self.is_dev:
+            self.btn_edit_selected.show()
+            self.btn_del_selected.show()
+            self.btn_to_draft.show()
+
+        fid = fw.get("id")
+        self.btn_fav.setText("★ В избранном" if fid in self.favorites else "☆ В избранное")
+        self.btn_fav.show()
+        self.btn_del_user.setVisible(bool(fw.get("custom")))
+
+        for i in reversed(range(self.gallery_layout.count())):
+            widget_to_remove = self.gallery_layout.itemAt(i).widget()
+            if widget_to_remove:
+                widget_to_remove.setParent(None)
+
+        img_names = fw.get('wiring_images', [])
+        if not img_names and fw.get('wiring_image'):
+            img_names = [fw.get('wiring_image')]
+
+        if img_names:
+            for img_name in img_names:
+                img_path = os.path.join(FIRMWARE_DIR, img_name)
+                if os.path.exists(img_path):
+                    btn = QToolButton()
+                    btn.setFixedSize(120, 120)
+                    btn.setIcon(QIcon(img_path))
+                    btn.setIconSize(QSize(110, 110))
+                    btn.clicked.connect(lambda checked=False, p=img_path: self.open_image_viewer(p))
+                    self.gallery_layout.addWidget(btn)
+        else:
+            self.gallery_layout.addWidget(QLabel("Схемы не прикреплены"))
+
+        self.update_flash_button()
+
+    def toggle_favorite(self):
+        fw = self.selected_fw
+        if not fw:
+            return
+        fid = fw.get("id")
+        name = fw.get("name", "?")
+        if fid in self.favorites:
+            self.favorites.remove(fid)
+            self.status_label.setText(f"«{name}» убрана из избранного")
+            QMessageBox.information(self, "Избранное", f"«{name}» удалена из избранного.")
+        else:
+            self.favorites.append(fid)
+            self.status_label.setText(f"«{name}» добавлена в избранное")
+            QMessageBox.information(self, "Избранное", f"«{name}» добавлена в избранное. Найдёшь её в разделе «Избранное».")
+        self.save_settings()
+        self.load_catalog()
+
+    def delete_user_fw(self):
+        fw = self.selected_fw
+        if not fw or not fw.get("custom"):
+            return
+        name = fw.get("name", "?")
+        reply = QMessageBox.question(self, "Удаление", f"Удалить сборку «{name}» вместе с .bin?",
+                                     QMessageBox.Yes | QMessageBox.No)
+        if reply != QMessageBox.Yes:
+            return
+        try:
+            bin_path = os.path.join(FIRMWARE_DIR, fw.get("bin", ""))
+            if fw.get("bin") and os.path.exists(bin_path):
+                os.remove(bin_path)
+            path = os.path.join(FIRMWARE_DIR, "custom_build", "user_catalog.json")
+            data = {"firmwares": []}
+            if os.path.exists(path):
+                with open(path, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+            data["firmwares"] = [x for x in data.get("firmwares", []) if x.get("id") != fw.get("id")]
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(data, f, ensure_ascii=False, indent=2)
+        except Exception as e:
+            QMessageBox.warning(self, "Ошибка", f"Не удалось удалить: {e}")
+            return
+        self.status_label.setText(f"Сборка «{name}» удалена")
+        QMessageBox.information(self, "Готово", f"Сборка «{name}» удалена.")
+        self.selected_fw = None
+        self.load_catalog()
+
+    def register_custom_firmware(self, cfg, out_bin):
+        out_dir = os.path.join(FIRMWARE_DIR, "custom_build")
+        path = os.path.join(out_dir, "user_catalog.json")
+        try:
+            data = {"firmwares": []}
+            if os.path.exists(path):
+                with open(path, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+        except Exception:
+            data = {"firmwares": []}
+        rel_bin = os.path.relpath(out_bin, FIRMWARE_DIR)
+        entry = {
+            "id": "custom_" + time.strftime("%Y%m%d_%H%M%S"),
+            "name": f"Моя сборка · {cfg.get('kind', 'Компаньон')}",
+            "version": "1.0",
+            "author": "Ты",
+            "chip": cfg.get("chip", "ESP32-S3"),
+            "form_factor": "Обычная",
+            "psram": cfg.get("psram", "Без PSRAM"),
+            "bin": rel_bin,
+            "status": "published",
+            "custom": True,
+            "description": (f"Собрано в конструкторе. Тип: {cfg.get('kind')}. "
+                            f"Функции: {', '.join(cfg.get('features', [])) or 'нет'}. "
+                            f"Экран: {cfg.get('screen')}. "
+                            f"Модули: {', '.join(cfg.get('modules', [])) or 'нет'}."),
+        }
+        data["firmwares"].append(entry)
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
+        self.custom_log.append("Сборка добавлена в раздел «Мои прошивки»")
+
+    def open_image_viewer(self, img_path):
+        ImageViewer(img_path, self).exec()
+
+    def load_remote_cache(self):
+        cache = os.path.join(FIRMWARE_DIR, "catalog_remote.json")
+        if os.path.exists(cache):
+            try:
+                with open(cache, "r", encoding="utf-8") as f:
+                    self.remote_firmwares = json.load(f).get("firmwares", [])
+            except Exception:
+                self.remote_firmwares = []
+
+    def refresh_remote_catalog(self):
+        if not self.catalog_url:
+            self.status_label.setText("Сетевой каталог не задан")
+            return
+        self.status_label.setText("Обновляю сетевой каталог...")
+        self.net_loader = CatalogLoader(self.catalog_url, self.github_token)
+        self.net_loader.done.connect(self.on_remote_loaded)
+        self.net_loader.start()
+
+    def on_remote_loaded(self, firmwares):
+        if firmwares is None:
+            self.status_label.setText("Сетевой каталог недоступен — работаю с кэшем и локальным")
+            return
+        self.remote_firmwares = firmwares
+        try:
+            with open(os.path.join(FIRMWARE_DIR, "catalog_remote.json"), "w", encoding="utf-8") as f:
+                json.dump({"firmwares": firmwares}, f, ensure_ascii=False, indent=2)
+        except Exception:
+            pass
+        self.load_catalog()
+        self.status_label.setText(f"Сетевой каталог обновлён: {len(firmwares)} прошивок")
+
+    def do_erase(self):
+        if not self.selected_port:
+            QMessageBox.warning(self, "Ошибка", "Сначала выбери порт")
+            return
+        reply = QMessageBox.question(self, "Подтверждение", "Полностью стереть флеш на этой плате?", QMessageBox.Yes | QMessageBox.No)
+        if reply != QMessageBox.Yes: return
+        self.btn_erase.setEnabled(False)
+        self.btn_erase.setText("Стираю...")
+        self.progress_bar.show()
+        self.progress_bar.setValue(0)
+        self.flash_log.clear()
+        self.stop_monitor()
+        self.flash_worker = FlashWorker(self.selected_port, "", self.detected_chips.get(self.selected_port, ""), erase_only=True)
+        self.flash_worker.progress.connect(self.on_flash_progress)
+        self.flash_worker.log_line.connect(self.flash_log.append)
+        self.flash_worker.finished.connect(self.on_erase_done)
+        self.flash_worker.start()
+
+    def on_erase_done(self, success):
+        self.btn_erase.setEnabled(True)
+        self.btn_erase.setText("Стереть флеш")
+        self.progress_bar.hide()
+        self.status_label.setText("Флеш стёрт" if success else "Ошибка стирания")
+
+    def export_catalog(self):
+        src_path = os.path.join(FIRMWARE_DIR, "catalog.json")
+        if not os.path.exists(src_path):
+            QMessageBox.warning(self, "Ошибка", "catalog.json не найден")
+            return
+        path, _ = QFileDialog.getSaveFileName(self, "Куда сохранить каталог", "catalog_export.json", "JSON (*.json)")
+        if not path: return
+        try:
+            with open(src_path, "r", encoding="utf-8") as f:
+                content = f.read()
+            with open(path, "w", encoding="utf-8") as g:
+                g.write(content)
+            QMessageBox.information(self, "Готово", "Каталог экспортирован. Не забудь загрузить и bin-файлы!")
+        except Exception as e:
+            QMessageBox.warning(self, "Ошибка", f"Не удалось: {e}")
+
+    def import_catalog(self):
+        path, _ = QFileDialog.getOpenFileName(self, "Откуда импортировать каталог", "", "JSON (*.json)")
+        if not path: return
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            if not isinstance(data.get("firmwares"), list):
+                raise ValueError("нет ключа firmwares")
+            with open(os.path.join(FIRMWARE_DIR, "catalog.json"), "w", encoding="utf-8") as f:
+                json.dump(data, f, ensure_ascii=False, indent=2)
+            self.load_catalog()
+            QMessageBox.information(self, "Готово", "Каталог импортирован!")
+        except Exception as e:
+            QMessageBox.warning(self, "Ошибка", f"Не удалось импортировать: {e}")
+
+    def do_flash(self):
+        if not self.selected_fw or not self.selected_port: return
+        fw = self.selected_fw
+        bin_name = fw.get("bin") or (fw.get("id", "download") + ".bin")
+        bin_path = os.path.join(FIRMWARE_DIR, bin_name)
+        bin_url = fw.get("bin_url")
+        if not os.path.exists(bin_path) and bin_url is None:
+            if self.catalog_url:
+                bin_url = self.catalog_url.rsplit("/", 1)[0] + "/" + bin_name
+            else:
+                QMessageBox.warning(self, "Ошибка", "Файл не найден")
+                return
+
+        self.stop_monitor()
+
+        reply = QMessageBox.question(self, "Подтверждение", f"Прошить {fw.get('name')}?", QMessageBox.Yes | QMessageBox.No)
+        if reply != QMessageBox.Yes: return
+
+        self.btn_flash.setEnabled(False)
+        self.btn_flash.setText("Идет прошивка...")
+        self.btn_flash.setStyleSheet("background-color: #c0392b; color: white; font-size: 16px; font-weight: bold; padding: 10px; border-radius: 6px;")
+        self.progress_bar.show()
+        self.progress_bar.setValue(0)
+
+        self.stop_monitor()
+        self.flash_worker = FlashWorker(self.selected_port, bin_path, fw.get("chip"), remote_token=self.github_token)
+        self.flash_worker.progress.connect(self.on_flash_progress)
+        self.flash_worker.bin_url = bin_url
+        self.flash_worker.finished.connect(self.on_flash_done)
+        self.flash_log.clear()
+        self.flash_worker.start()
+
+    def full_reload(self):
+        try:
+            self.stop_monitor()
+        except Exception:
+            pass
+        import os, sys, subprocess
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        subprocess.Popen([sys.executable, "-m", "app.main"], cwd=root)
+        self.close()
+        os._exit(0)
+
+    def on_flash_progress(self, text, pct):
+        self.status_label.setText(text)
+        self.progress_bar.setValue(pct)
+
+    def on_flash_done(self, success):
+        self.update_flash_button()
+        self.progress_bar.hide()
+        self.btn_flash.setText("Прошить")
+        self.btn_flash.setStyleSheet("background-color: #27ae60; color: white; font-size: 16px; font-weight: bold; padding: 10px; border-radius: 6px;")
+        if success:
+            self.status_label.setText("Готово!")
+        else:
+            self.status_label.setText("Ошибка прошивки.")
+        self.monitor_log.clear()
+        QTimer.singleShot(2000, self.ensure_monitor)
+
+    def ensure_monitor(self):
+        if not self.selected_port:
+            return
+        if self.monitor_worker is not None and self.monitor_worker.running:
+            return
+        self.monitor_worker = MonitorWorker(self.selected_port, 115200)
+        self.monitor_worker.new_line.connect(self.monitor_log.append)
+        self.monitor_worker.start()
+        self.monitor_status.setText(f"Монитор: {self.selected_port}")
+
+    def stop_monitor(self):
+        if getattr(self, "monitor_worker", None) is not None:
+            try:
+                self.monitor_worker.stop()
+                self.monitor_worker.wait(2000)
+            except Exception:
+                pass
+            self.monitor_worker = None
+            self.monitor_status.setText("Монитор выключен")
+
+    def send_command(self):
+        text = self.input_field.toPlainText().strip()
+        if not text or not self.monitor_worker: return
+        self.monitor_worker.send(text)
+        self.monitor_log.append(f"<span style='color: yellow;'>{text}</span>")
+        self.input_field.clear()
+
+    def eventFilter(self, obj, event):
+        ci = getattr(self, "custom_input", None)
+        if ci is not None and obj is ci and event.type() == event.Type.KeyPress \
+                and event.key() in (Qt.Key_Return, Qt.Key_Enter):
+            self.send_custom_command()
+            return True
+        inp = getattr(self, "input_field", None)
+        if inp is not None and obj is inp and event.type() == event.Type.KeyPress \
+                and event.key() in (Qt.Key_Return, Qt.Key_Enter) \
+                and not (event.modifiers() & Qt.ShiftModifier):
+            self.send_command()
+            return True
+        return super().eventFilter(obj, event)
+
+
+
+if __name__ == "__main__":
+    app = QApplication(sys.argv)
+    win = MainWindow()
+    win.show()
+    sys.exit(app.exec())
