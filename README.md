@@ -10,24 +10,11 @@
 - Встроенный монитор порта
 - Свои сборки и избранное
 
+## Запуск
+
+    source venv/bin/activate
+    python -m app.main
+
 ## Скриншот
 
 ![Скриншот](screenshot.png)
-
-## Запуск
-
-```bash
-source venv/bin/activate
-python -m app.main
-
-**Шаг 4. Про скриншот.** У тебя есть фотка приложения — сохрани её в папку проекта с именем `screenshot.png` (например, скинь файл туда через файловый менеджер), и тогда строка `![Скриншот](screenshot.png)` покажет её на GitHub. Если лень — просто удали последние две строки про скриншот, README и без него норм.
-
-**Шаг 5. Сохрани и выйди:** Ctrl+O, Enter, потом Ctrl+X.
-
-**Шаг 6. Отправь на GitHub:**
-
-```bash
-git add README.md screenshot.png
-git commit -m "Добавить README со скриншотом"
-git push
-# Wynonaha-Flasher
