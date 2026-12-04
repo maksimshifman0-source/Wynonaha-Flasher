@@ -2716,7 +2716,7 @@ class MainWindow(QMainWindow):
             if status == "published":
                 if filter_chip != "Все" and filter_chip not in fw_chip:
                     continue
-                if filter_form != "Все" and filter_form != fw_form:
+                if filter_form != "Все" and filter_form != fw_form and filter_form.lower() not in fw.get("name", "").lower():
                     continue
                 if filter_psram != "Все" and filter_psram != fw_psram:
                     continue
