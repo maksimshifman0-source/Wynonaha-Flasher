@@ -10,7 +10,7 @@ SolidCompression=yes
 PrivilegesRequired=admin
 
 [Tasks]
-Name: "desktopicon"; Description: "Создать ярлык на рабочем столе"; GroupDescription: "Дополнительно:"
+Name: "desktopicon"; Description: "Create desktop shortcut"; GroupDescription: "Additional:"
 
 [Files]
 Source: "dist\WynonahaFlasher.exe"; DestDir: "{app}"
@@ -20,4 +20,4 @@ Name: "{group}\Wynonaha Flasher"; Filename: "{app}\WynonahaFlasher.exe"
 Name: "{autodesktop}\Wynonaha Flasher"; Filename: "{app}\WynonahaFlasher.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\WynonahaFlasher.exe"; Description: "Запустить Wynonaha Flasher"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\WynonahaFlasher.exe"; Description: "Run Wynonaha Flasher"; Flags: nowait postinstall skipifsilent
