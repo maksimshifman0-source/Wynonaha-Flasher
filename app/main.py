@@ -18,6 +18,11 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtCore import Qt, QThread, Signal, QSize, QByteArray, QTimer, QPointF, QRectF
 from PySide6.QtGui import QPixmap, QFont, QIcon, QShortcut, QKeySequence, QColor, QPalette, QPainter, QPen, QBrush, QPainterPath, QPolygonF
+
+try:
+    RES_ROOT = __import__('sys')._MEIPASS
+except AttributeError:
+    RES_ROOT = RES_ROOT
 from app.generator import AddFirmwareDialog
 
 os.environ["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
@@ -28,7 +33,7 @@ multiprocessing.freeze_support()
 if getattr(sys, "frozen", False):
     BASE_DIR = os.path.dirname(sys.executable)
 else:
-    BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    BASE_DIR = RES_ROOT
 FIRMWARE_DIR = os.path.join(BASE_DIR, "firmware")
 SETTINGS_FILE = os.path.join(BASE_DIR, "settings.json")
 
@@ -526,7 +531,7 @@ class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("Wynonaha Flasher")
-        _logo = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "logo.png")
+        _logo = os.path.join(RES_ROOT, "assets", "logo.png")
         if os.path.exists(_logo):
             self.setWindowIcon(QIcon(_logo))
         self.resize(1100, 800)
@@ -559,7 +564,7 @@ class MainWindow(QMainWindow):
 
         header = QHBoxLayout()
         header.addStretch(1)
-        _logo_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "logo.png")
+        _logo_path = os.path.join(RES_ROOT, "assets", "logo.png")
         if os.path.exists(_logo_path):
             self.logo_label = QLabel()
             self.logo_label.setPixmap(QPixmap(_logo_path).scaledToHeight(36, Qt.SmoothTransformation))
@@ -1138,9 +1143,7 @@ class MainWindow(QMainWindow):
         """Крутит анимированный GIF эмоции из assets/emotions, если он есть."""
         from PySide6.QtGui import QMovie
         from PySide6.QtCore import QSize
-        path = os.path.normpath(os.path.join(
-            os.path.dirname(os.path.abspath(__file__)),
-            "..", "assets", "emotions", f"{emo}.gif"))
+        path = os.path.normpath(os.path.join(RES_ROOT, "assets", "emotions", f"{emo}.gif"))
         movie = getattr(self, "preview_movie", None)
         if movie is not None and getattr(movie, "_wpath", None) == path:
             return True  # нужная гифка уже крутится
@@ -3111,7 +3114,7 @@ class MainWindow(QMainWindow):
         except Exception:
             pass
         import os, sys, subprocess
-        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        root = RES_ROOT
         subprocess.Popen([sys.executable, "-m", "app.main"], cwd=root)
         self.close()
         os._exit(0)
