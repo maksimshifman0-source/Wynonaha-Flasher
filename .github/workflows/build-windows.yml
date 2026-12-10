@@ -19,10 +19,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install dependencies
-        run: pip install -r requirements.txt pyinstaller
-
-      - name: Make icon
-        run: python -c "from PIL import Image; Image.open('assets/logo.png').save('assets/icon.ico', sizes=[(256,256),(128,128),(64,64),(32,32),(16,16)])"
+        run: pip install -r requirements.txt pyinstaller pillow
 
       - name: Build exe
         run: pyinstaller --onefile --windowed --name WynonahaFlasher --icon assets/icon.ico --add-data "assets;assets" run.py
