@@ -2310,7 +2310,14 @@ class MainWindow(QMainWindow):
         with open(catalog_path, "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False, indent=2)
         self.load_catalog()
-        QMessageBox.information(self, "Готово", "Черновик удалён.")
+        from app.git_sync import sync_firmware
+        ok, msg = sync_firmware("Обновление прошивок")
+        if ok:
+            self.status_label.setText(msg)
+            QMessageBox.information(self, "Готово", f"Черновик удалён.\n{msg}")
+        else:
+            QMessageBox.warning(self, "Удаление",
+                f"Черновик удалён локально,\nно в GitHub не отправлено:\n\n{msg}")
 
     def create_settings_tab(self):
         tab = QWidget()
@@ -2480,7 +2487,14 @@ class MainWindow(QMainWindow):
             json.dump(data, f, ensure_ascii=False, indent=2)
         self.selected_fw = None
         self.load_catalog()
-        QMessageBox.information(self, "Готово", "Переведено в черновики.")
+        from app.git_sync import sync_firmware
+        ok, msg = sync_firmware("Обновление прошивок")
+        if ok:
+            self.status_label.setText(msg)
+            QMessageBox.information(self, "Готово", f"Переведено в черновики.\n{msg}")
+        else:
+            QMessageBox.warning(self, "Готово",
+                f"Переведено в черновики.\nно в GitHub не отправлено:\n\n{msg}")
 
     def test_draft(self):
         item = self.draft_list.currentItem()
@@ -2546,7 +2560,14 @@ class MainWindow(QMainWindow):
 
             self.selected_fw_id = updated_card["id"]
             self.load_catalog()
-            QMessageBox.information(self, "Готово", "Прошивка обновлена.")
+            from app.git_sync import sync_firmware
+            ok, msg = sync_firmware("Обновление прошивок")
+            if ok:
+                self.status_label.setText(msg)
+                QMessageBox.information(self, "Готово", f"Прошивка обновлена.\n{msg}")
+            else:
+                QMessageBox.warning(self, "Обновление",
+                    f"Изменения сохранены локально,\nно в GitHub не отправлены:\n\n{msg}")
 
     def delete_current_fw(self):
         if not self.selected_fw: return
@@ -2560,7 +2581,14 @@ class MainWindow(QMainWindow):
         with open(catalog_path, "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False, indent=2)
         self.load_catalog()
-        QMessageBox.information(self, "Готово", "Удалено.")
+        from app.git_sync import sync_firmware
+        ok, msg = sync_firmware("Обновление прошивок")
+        if ok:
+            self.status_label.setText(msg)
+            QMessageBox.information(self, "Готово", f"Удалено.\n{msg}")
+        else:
+            QMessageBox.warning(self, "Готово",
+                f"Удалено.\nно в GitHub не отправлено:\n\n{msg}")
 
     def on_draft_selected(self, current, previous):
         self.btn_publish.setEnabled(bool(current))
@@ -2679,6 +2707,8 @@ class MainWindow(QMainWindow):
                 with open(catalog_path, "r", encoding="utf-8") as f:
                     entries = json.load(f).get("firmwares", [])
                 local_ids = {fw.get("id") for fw in entries}
+                if not self.is_dev:
+                    entries = [fw for fw in entries if fw.get("status", "published") == "published"]
             except Exception as e:
                 print(f"Ошибка каталога: {e}")
 
