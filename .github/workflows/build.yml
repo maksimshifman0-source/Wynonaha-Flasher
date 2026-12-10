@@ -31,17 +31,22 @@ jobs:
       - name: Build installer
         run: '& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer.iss'
 
+      - name: Rename for release
+        run: |
+          Copy-Item dist/WynonahaFlasher.exe dist/WynonahaFlasher-windows.exe
+          Copy-Item installer/WynonahaFlasher-Setup.exe dist/WynonahaFlasher-Setup-windows.exe
+
       - name: Upload exe artifact
         uses: actions/upload-artifact@v4
         with:
           name: win-exe
-          path: dist/WynonahaFlasher.exe
+          path: dist/WynonahaFlasher-windows.exe
 
       - name: Upload installer artifact
         uses: actions/upload-artifact@v4
         with:
           name: win-setup
-          path: installer/WynonahaFlasher-Setup.exe
+          path: dist/WynonahaFlasher-Setup-windows.exe
 
   linux:
     runs-on: ubuntu-latest
@@ -58,11 +63,14 @@ jobs:
       - name: Build binary
         run: pyinstaller --onefile --windowed --name WynonahaFlasher --icon assets/icon.ico --add-data "assets:assets" --add-data "firmware:firmware" run.py
 
+      - name: Rename for release
+        run: mv dist/WynonahaFlasher dist/WynonahaFlasher-linux
+
       - name: Upload Linux artifact
         uses: actions/upload-artifact@v4
         with:
           name: linux-bin
-          path: dist/WynonahaFlasher
+          path: dist/WynonahaFlasher-linux
 
   release:
     needs: [windows, linux]
@@ -93,6 +101,6 @@ jobs:
           name: "Wynonaha Flasher v0.${{ github.run_number }}"
           body: "Автосборка: Windows (exe + установщик) и Linux (бинарник)."
           files: |
-            dist/WynonahaFlasher.exe
-            dist/WynonahaFlasher-Setup.exe
-            dist/WynonahaFlasher
+            dist/WynonahaFlasher-windows.exe
+            dist/WynonahaFlasher-Setup-windows.exe
+            dist/WynonahaFlasher-linux
