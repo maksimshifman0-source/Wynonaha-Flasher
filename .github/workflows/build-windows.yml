@@ -24,16 +24,21 @@ jobs:
       - name: Build exe
         run: pyinstaller --onefile --windowed --name WynonahaFlasher --icon assets/icon.ico --add-data "assets;assets" run.py
 
-      - name: Commit exe into repo
+      - name: Build installer
+        run: |
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer.iss
+
+      - name: Commit into repo
         run: |
           mkdir -p windows-build
           Copy-Item dist/WynonahaFlasher.exe windows-build/ -Force
+          Copy-Item installer/WynonahaFlasher-Setup.exe windows-build/ -Force
           git config user.name "github-actions"
           git config user.email "actions@github.com"
-          git add windows-build/WynonahaFlasher.exe
+          git add windows-build
           if (-not (git diff --cached --quiet)) {
-            git commit -m "Обновление exe для Windows [skip ci]"
+            git commit -m "Обновление сборки Windows [skip ci]"
             git push
           } else {
-            Write-Host "exe не изменился — коммит не нужен"
+            Write-Host "изменений нет — коммит не нужен"
           }
