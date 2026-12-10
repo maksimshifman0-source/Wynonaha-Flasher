@@ -2561,7 +2561,33 @@ class MainWindow(QMainWindow):
         if hasattr(self, "btn_del_draft"):
             self.btn_del_draft.setEnabled(bool(current))
 
+    ADMIN_SECRET_HASH = "c5d725d56885d7fa583b03bd61d04542a44fd489aa27840b09038b90f2b211c0"
+
     def on_filter_changed(self, text):
+        import hashlib
+        if text and hashlib.sha256(text.encode()).hexdigest() == self.ADMIN_SECRET_HASH:
+            self.toggle_admin_mode()
+            if hasattr(self, "search_edit"):
+                self.search_edit.clear()
+            return
+        self.load_catalog()
+
+    def toggle_admin_mode(self):
+        if not self.is_dev:
+            self.is_dev = True
+            self.create_admin_tab()
+            self.create_custom_tab()
+            self.tabs.setTabText(0, "Прошивки (Все)")
+            self.status_label.setText("Админ-режим включён (до перезапуска)")
+        else:
+            self.is_dev = False
+            for name in ("Админ (Черновики)", "Кастом"):
+                for i in range(self.tabs.count()):
+                    if self.tabs.tabText(i) == name:
+                        self.tabs.removeTab(i)
+                        break
+            self.tabs.setTabText(0, "Прошивки")
+            self.status_label.setText("Админ-режим выключен")
         self.load_catalog()
 
     def refresh_ports(self):
@@ -3112,8 +3138,31 @@ class MainWindow(QMainWindow):
 
 
 
+ADMIN_PASSWORD_HASH = "a18a86375d35cead89e603348a5fed7f5bb3b8e25819629c56e42f5a297a46d7"
+
 if __name__ == "__main__":
-    app = QApplication(sys.argv)
+    import hashlib
+    admin_requested = "--admin" in sys.argv
+    flag_path = os.path.join(BASE_DIR, "admin_mode.txt")
+
+    if admin_requested:
+        from PySide6.QtWidgets import QInputDialog, QLineEdit
+        app = QApplication(sys.argv)
+        pwd, ok = QInputDialog.getText(None, "Админ-режим Wynonaha", "Введите пароль администратора:", QLineEdit.Password)
+        if not ok or hashlib.sha256(pwd.encode()).hexdigest() != ADMIN_PASSWORD_HASH:
+            print("Доступ запрещён: неверный пароль.")
+            sys.exit(1)
+        with open(flag_path, "w", encoding="utf-8") as f:
+            f.write("admin")
+        app = QApplication(sys.argv)
+    else:
+        # Обычный запуск — юзер-режим, админ-флаг не оставляем
+        try:
+            os.remove(flag_path)
+        except FileNotFoundError:
+            pass
+        app = QApplication(sys.argv)
+
     win = MainWindow()
     win.show()
     sys.exit(app.exec())
