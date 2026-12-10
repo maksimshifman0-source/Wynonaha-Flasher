@@ -1,0 +1,128 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-and-release
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt pyinstaller pillow
+
+      - name: Build exe
+        run: pyinstaller --onefile --windowed --name WynonahaFlasher --icon assets/icon.ico --add-data "assets;assets" --add-data "firmware;firmware" run.py
+
+      - name: Build installer
+        run: '& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer.iss'
+
+      - name: Upload exe artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: win-exe
+          path: dist/WynonahaFlasher.exe
+
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: win-setup
+          path: installer/WynonahaFlasher-Setup.exe
+
+      - name: Commit into repo
+        run: |
+          New-Item -ItemType Directory -Force -Path windows-build
+          Copy-Item dist/WynonahaFlasher.exe windows-build/ -Force
+          Copy-Item installer/WynonahaFlasher-Setup.exe windows-build/ -Force
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add windows-build
+          if (-not (git diff --cached --quiet)) {
+            git commit -m "Update Windows build [skip ci]"
+            git push
+          } else {
+            Write-Host "no changes"
+          }
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt pyinstaller pillow
+
+      - name: Build binary
+        run: pyinstaller --onefile --windowed --name WynonahaFlasher --icon assets/icon.ico --add-data "assets:assets" --add-data "firmware:firmware" run.py
+
+      - name: Upload Linux artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-bin
+          path: dist/WynonahaFlasher
+
+      - name: Commit into repo
+        run: |
+          mkdir -p linux-build
+          chmod +x dist/WynonahaFlasher
+          cp -f dist/WynonahaFlasher linux-build/
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add linux-build
+          if ! git diff --cached --quiet; then
+            git commit -m "Update Linux build [skip ci]"
+            git push
+          else
+            echo "no changes"
+          fi
+
+  release:
+    needs: [windows, linux]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Windows exe
+        uses: actions/download-artifact@v4
+        with:
+          name: win-exe
+          path: dist/
+
+      - name: Download Windows installer
+        uses: actions/download-artifact@v4
+        with:
+          name: win-setup
+          path: dist/
+
+      - name: Download Linux binary
+        uses: actions/download-artifact@v4
+        with:
+          name: linux-bin
+          path: dist/
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.${{ github.run_number }}
+          name: "Wynonaha Flasher v0.${{ github.run_number }}"
+          body: "Автосборка: Windows (exe + установщик) и Linux (бинарник)."
+          files: |
+            dist/WynonahaFlasher.exe
+            dist/WynonahaFlasher-Setup.exe
+            dist/WynonahaFlasher
