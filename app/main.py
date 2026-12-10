@@ -2453,7 +2453,14 @@ class MainWindow(QMainWindow):
         with open(catalog_path, "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False, indent=2)
         self.load_catalog()
-        QMessageBox.information(self, "Готово", "Опубликовано!")
+        from app.git_sync import sync_firmware
+        ok, msg = sync_firmware(f"Добавлена прошивка: {fw.get('name', 'без названия')}")
+        if ok:
+            self.status_label.setText(msg)
+            QMessageBox.information(self, "Готово", f"Опубликовано!\n{msg}")
+        else:
+            QMessageBox.warning(self, "Публикация",
+                f"Черновик помечен опубликованным локально,\nно в GitHub не отправлен:\n\n{msg}")
 
     def to_draft_current(self):
         if not self.selected_fw: return
