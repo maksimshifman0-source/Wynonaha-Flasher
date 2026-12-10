@@ -34,7 +34,7 @@ if getattr(sys, "frozen", False):
     BASE_DIR = os.path.dirname(sys.executable)
 else:
     BASE_DIR = RES_ROOT
-FIRMWARE_DIR = os.path.join(BASE_DIR, "firmware")
+FIRMWARE_DIR = os.path.join(RES_ROOT, "firmware") if os.path.isdir(os.path.join(RES_ROOT, "firmware")) else os.path.join(BASE_DIR, "firmware")
 SETTINGS_FILE = os.path.join(BASE_DIR, "settings.json")
 
 # --- GitHub ---
