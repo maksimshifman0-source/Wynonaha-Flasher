@@ -22,7 +22,7 @@ jobs:
         run: pip install -r requirements.txt pyinstaller pillow
 
       - name: Build exe
-        run: pyinstaller --onefile --windowed --name WynonahaFlasher --icon assets/icon.ico --add-data "assets;assets" run.py
+        run: pyinstaller --onefile --windowed --name WynonahaFlasher --icon assets/icon.ico --add-data "assets;assets" --add-data "firmware;firmware" run.py
 
       - name: Build installer
         run: '& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer.iss'
