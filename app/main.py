@@ -3206,4 +3206,6 @@ if __name__ == "__main__":
 
     win = MainWindow()
     win.show()
+    from app.updater import schedule_update_check
+    schedule_update_check(win)
     sys.exit(app.exec())
