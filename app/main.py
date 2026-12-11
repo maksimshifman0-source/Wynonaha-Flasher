@@ -2730,7 +2730,6 @@ class MainWindow(QMainWindow):
     def load_catalog(self):
         self.catalog_list.clear()
         section = self.section_filter.currentText() if hasattr(self, "section_filter") else "Базовые"
-        total_entries = len(entries)
         self.catalog_caption.setText(f"Прошивки — раздел: {section}")
         if self.is_dev and hasattr(self, 'draft_list'):
             self.draft_list.clear()
