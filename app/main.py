@@ -2742,8 +2742,10 @@ class MainWindow(QMainWindow):
                 with open(catalog_path, "r", encoding="utf-8") as f:
                     entries = json.load(f).get("firmwares", [])
                     print("DEBUG: json загружен, записей:", len(entries))
+                    print("DEBUG: json загружен, записей:", len(entries))
                 if not self.is_dev:
                     entries = [fw for fw in entries if fw.get("status", "published") == "published"]
+                print("DEBUG: после фильтра published:", len(entries))
                 print("DEBUG: после фильтра published:", len(entries))
                 local_ids = {fw.get("id") for fw in entries}
             except Exception as e:
@@ -2794,6 +2796,7 @@ class MainWindow(QMainWindow):
             entries.sort(key=lambda fw: 0 if fw.get("chip", "").split()[0] == chip0 else 1)
 
         saved_item = None
+        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
         print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
         for fw in entries:
             status = fw.get("status", "published")
@@ -2857,6 +2860,7 @@ class MainWindow(QMainWindow):
                 draft_item.setData(Qt.UserRole, fw)
                 self.draft_list.addItem(draft_item)
 
+        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
         print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
         total_entries = len(entries)
         self.catalog_caption.setText(f"Прошивки — {section}: показано {self.catalog_list.count()} из {total_entries}")
