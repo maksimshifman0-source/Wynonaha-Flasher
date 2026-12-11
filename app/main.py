@@ -2853,6 +2853,7 @@ class MainWindow(QMainWindow):
                 self.draft_list.addItem(draft_item)
 
         total_entries = len(entries)
+        total_entries = len(entries)
         self.catalog_caption.setText(f"Прошивки — {section}: показано {self.catalog_list.count()} из {total_entries}")
         if saved_item:
             self.catalog_list.setCurrentItem(saved_item)
