@@ -2785,8 +2785,10 @@ class MainWindow(QMainWindow):
                     print("DEBUG: json загружен, записей:", len(entries))
                     print("DEBUG: json загружен, записей:", len(entries))
                     print("DEBUG: json загружен, записей:", len(entries))
+                    print("DEBUG: json загружен, записей:", len(entries))
                 if not self.is_dev:
                     entries = [fw for fw in entries if fw.get("status", "published") == "published"]
+                print("DEBUG: после фильтра published:", len(entries))
                 print("DEBUG: после фильтра published:", len(entries))
                 print("DEBUG: после фильтра published:", len(entries))
                 print("DEBUG: после фильтра published:", len(entries))
@@ -2924,6 +2926,7 @@ class MainWindow(QMainWindow):
         print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
         print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
         print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
+        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
         for fw in entries:
             status = fw.get("status", "published")
             fw_chip = fw.get("chip", "ESP32-S3")
@@ -2986,6 +2989,7 @@ class MainWindow(QMainWindow):
                 draft_item.setData(Qt.UserRole, fw)
                 self.draft_list.addItem(draft_item)
 
+        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
         print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
         print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
         print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
