@@ -12,3 +12,7 @@ admin_mode.txt
 error_log.txt
 app/main.py.bak*
 app/main.py.backup_before_patch
+
+fix-*.sh
+combined-fix.sh
+firmware/*.bin
