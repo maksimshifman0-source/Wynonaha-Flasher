@@ -456,6 +456,17 @@ class ImageViewer(QDialog):
     def __init__(self, image_path, parent=None):
         super().__init__(parent)
         self.setWindowTitle("Просмотр схемы")
+        self.setMinimumSize(1000, 640)
+        from PySide6.QtWidgets import QApplication as _QApp
+        from PySide6.QtCore import QSettings as _QSet
+        self._settings = _QSet("Wynonaha", "Flasher")
+        _scr = _QApp.primaryScreen().availableGeometry()
+        _geom = self._settings.value("win/geom")
+        if _geom is not None:
+            self.restoreGeometry(_geom)
+        else:
+            self.resize(min(1200, _scr.width() - 40), min(760, _scr.height() - 40))
+        self.resize(1200, 760)
         self.resize(900, 700)
         self.scale_factor = 1.0
         self.last_pos = None
@@ -829,6 +840,21 @@ class MainWindow(QMainWindow):
         card_widget.setMinimumWidth(430)
         left_split.setChildrenCollapsible(False)
         left_split.setSizes([340, 330])
+        try:
+            _saved = self._settings.value("left/sizes")
+            if _saved:
+                left_split.setSizes([int(s) for s in _saved])
+        except (AttributeError, TypeError, ValueError):
+            pass
+
+        def _save_layout():
+            try:
+                self._settings.setValue("win/geom", self.saveGeometry())
+                self._settings.setValue("left/sizes", [int(s) for s in left_split.sizes()])
+            except Exception:
+                pass
+
+        _QApp.instance().aboutToQuit.connect(_save_layout)
 
         # ПРАВАЯ ПОЛОВИНА: маленькое окошко порта + большой монитор
         right_panel = QWidget()
