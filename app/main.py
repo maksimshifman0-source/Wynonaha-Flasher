@@ -2767,11 +2767,27 @@ class MainWindow(QMainWindow):
                 entries.append(dict(fw))
                 local_ids.add(fw.get("id"))
 
+        # --- Типы строим из самого каталога: любая новая категория
+        # (Flipper, TV-B-Gone и т.д.) появится в фильтре сама ---
+        if hasattr(self, "type_filter"):
+            new_types = sorted({fw.get("type", "") for fw in entries if fw.get("type", "")})
+            cur_type = self.type_filter.currentText()
+            self.type_filter.blockSignals(True)
+            self.type_filter.clear()
+            self.type_filter.addItems(["Все"] + new_types)
+            if cur_type in new_types:
+                self.type_filter.setCurrentText(cur_type)
+            self.type_filter.blockSignals(False)
+
         filter_chip = self.chip_filter.currentText()
         filter_form = self.form_filter.currentText()
         filter_psram = self.psram_filter.currentText()
 
         detected = self.detected_chips.get(self.selected_port, "") if self.selected_port else ""
+
+        if detected:
+            chip0 = detected.split()[0]
+            entries.sort(key=lambda fw: 0 if fw.get("chip", "").split()[0] == chip0 else 1)
 
         saved_item = None
         for fw in entries:
@@ -2793,6 +2809,7 @@ class MainWindow(QMainWindow):
                     pass
 
             mismatch = bool(detected and fw_chip and detected.split()[0] != fw_chip.split()[0])
+            fits_board = bool(detected and fw_chip and detected.split()[0] == fw_chip.split()[0])
 
             is_custom = bool(fw.get("custom"))
             fid = fw.get("id")
@@ -2807,7 +2824,7 @@ class MainWindow(QMainWindow):
                 if self.search_edit.text().strip().lower() not in fw.get("name", "").lower():
                     continue
             ftype = fw.get("type", "")
-            if getattr(self, "type_filter", None) and self.type_filter.currentText() != "Все" and ftype != self.type_filter.currentText():
+            if getattr(self, "type_filter", None) and self.type_filter.currentText() != "Все" and ftype.lower() != self.type_filter.currentText().lower():
                 continue
             if status == "published":
                 if filter_chip != "Все" and filter_chip not in fw_chip:
@@ -2817,11 +2834,16 @@ class MainWindow(QMainWindow):
                 if filter_psram != "Все" and filter_psram != fw_psram:
                     continue
 
+                if fits_board:
+                    item_text += "  ✔"
                 item = QListWidgetItem(item_text + (" ⚠" if mismatch else ""))
                 item.setData(Qt.UserRole, fw)
                 if mismatch:
                     item.setBackground(QColor("#5a2b0e"))
                     item.setToolTip(f"Чип платы: {detected}, а прошивка для {fw_chip}")
+                elif fits_board:
+                    item.setBackground(QColor("#153a17"))
+                    item.setToolTip(f"Подходит для найденной платы: {detected}")
                 self.catalog_list.addItem(item)
                 if fw.get("id") == self.selected_fw_id:
                     saved_item = item
@@ -2830,6 +2852,7 @@ class MainWindow(QMainWindow):
                 draft_item.setData(Qt.UserRole, fw)
                 self.draft_list.addItem(draft_item)
 
+        total_entries = len(entries)
         self.catalog_caption.setText(f"Прошивки — {section}: показано {self.catalog_list.count()} из {total_entries}")
         if saved_item:
             self.catalog_list.setCurrentItem(saved_item)
