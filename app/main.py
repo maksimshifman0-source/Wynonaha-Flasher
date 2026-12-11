@@ -867,7 +867,7 @@ class MainWindow(QMainWindow):
         h_split.setChildrenCollapsible(False)
         left_split.addWidget(right_panel)
         left_split.addWidget(card_widget)
-        left_split.setSizes([540, 260])
+        left_split.setSizes([500, 300])
         h_split.addWidget(left_split)
         h_split.addWidget(top_left)
         h_split.setStretchFactor(0, 1)
