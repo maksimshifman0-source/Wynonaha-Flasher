@@ -10,6 +10,8 @@ import urllib.error
 import serial
 import serial.tools.list_ports
 from PySide6.QtWidgets import (
+from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication
     QApplication, QGridLayout, QMainWindow, QWidget, QVBoxLayout,
     QHBoxLayout, QPushButton, QListWidget, QLabel, QListWidgetItem,
     QSplitter, QTextEdit, QMessageBox, QProgressBar,
@@ -17,6 +19,8 @@ from PySide6.QtWidgets import (
     QFileDialog, QInputDialog, QLineEdit, QTreeWidget, QTreeWidgetItem
 )
 from PySide6.QtCore import Qt, QThread, Signal, QSize, QByteArray, QTimer, QPointF, QRectF
+from PySide6.QtCore import QSettings
+from PySide6.QtCore import QSettings
 from PySide6.QtGui import QPixmap, QFont, QIcon, QShortcut, QKeySequence, QColor, QPalette, QPainter, QPen, QBrush, QPainterPath, QPolygonF
 
 try:
@@ -457,10 +461,8 @@ class ImageViewer(QDialog):
         super().__init__(parent)
         self.setWindowTitle("Просмотр схемы")
         self.setMinimumSize(1000, 640)
-        from PySide6.QtWidgets import QApplication as _QApp
-        from PySide6.QtCore import QSettings as _QSet
-        self._settings = _QSet("Wynonaha", "Flasher")
-        _scr = _QApp.primaryScreen().availableGeometry()
+        self._settings = QSettings("Wynonaha", "Flasher")
+        _scr = QApplication.primaryScreen().availableGeometry()
         _geom = self._settings.value("win/geom")
         if _geom is not None:
             self.restoreGeometry(_geom)
@@ -854,7 +856,7 @@ class MainWindow(QMainWindow):
             except Exception:
                 pass
 
-        _QApp.instance().aboutToQuit.connect(_save_layout)
+        QApplication.instance().aboutToQuit.connect(_save_layout)
 
         # ПРАВАЯ ПОЛОВИНА: маленькое окошко порта + большой монитор
         right_panel = QWidget()
