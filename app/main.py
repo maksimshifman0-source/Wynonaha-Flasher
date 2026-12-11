@@ -25,7 +25,10 @@ from PySide6.QtGui import QPixmap, QFont, QIcon, QShortcut, QKeySequence, QColor
 try:
     RES_ROOT = __import__('sys')._MEIPASS
 except AttributeError:
-    RES_ROOT = RES_ROOT
+    _here = os.path.dirname(os.path.abspath(__file__))
+    RES_ROOT = os.path.join(_here, "res")
+    if not os.path.isdir(RES_ROOT):
+        RES_ROOT = os.path.join(os.path.dirname(_here), "res")
 from app.generator import AddFirmwareDialog
 
 os.environ["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
