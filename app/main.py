@@ -10,15 +10,14 @@ import urllib.error
 import serial
 import serial.tools.list_ports
 from PySide6.QtWidgets import (
-from PySide6.QtWidgets import QApplication
-from PySide6.QtWidgets import QApplication
+    QApplication,
     QApplication, QGridLayout, QMainWindow, QWidget, QVBoxLayout,
     QHBoxLayout, QPushButton, QListWidget, QLabel, QListWidgetItem,
     QSplitter, QTextEdit, QMessageBox, QProgressBar,
     QDialog, QScrollArea, QToolButton, QTabWidget, QComboBox,
     QFileDialog, QInputDialog, QLineEdit, QTreeWidget, QTreeWidgetItem
 )
-from PySide6.QtCore import Qt, QThread, Signal, QSize, QByteArray, QTimer, QPointF, QRectF
+from PySide6.QtCore import Qt, QThread, Signal, QSize, QByteArray, QTimer, QPointF, QRectF, QSettings
 from PySide6.QtCore import QSettings
 from PySide6.QtCore import QSettings
 from PySide6.QtGui import QPixmap, QFont, QIcon, QShortcut, QKeySequence, QColor, QPalette, QPainter, QPen, QBrush, QPainterPath, QPolygonF
