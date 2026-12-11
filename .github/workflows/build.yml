@@ -94,6 +94,44 @@ jobs:
           name: linux-bin
           path: dist/
 
+
+      - name: Build Linux .deb installer
+        run: |
+                set -e
+                BIN="$(find . -type f -name "WynonahaFlasher-linux" | head -1)"
+                if [ -z "$BIN" ]; then echo "Бинарник не найден — deb не собираю"; exit 0; fi
+                VER="$(grep -oP 'APP_VERSION\s*=\s*"\K[^"]+' app/main.py 2>/dev/null || echo 1.0)"
+                rm -rf .debbuild
+                mkdir -p .debbuild/DEBIAN .debbuild/usr/bin .debbuild/usr/share/applications
+                ICON="$(find . -path ./node_modules -prune -o \( -iname "assets/logo.jpg" -o -iname "i.jpg" -o -iname "*logo*.png" -o -iname "*icon*.png" \) -print 2>/dev/null | head -1 || true)"
+                if [ -n "$ICON" ]; then
+                  mkdir -p .debbuild/usr/share/icons/hicolor/256x256/apps
+                  cp "$ICON" .debbuild/usr/share/icons/hicolor/256x256/apps/wynonaha-flasher.png
+                fi
+                cp "$BIN" .debbuild/usr/bin/wynonaha-flasher
+                chmod 755 .debbuild/usr/bin/wynonaha-flasher
+                {
+                  echo "Package: wynonaha-flasher"
+                  echo "Version: $VER"
+                  echo "Section: utils"
+                  echo "Priority: optional"
+                  echo "Architecture: amd64"
+                  echo "Maintainer: maksimshifman0-source"
+                  echo "Description: Wynonaha Flasher"
+                  echo " Прошивальщик ESP32: прошивки, монитор порта, фильтры."
+                } > .debbuild/DEBIAN/control
+                cat > .debbuild/usr/share/applications/wynonaha-flasher.desktop <<'DESKTOP'
+                [Desktop Entry]
+                Type=Application
+                Name=Wynonaha Flasher
+                Comment=Прошивка ESP32-устройств
+                Exec=/usr/bin/wynonaha-flasher
+                Icon=wynonaha-flasher
+                Terminal=false
+                Categories=Development;Utility;
+                DESKTOP
+                dpkg-deb --build --root-owner-group .debbuild WynonahaFlasher-linux.deb
+                mkdir -p "dist" && cp WynonahaFlasher-linux.deb "dist/"
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
@@ -104,3 +142,5 @@ jobs:
             dist/WynonahaFlasher-windows.exe
             dist/WynonahaFlasher-Setup-windows.exe
             dist/WynonahaFlasher-linux
+
+            dist/WynonahaFlasher-linux.deb
