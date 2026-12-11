@@ -2727,6 +2727,7 @@ class MainWindow(QMainWindow):
     def load_catalog(self):
         self.catalog_list.clear()
         section = self.section_filter.currentText() if hasattr(self, "section_filter") else "Базовые"
+        total_entries = len(entries)
         self.catalog_caption.setText(f"Прошивки — раздел: {section}")
         if self.is_dev and hasattr(self, 'draft_list'):
             self.draft_list.clear()
@@ -2738,9 +2739,9 @@ class MainWindow(QMainWindow):
             try:
                 with open(catalog_path, "r", encoding="utf-8") as f:
                     entries = json.load(f).get("firmwares", [])
-                local_ids = {fw.get("id") for fw in entries}
                 if not self.is_dev:
                     entries = [fw for fw in entries if fw.get("status", "published") == "published"]
+                local_ids = {fw.get("id") for fw in entries}
             except Exception as e:
                 print(f"Ошибка каталога: {e}")
 
@@ -2829,6 +2830,7 @@ class MainWindow(QMainWindow):
                 draft_item.setData(Qt.UserRole, fw)
                 self.draft_list.addItem(draft_item)
 
+        self.catalog_caption.setText(f"Прошивки — {section}: показано {self.catalog_list.count()} из {total_entries}")
         if saved_item:
             self.catalog_list.setCurrentItem(saved_item)
         elif self.catalog_list.count() > 0:
