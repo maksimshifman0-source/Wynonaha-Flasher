@@ -15,7 +15,8 @@ from PySide6.QtWidgets import (
     QHBoxLayout, QPushButton, QListWidget, QLabel, QListWidgetItem,
     QSplitter, QTextEdit, QMessageBox, QProgressBar,
     QDialog, QScrollArea, QToolButton, QTabWidget, QComboBox,
-    QFileDialog, QInputDialog, QLineEdit, QTreeWidget, QTreeWidgetItem
+    QFileDialog, QInputDialog, QLineEdit, QTreeWidget, QTreeWidgetItem,
+    QCheckBox,
 )
 from PySide6.QtCore import Qt, QThread, Signal, QSize, QByteArray, QTimer, QPointF, QRectF, QSettings
 from PySide6.QtCore import QSettings
@@ -40,7 +41,16 @@ if getattr(sys, "frozen", False):
     BASE_DIR = os.path.dirname(sys.executable)
 else:
     BASE_DIR = RES_ROOT
-FIRMWARE_DIR = os.path.join(RES_ROOT, "firmware") if os.path.isdir(os.path.join(RES_ROOT, "firmware")) else os.path.join(BASE_DIR, "firmware")
+_APP_DIR = os.path.dirname(os.path.abspath(__file__))
+_FIRMWARE_CANDIDATES = [os.path.join(RES_ROOT, "firmware")]
+if not getattr(sys, "frozen", False):
+    _FIRMWARE_CANDIDATES.append(os.path.join(os.path.dirname(_APP_DIR), "firmware"))
+FIRMWARE_DIR = _FIRMWARE_CANDIDATES[0]
+for _cand in _FIRMWARE_CANDIDATES:
+    if os.path.isfile(os.path.join(_cand, "catalog.json")):
+        FIRMWARE_DIR = _cand
+        break
+
 SETTINGS_FILE = os.path.join(BASE_DIR, "settings.json")
 
 # --- GitHub ---
@@ -130,6 +140,16 @@ KIND_FEATURES = {
 }
 
 # --- Встроенный каталог (подборка Danutz-DIY): шьётся прямо с GitHub-релизов ---
+def _fw_type(fw):
+    t = (fw.get("type") or "").strip()
+    if t:
+        return t
+    name = (fw.get("name") or "").lower()
+    for key, label in (("bruce", "Bruce"), ("marauder", "Marauder"), ("компаньон", "Компаньон"), ("медиостанция", "Медиостанция")):
+        if key in name:
+            return label
+    return "Прочее"
+
 DANUTZ_FIRMWARES = [
     {"id": "bruce_cyd_2432s028", "name": "Bruce · CYD 2432S028 (классика)", "version": "1.17",
      "author": "Danutz-DIY / Bruce", "type": "Bruce", "chip": "ESP32 (CYD)", "form_factor": "Обычная", "psram": "Без PSRAM",
@@ -221,7 +241,7 @@ class ChipDetector(QThread):
         self.port = port
         self.description = description
     def run(self):
-        known_chips = ["CH340", "CH343", "CP210", "USB-SERIAL", "USB Enhanced", "USB JTAG", "USB Serial", "USB UART"]
+        known_chips = ["CH340", "CH343", "CP210", "USB-SERIAL", "USB Enhanced", "USB JTAG", "USB Serial", "USB UART", "ESP32"]
         if not any(c in self.description for c in known_chips):
             self.result_ready.emit(self.port, "", False)
             return
@@ -470,8 +490,7 @@ class ImageViewer(QDialog):
             self.restoreGeometry(_geom)
         else:
             self.resize(min(1200, _scr.width() - 40), min(760, _scr.height() - 40))
-        self.resize(1200, 760)
-        self.resize(900, 700)
+        self.resize(1075, 700)
         self.scale_factor = 1.0
         self.last_pos = None
 
@@ -549,7 +568,8 @@ class MainWindow(QMainWindow):
         _logo = os.path.join(RES_ROOT, "assets", "logo.png")
         if os.path.exists(_logo):
             self.setWindowIcon(QIcon(_logo))
-        self.resize(1100, 800)
+        self.resize(1289, 800)
+        self.setMinimumWidth(1289)
         self.settings = self.load_settings()
         self.apply_theme(self.settings.get("theme", "dark"))
         geo = self.settings.get("window_geometry")
@@ -641,6 +661,10 @@ class MainWindow(QMainWindow):
 
         self.load_catalog()
         self.refresh_ports()
+        self._auto_scan_timer = QTimer(self)
+        self._auto_scan_timer.setInterval(2000)
+        self._auto_scan_timer.timeout.connect(self.auto_scan_ports)
+        self._auto_scan_timer.start()
 
     # ---------- Тема ----------
     def apply_theme(self, name):
@@ -730,23 +754,23 @@ class MainWindow(QMainWindow):
         self.section_filter = QComboBox()
         self.section_filter.addItems(["Базовые", "Мои прошивки", "Избранное"])
         self.section_filter.currentTextChanged.connect(self.on_filter_changed)
-        self.section_filter.setMinimumWidth(160)
+        self.section_filter.setMinimumWidth(60)
         self.type_filter = QComboBox()
         self.type_filter.addItems(["Все", "Bruce", "Marauder", "Компаньон", "Медиостанция"])
         self.type_filter.currentTextChanged.connect(self.on_filter_changed)
-        self.type_filter.setMinimumWidth(160)
+        self.type_filter.setMinimumWidth(60)
         self.chip_filter = QComboBox()
         self.chip_filter.addItems(["Все", "ESP32 (CYD)", "ESP32-S3", "ESP32-C3"])
         self.chip_filter.currentTextChanged.connect(self.on_filter_changed)
-        self.chip_filter.setMinimumWidth(170)
+        self.chip_filter.setMinimumWidth(60)
         self.form_filter = QComboBox()
         self.form_filter.addItems(["Все", "Обычная", "SuperMini"])
         self.form_filter.currentTextChanged.connect(self.on_filter_changed)
-        self.form_filter.setMinimumWidth(160)
+        self.form_filter.setMinimumWidth(60)
         self.psram_filter = QComboBox()
         self.psram_filter.addItems(["Все", "Без PSRAM", "2MB", "8MB"])
         self.psram_filter.currentTextChanged.connect(self.on_filter_changed)
-        self.psram_filter.setMinimumWidth(160)
+        self.psram_filter.setMinimumWidth(60)
         self.search_edit = QLineEdit()
         self.search_edit.setPlaceholderText("Поиск по названию...")
         self.search_edit.setClearButtonEnabled(True)
@@ -843,7 +867,7 @@ class MainWindow(QMainWindow):
         card_layout.addLayout(flash_row)
         card_widget.setMinimumWidth(430)
         left_split.setChildrenCollapsible(False)
-        left_split.setSizes([340, 330])
+        left_split.setSizes([620, 480])
         try:
             _saved = self._settings.value("left/sizes")
             if _saved:
@@ -902,8 +926,13 @@ class MainWindow(QMainWindow):
         h_split.addWidget(top_left)
         h_split.setStretchFactor(0, 1)
         h_split.setStretchFactor(1, 1)
-        h_split.setSizes([840, 260])
+        h_split.setSizes([560, 560])
         layout.addWidget(h_split, 1)
+        from PySide6.QtCore import QTimer
+        def _center_split():
+            w = h_split.width()
+            h_split.setSizes([w // 2, w - w // 2])
+        QTimer.singleShot(300, _center_split)
         self.tabs.addTab(tab, "Прошивки")
 
     def create_admin_tab(self):
@@ -942,6 +971,14 @@ class MainWindow(QMainWindow):
         btn_row.addWidget(btn_import)
         btn_row.addStretch()
         layout.addLayout(btn_row)
+
+        psram_row = QHBoxLayout()
+        self.chk_psram = QCheckBox("Плата: есть PSRAM (влияет на подсветку совместимости прошивок)")
+        self.chk_psram.setChecked(self._board_has_psram())
+        self.chk_psram.toggled.connect(self.on_psram_toggled)
+        psram_row.addWidget(self.chk_psram)
+        psram_row.addStretch()
+        layout.addLayout(psram_row)
 
         self.draft_list = QListWidget()
         self.draft_list.currentItemChanged.connect(self.on_draft_selected)
@@ -2401,6 +2438,25 @@ class MainWindow(QMainWindow):
 
         self.tabs.addTab(tab, "Настройки")
 
+    def board_cfg_path(self):
+        return os.path.join(FIRMWARE_DIR, "board_config.json")
+
+    def _board_has_psram(self):
+        try:
+            with open(self.board_cfg_path(), "r", encoding="utf-8") as f:
+                return bool(json.load(f).get("psram"))
+        except Exception:
+            return False
+
+    def on_psram_toggled(self, checked):
+        try:
+            with open(self.board_cfg_path(), "w", encoding="utf-8") as f:
+                json.dump({"psram": bool(checked)}, f)
+        except Exception:
+            pass
+        if hasattr(self, "catalog_list"):
+            self.load_catalog()
+
     def save_github_settings(self):
         if not hasattr(self, "inp_private"):
             return
@@ -2660,6 +2716,39 @@ class MainWindow(QMainWindow):
             self.status_label.setText("Админ-режим выключен")
         self.load_catalog()
 
+    def auto_scan_ports(self):
+        ports = list(serial.tools.list_ports.comports())
+        known = ["CH340", "CH343", "CH9102", "CP210", "USB-SERIAL", "USB Enhanced", "USB JTAG", "USB Serial", "USB UART", "ESP32"]
+        ports = [q for q in ports if any(k in (q.description or "") for k in known) and not q.device.startswith("/dev/ttyS")]
+        devices = {q.device for q in ports}
+        if self.selected_port and self.selected_port not in devices:
+            self.refresh_ports()
+            return
+        if not ports:
+            return
+        have = [self.port_combo.itemData(i) for i in range(self.port_combo.count())]
+        new = [q for q in ports if q.device not in have]
+        if not new:
+            return
+        self.port_combo.blockSignals(True)
+        for i in range(self.port_combo.count() - 1, -1, -1):
+            if self.port_combo.itemData(i) is None:
+                self.port_combo.removeItem(i)
+        if self.port_combo.count() == 0:
+            self.port_combo.addItem("ESP32 не найден — F5", None)
+            self.port_combo.setEnabled(False)
+            self.port_combo.blockSignals(False)
+            return
+        for q in new:
+            self.port_combo.addItem(f"{q.device} — {q.description}", q.device)
+        self.port_combo.blockSignals(False)
+        self.port_combo.setEnabled(True)
+        if not self.selected_port:
+            idx = self.port_combo.findData(new[0].device)
+            if idx >= 0:
+                self.port_combo.setCurrentIndex(idx)
+                self.on_port_combo_changed(idx)
+
     def refresh_ports(self):
         self.stop_monitor()
         self.port_combo.blockSignals(True)
@@ -2690,9 +2779,16 @@ class MainWindow(QMainWindow):
     def on_detected(self, port, chip_text, is_esp):
         if is_esp and chip_text:
             self.detected_chips[port] = chip_text
-            if port == self.selected_port:
+        if port == self.selected_port:
+            if chip_text:
                 self.chip_label.setText(chip_text)
                 self.load_catalog()
+            cidx = getattr(self, "custom_tab_index", -1)
+            if cidx != -1 and self.tabs.currentIndex() == cidx:
+                self.stop_custom_monitor()
+                self.start_custom_monitor()
+            else:
+                self.ensure_monitor()
 
     def on_port_combo_changed(self, idx):
         if idx < 0:
@@ -2708,13 +2804,8 @@ class MainWindow(QMainWindow):
         if hasattr(self, "btn_erase"):
             self.btn_erase.setEnabled(True)
         self.update_flash_button()
+        self.stop_monitor()
         self.start_chip_detect()
-        cidx = getattr(self, "custom_tab_index", -1)
-        if cidx != -1 and self.tabs.currentIndex() == cidx:
-            self.stop_custom_monitor()
-            self.start_custom_monitor()
-        else:
-            self.ensure_monitor()
 
     def start_chip_detect(self):
         if not self.selected_port:
@@ -2741,132 +2832,8 @@ class MainWindow(QMainWindow):
             try:
                 with open(catalog_path, "r", encoding="utf-8") as f:
                     entries = json.load(f).get("firmwares", [])
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
-                    print("DEBUG: json загружен, записей:", len(entries))
                 if not self.is_dev:
                     entries = [fw for fw in entries if fw.get("status", "published") == "published"]
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
-                print("DEBUG: после фильтра published:", len(entries))
                 local_ids = {fw.get("id") for fw in entries}
             except Exception as e:
                 print(f"Ошибка каталога: {e}")
@@ -2896,7 +2863,7 @@ class MainWindow(QMainWindow):
         # --- Типы строим из самого каталога: любая новая категория
         # (Flipper, TV-B-Gone и т.д.) появится в фильтре сама ---
         if hasattr(self, "type_filter"):
-            new_types = sorted({fw.get("type", "") for fw in entries if fw.get("type", "")})
+            new_types = sorted({_fw_type(fw) for fw in entries})
             cur_type = self.type_filter.currentText()
             self.type_filter.blockSignals(True)
             self.type_filter.clear()
@@ -2916,68 +2883,6 @@ class MainWindow(QMainWindow):
             entries.sort(key=lambda fw: 0 if fw.get("chip", "").split()[0] == chip0 else 1)
 
         saved_item = None
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
-        print("DEBUG: к отрисовке:", len(entries), "| detected:", detected, "| chip:", chip_filter, "| form:", form_filter, "| type:", type_filter)
         for fw in entries:
             status = fw.get("status", "published")
             fw_chip = fw.get("chip", "ESP32-S3")
@@ -2992,12 +2897,19 @@ class MainWindow(QMainWindow):
                 item_text += f" · {os.path.getsize(bin_path) / (1024 * 1024):.1f} МБ"
             elif fw.get("size"):
                 try:
-                    item_text += f" · {int(fw['size']) / (1024 * 1024):.1f} МБ"
+                    item_text += f" · {int(fw['size']) / (1024 * 1024):.1f} МБ" if int(fw["size"]) > 0 else ""
                 except Exception:
                     pass
 
-            mismatch = bool(detected and fw_chip and detected.split()[0] != fw_chip.split()[0])
-            fits_board = bool(detected and fw_chip and detected.split()[0] == fw_chip.split()[0])
+            def chip_family(t):
+                t = (t or "").split("|")[0].split(":")[0].strip()
+                if t.startswith("ESP32-") and len(t) > 7 and t[6] in "CSH" and t[7].isdigit():
+                    return t[:8]
+                return "ESP32" if t.startswith("ESP32") else t
+            det_fam = chip_family(detected)
+            fw_fam = chip_family(fw_chip)
+            mismatch = bool(det_fam and fw_fam and det_fam != fw_fam)
+            fits_board = bool(det_fam and fw_fam and det_fam == fw_fam)
 
             is_custom = bool(fw.get("custom"))
             fid = fw.get("id")
@@ -3011,7 +2923,7 @@ class MainWindow(QMainWindow):
             if getattr(self, "search_edit", None) and self.search_edit.text().strip():
                 if self.search_edit.text().strip().lower() not in fw.get("name", "").lower():
                     continue
-            ftype = fw.get("type", "")
+            ftype = _fw_type(fw)
             if getattr(self, "type_filter", None) and self.type_filter.currentText() != "Все" and ftype.lower() != self.type_filter.currentText().lower():
                 continue
             if status == "published":
@@ -3022,16 +2934,34 @@ class MainWindow(QMainWindow):
                 if filter_psram != "Все" and filter_psram != fw_psram:
                     continue
 
-                if fits_board:
+                dev_colors = bool(getattr(self, "is_dev", False))
+                board_exact = bool(fits_board and det_fam == "ESP32" and "CYD" in fw.get("name", "").upper())
+                fw_psram_str = str(fw_psram or "").strip().lower()
+                psram_req = fw_psram_str not in ("", "-", "нет", "no", "none")
+                board_psram = self._board_has_psram()
+                psram_warn = bool(fits_board and psram_req and not board_psram)
+                if dev_colors and fits_board and not psram_warn:
                     item_text += "  ✔"
-                item = QListWidgetItem(item_text + (" ⚠" if mismatch else ""))
+                item = QListWidgetItem(item_text + ((" ⚠" if mismatch else (" ~" if psram_warn and not board_exact else "")) if dev_colors else ""))
                 item.setData(Qt.UserRole, fw)
                 if mismatch:
-                    item.setBackground(QColor("#5a2b0e"))
                     item.setToolTip(f"Чип платы: {detected}, а прошивка для {fw_chip}")
+                elif board_exact:
+                    item.setData(Qt.UserRole + 1, True)
+                    item.setToolTip(f"Собрано под семейство CYD (плата: {detected}). Выбирай вариант, совпадающий с маркировкой твоей платы: 2432S028, 2432W328C и т.д.")
+                elif psram_warn:
+                    item.setToolTip(f"Чип подходит ({detected}), но прошивка рассчитана на PSRAM. Если на плате PSRAM есть — отметьте галочку на вкладке 'Админ (Черновики)'")
                 elif fits_board:
-                    item.setBackground(QColor("#153a17"))
                     item.setToolTip(f"Подходит для найденной платы: {detected}")
+                if dev_colors:
+                    if mismatch:
+                        item.setBackground(QColor("#5a2b0e"))
+                    elif board_exact:
+                        item.setBackground(QColor("#153a17"))
+                    elif psram_warn:
+                        item.setBackground(QColor("#5a4a10"))
+                    elif fits_board:
+                        item.setBackground(QColor("#153a17"))
                 self.catalog_list.addItem(item)
                 if fw.get("id") == self.selected_fw_id:
                     saved_item = item
@@ -3040,68 +2970,18 @@ class MainWindow(QMainWindow):
                 draft_item.setData(Qt.UserRole, fw)
                 self.draft_list.addItem(draft_item)
 
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
-        print("DEBUG: в списке после отрисовки:", self.catalog_list.count(), "| всего:", len(entries))
+        # прошивки, собранные под эту плату, поднимаем наверх списка
+        marked, plain = [], []
+        for _i in range(self.catalog_list.count()):
+            _it = self.catalog_list.item(_i)
+            (marked if _it.data(Qt.UserRole + 1) else plain).append(_it)
+        if marked:
+            _all = [self.catalog_list.item(_i) for _i in range(self.catalog_list.count())]
+            for _it in _all:
+                self.catalog_list.takeItem(self.catalog_list.row(_it))
+            for _it in marked + plain:
+                self.catalog_list.addItem(_it)
+
         total_entries = len(entries)
         self.catalog_caption.setText(f"Прошивки — {section}: показано {self.catalog_list.count()} из {total_entries}")
         if saved_item:
