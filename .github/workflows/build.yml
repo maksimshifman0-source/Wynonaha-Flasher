@@ -208,6 +208,7 @@ jobs:
 
       - name: Build APK
         run: |
+          set -o pipefail
           NDK_DIR=$(ls -d ~/.pyside6_android_deploy/android-ndk/android-ndk-* | head -1)
           SDK_DIR=~/.pyside6_android_deploy/android-sdk
           PS_WHEEL=$(ls wheels/*.whl | grep -i pyside6 | head -1)
@@ -217,7 +218,7 @@ jobs:
           test -n "$PS_WHEEL" && test -n "$SB_WHEEL"
           pyside6-android-deploy --name WynonahaFlasher -f --verbose \
             --wheel-pyside "$PS_WHEEL" --wheel-shiboken "$SB_WHEEL" \
-            --ndk-path "$NDK_DIR" --sdk-path "$SDK_DIR"
+            --ndk-path "$NDK_DIR" --sdk-path "$SDK_DIR" 2>&1 | tee build_apk.log
 
       - name: Collect APK
         if: always()
@@ -225,6 +226,7 @@ jobs:
           mkdir -p dist
           # тулза может оставить APK где угодно — ищем по всему рабочему каталогу
           find . -name "*.apk" -not -path "./.git/*" -exec cp -v {} dist/ \;
+          cp -v build_apk.log dist/ 2>/dev/null || true
           # на всякий случай покажем, что где лежит
           find . -maxdepth 3 -type d -not -path "./.git*" | sort
           ls -la dist/ || true
@@ -234,4 +236,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: android-apk
-          path: dist/*.apk
+          path: |
+            dist/*.apk
+            dist/build_apk.log
