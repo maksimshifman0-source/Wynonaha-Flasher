@@ -1,0 +1,1230 @@
+--------- beginning of main
+12-12 11:44:27.569 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:27.569 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:27.570 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:27.570 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:27.578 21662 21912 W ndroid.systemui: getRealid '26607649' failed, maps empty. return self
+12-12 11:44:27.578 21662 21912 W ndroid.systemui: getRealid '26607642' failed, maps empty. return self
+12-12 11:44:27.693  6867  6867 I adbd    : adbd service requested 'shell,v2,TERM=xterm-256color,raw:am start -n org.wynonahaflasher.wynonahaflasher/org.kivy.android.PythonActivity'
+12-12 11:44:27.727 20936 20936 E libbinder.Binder: BBinder_init Processname  cmd  
+12-12 11:44:27.728 20936 20936 E libbinder.Binder: BBinder_init hasGetProcessName  cmd
+12-12 11:44:27.762 21662 21748 W ndroid.systemui: getRealid '26935303' failed, maps empty. return self
+12-12 11:44:27.763 21662 21748 W ndroid.systemui: getRealid '26935303' failed, maps empty. return self
+--------- beginning of system
+12-12 11:44:27.763 21662 21748 I ShellStartingWindow: addSplashScreenStartingWindow isAdapted=false splashPolicy=1 suggestType=4 windowInfo.isNeedReplaceForCold=false
+12-12 11:44:27.763 21662 21749 W ndroid.systemui: getRealid '26935303' failed, maps empty. return self
+12-12 11:44:27.763 21662 21749 I ShellStartingWindow: makeSplashScreenContentView suggestType=4 mTmpAttrs.mIconBgColor=0 mTmpAttrs.mSplashScreenIcon=null mTmpAttrs.mWindowBgColor=0 mTmpAttrs.mBrandingImage=null packageName=null clssName=null
+12-12 11:44:27.763 21662 21749 W ndroid.systemui: getRealid '26935303' failed, maps empty. return self
+12-12 11:44:27.763 21662 21749 I ShellStartingWindow: makeSplashScreenContentView  themeBGColor=ff000000 splashType=4
+12-12 11:44:27.764 21662 21734 W DisconnectHandler: No disconnect change found in the transition, not handling request.
+12-12 11:44:27.769 21662 21748 W ndroid.systemui: getRealid '0x019b0007' failed, not found. return self
+12-12 11:44:27.777 21662 21748 I Surface : Creating surface for consumer VRI[wynonahaflasher]#123(BLAST Consumer)123 with slotExpansion=1 for 64 slots
+12-12 11:44:27.777 21662 21748 W ndroid.systemui: getRealid '0x019b0007' failed, not found. return self
+12-12 11:44:27.779 21662 21822 I BLASTBufferQueue: QoSAllocBuff Successful. Ret 0 
+12-12 11:44:27.781 21662 21822 E LayerState: Unmerged SurfaceComposer Transaction properties. LayerState::merge needs updating? unmerged flags=00000001000000000000000000000000000000000000000000000000000000000000000000000000
+12-12 11:44:27.788 20943 20943 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_10216/pid_20943
+12-12 11:44:27.792 20943 20943 I Zygote  : Process 20943 created for org.wynonahaflasher.wynonahaflasher
+12-12 11:44:27.792 20943 20943 I wynonahaflasher: Late-enabling -Xcheck:jni
+12-12 11:44:27.812 19793 19824 I GoLog   : 2026/12/12 04:44:27.812027 from udp:127.0.0.1:49683 accepted udp:8.8.8.8:53 [socks -> proxy]
+12-12 11:44:27.815 19793 19829 I GoLog   : 2026/12/12 04:44:27.815549 from udp:127.0.0.1:52838 accepted udp:8.8.8.8:53 [socks -> proxy]
+12-12 11:44:27.819 20943 20943 I wynonahaflasher: Using generational CollectorTypeCC GC.
+12-12 11:44:27.823  6867  6874 I adbd    : jdwp connection from 20943
+12-12 11:44:27.830 20943 20943 E libbinder.Binder: BBinder_init Processname  <pre-initialized>  
+12-12 11:44:27.830 20943 20943 E libbinder.Binder: BBinder_init hasGetProcessName  <pre-initialized>
+12-12 11:44:27.838 20943 20968 W VSPA    : Jni_setThreadSpeed write data pid = 20968, tid = 0, start = 1
+12-12 11:44:27.845 20943 20968 W VSPA    : Jni_setThreadSpeed write data pid = 20968, tid = 0, start = 0
+12-12 11:44:27.883 20943 20967 W VSPA    : Jni_setThreadSpeed write data pid = 20967, tid = 0, start = 1
+12-12 11:44:27.883 20943 20967 W VSPA    : Jni_setThreadSpeed write data pid = 20967, tid = 0, start = 0
+12-12 11:44:27.889 20943 20983 I DisplayManager: Choreographer implicitly registered for the refresh rate.
+12-12 11:44:27.890 20943 20983 I GameManager: __progname=org.wynonahaflasher.wynonahaflasher
+12-12 11:44:27.898 20943 20983 I mali    : [MEMPROF] Memory instrumentation via debugfs enabled
+12-12 11:44:27.902 20943 20983 E ShaderCache: New GLES or Vulkan version 226496512
+12-12 11:44:27.902 20943 20983 I VpsoCache: VpsoCache.NotAvailable path=/system/etc/shaders_cache/org.wynonahaflasher.wynonahaflasher.vpso_cache
+12-12 11:44:27.902 20943 20983 E ShaderCache: Failed to open cache file /system/etc/shaders_cache/common.pipeline_cache: No such file or directory
+12-12 11:44:27.902 20943 20983 I ShaderCache: No prewarm pipeline cache available for org.wynonahaflasher.wynonahaflasher
+12-12 11:44:27.902 20943 20983 I VpsoCache: VpsoCache.NotAvailable path=/system/etc/shaders_cache/org.wynonahaflasher.wynonahaflasher.vpso_cache
+12-12 11:44:27.922 20943 20991 I QtCore  : Start
+12-12 11:44:27.932 20943 20991 I Qt      : Qt platform plugin started
+12-12 11:44:27.969 20943 20943 W VSPA    : Jni_setThreadSpeed write data pid = 20943, tid = 0, start = 1
+12-12 11:44:27.969 20943 20943 W VSPA    : Jni_setThreadSpeed write data pid = 20943, tid = 0, start = 0
+12-12 11:44:27.969 20943 20943 W VSPA    : Jni_setThreadSpeed write data pid = 20943, tid = 0, start = 1
+12-12 11:44:27.969 20943 20943 W VSPA    : Jni_setThreadSpeed write data pid = 20943, tid = 0, start = 0
+12-12 11:44:27.976 20943 20943 W wynonahaflasher: no hideres.xml
+12-12 11:44:27.976 20943 20943 W wynonahaflasher: no hideres.xml
+12-12 11:44:27.976 20943 20943 W wynonahaflasher: no hideres.xml
+12-12 11:44:27.976 20943 20943 W wynonahaflasher: no hideres.xml
+12-12 11:44:27.976 20943 20943 W wynonahaflasher: getRealid '26935303' failed, maps empty. return self
+12-12 11:44:27.985 20943 20943 I ContentCaptureHelper: Setting logging level to OFF
+12-12 11:44:27.985 20943 20943 W VSPA    : Jni_setThreadSpeed write data pid = 20943, tid = 0, start = 1
+12-12 11:44:27.985 20943 20943 W VSPA    : Jni_setThreadSpeed write data pid = 20943, tid = 0, start = 0
+12-12 11:44:27.995 20943 20943 W libc    : Access denied finding property "persist.vivo.ltw.enabled"
+12-12 11:44:28.000 20943 20943 W wynonahaflasher: getRealid '26935303' failed, maps empty. return self
+12-12 11:44:28.017 20943 20943 I Surface : Creating surface for consumer VRI[PythonActivity]#0(BLAST Consumer)0 with slotExpansion=1 for 64 slots
+12-12 11:44:28.018 20943 20943 E wynonahaflasher: [perfctl] 20943 20943 FPSGO ver:8
+12-12 11:44:28.018 20943 20943 E wynonahaflasher: [perfctl] 1 1 1 1
+12-12 11:44:28.019 20943 20983 I BLASTBufferQueue: QoSAllocBuff Successful. Ret 0 
+12-12 11:44:28.022 20943 20943 W VSPA    : Jni_setThreadSpeed write data pid = 20943, tid = 0, start = 1
+12-12 11:44:28.022 20943 20943 W VSPA    : Jni_setThreadSpeed write data pid = 20943, tid = 0, start = 0
+12-12 11:44:28.024 20943 20991 I python  : Initializing Python for Android
+12-12 11:44:28.024 20943 20991 I python  : Setting additional env vars from p4a_env_vars.txt
+12-12 11:44:28.026 20943 20991 I python  : Changing directory to the one provided by ANDROID_ARGUMENT
+12-12 11:44:28.026 20943 20991 I python  : /data/user/0/org.wynonahaflasher.wynonahaflasher/files/app
+12-12 11:44:28.026 20943 20991 I python  : Preparing to initialize python
+12-12 11:44:28.026 20943 20991 I python  : _python_bundle dir exists
+12-12 11:44:28.026 20943 20991 I python  : set wchar paths...
+12-12 11:44:28.027 20943 20983 I GrallocExtra: gralloc_extra_query:is_SW3D 0
+12-12 11:44:28.040 20943 20983 I GrallocExtra: gralloc_extra_query:is_SW3D 0
+12-12 11:44:28.040 20943 20983 E MEMCWrapper: isMEMCPostProcessingWhitelistApp false.
+12-12 11:44:28.040 20943 20983 E LayerState: Unmerged SurfaceComposer Transaction properties. LayerState::merge needs updating? unmerged flags=00000001000000000000000000000000000000000000000000000000000000000000000000000000
+12-12 11:44:28.043 20943 21005 W wynonahaflasher: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+12-12 11:44:28.043 20943 20943 W VSPA    : Jni_setThreadSpeed write data pid = 20943, tid = 0, start = 1
+12-12 11:44:28.044 20943 20943 W VSPA    : Jni_setThreadSpeed write data pid = 20943, tid = 0, start = 0
+12-12 11:44:28.045 21662 21748 I startingSurfaceDrawer: Task start finish, remove starting surface for task:1005
+12-12 11:44:28.045 21662 21748 I ShellStartingWindow: removeIfPossible insplashrecord, immediately:false
+12-12 11:44:28.046 21662 21748 I ShellStartingWindow:  removeWindowInner decorView=android.widget.FrameLayout{f807a2e V.E...... ........ 0,0-1216,2640} hideView=false
+12-12 11:44:28.047 21662 21822 I HWUI    : [destroy] CanvasContext will be destroyed.
+12-12 11:44:28.048 20943 20991 I python  : Initialized python
+12-12 11:44:28.048 20943 20991 I python  : testing python print redirection
+12-12 11:44:28.049  2650  2725 I ActivityTaskManager: Displayed org.wynonahaflasher.wynonahaflasher/org.kivy.android.PythonActivity for user 0: +307ms
+12-12 11:44:28.049 20943 20991 I python  : Android path ['.', '/data/user/0/org.wynonahaflasher.wynonahaflasher/files/app/_python_bundle/stdlib.zip', '/data/user/0/org.wynonahaflasher.wynonahaflasher/files/app/_python_bundle/modules', '/data/user/0/org.wynonahaflasher.wynonahaflasher/files/app/_python_bundle/site-packages']
+12-12 11:44:28.049 20943 20991 I python  : Android kivy bootstrap done. __name__ is __main__
+12-12 11:44:28.049 20943 20991 I python  : AND: Ran string
+12-12 11:44:28.049 20943 20991 I python  : Run user program, change dir and execute entrypoint
+12-12 11:44:28.058 20943 20943 I ImeTracker: org.wynonahaflasher.wynonahaflasher:e827db46: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+12-12 11:44:28.153 20943 20991 I python  : Traceback (most recent call last):
+12-12 11:44:28.153 20943 20991 I python  :   File "/home/runner/work/Wynonaha-Flasher/Wynonaha-Flasher/.buildozer/android/app/main.py", line 25, in <module>
+12-12 11:44:28.153 20943 20991 I python  :   File "/home/runner/work/Wynonaha-Flasher/Wynonaha-Flasher/.buildozer/android/app/app/main.py", line 10, in <module>
+12-12 11:44:28.153 20943 20991 I python  : ModuleNotFoundError: No module named 'serial'
+12-12 11:44:28.153 20943 20991 I python  : Python for android ended.
+12-12 11:44:28.185 20943 20991 F wynonahaflasher: mutex.cc:432] destroying mutex with owner or contenders. Owner:20962
+12-12 11:44:28.266  6867  6867 I adbd    : Remote process closed the socket (on MSG_PEEK)
+12-12 11:44:28.267  6867  6874 I adbd    : jdwp connection from 20943
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] Runtime aborting...
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] Dumping all threads without mutator lock held
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] All threads:
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] DALVIK THREADS (31):
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] "main" prio=10 tid=1 Native
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | group="" sCount=1 ucsCount=0 flags=1 obj=0 self=0xb400006fd2e136f0
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | sysTid=20943 nice=-10 cgrp=top-app sched=0/0 handle=0x712dfe5048
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | state=S schedstat=( 164977280 1759616 171 ) utm=11 stm=4 core=4 HZ=100
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | stack=0x7fee923000-0x7fee925000 stackSize=8188KB
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | held mutexes=
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #00 pc 00139fcc  /apex/com.android.runtime/lib64/bionic/libc.so (__epoll_pwait+12) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #01 pc 00016e34  /system/lib64/libutils.so (android::Looper::pollOnce+260) (BuildId: db049d0b51493644687b573ce23b9e82)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #02 pc 002bcda0  /system/lib64/libandroid_runtime.so (android::android_os_MessageQueue_nativePollOnce +48) (BuildId: 3c2f554e1b1cc26854d0c37b95975a25)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #03 pc 00288270  /apex/com.android.art/lib64/libart.so (art_quick_generic_jni_trampoline+144) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #04 pc 00089b6c  [anon_shmem:dalvik-jit-code-cache] (offset 2000000) (android.os.MessageQueue.nextLegacy+316)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #05 pc 000898b8  [anon_shmem:dalvik-jit-code-cache] (offset 2000000) (android.os.MessageQueue.next+136)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #06 pc 00088684  [anon_shmem:dalvik-jit-code-cache] (offset 2000000) (android.os.Looper.loopOnce+180)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #07 pc 00270fc0  /apex/com.android.art/lib64/libart.so (art_quick_invoke_static_stub+640) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #08 pc 006a47c0  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>+2484) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #09 pc 004a1b2c  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>+684) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #10 pc 004b2178  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+8) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #11 pc 003cb2e0  /system/framework/framework.jar (offset 1216000) (android.os.Looper.loop)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #12 pc 006a477c  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>+2416) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #13 pc 004a1b2c  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>+684) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #14 pc 004b2178  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+8) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #15 pc 001e87ec  /system/framework/framework.jar (offset 6000) (android.app.ActivityThread.main)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #16 pc 004b1584  /apex/com.android.art/lib64/libart.so (artQuickToInterpreterBridge+1216) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #17 pc 002883a8  /apex/com.android.art/lib64/libart.so (art_quick_to_interpreter_bridge+88) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #18 pc 00270fc0  /apex/com.android.art/lib64/libart.so (art_quick_invoke_static_stub+640) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #19 pc 0026c2d8  /apex/com.android.art/lib64/libart.so (_jobject* art::InvokeMethod<8>+1240) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #20 pc 005eb428  /apex/com.android.art/lib64/libart.so (art::Method_invoke +36) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #21 pc 00288270  /apex/com.android.art/lib64/libart.so (art_quick_generic_jni_trampoline+144) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #22 pc 00270cf4  /apex/com.android.art/lib64/libart.so (art_quick_invoke_stub+612) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #23 pc 006a456c  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>+1888) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #24 pc 004a1b2c  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>+684) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #25 pc 004b2178  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+8) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #26 pc 0048fcd4  /system/framework/framework.jar (offset 243c000) (com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #27 pc 004b1584  /apex/com.android.art/lib64/libart.so (artQuickToInterpreterBridge+1216) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #28 pc 002883a8  /apex/com.android.art/lib64/libart.so (art_quick_to_interpreter_bridge+88) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at android.os.MessageQueue.nativePollOnce(Native method)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at android.os.MessageQueue.nextLegacy(MessageQueue.java:893)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at android.os.MessageQueue.next(MessageQueue.java:794)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at android.os.Looper.loopOnce(Looper.java:245)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at android.os.Looper.loop(Looper.java:422)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at android.app.ActivityThread.main(ActivityThread.java:10901)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at java.lang.reflect.Method.invoke(Native method)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:620)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:1010)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] 
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] "ReferenceQueueDaemon" prio=5 tid=10 Waiting
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | group="" sCount=1 ucsCount=0 flags=1 obj=0 self=0xb400006fd2e3b6a0
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | sysTid=20964 nice=4 cgrp=top-app sched=0/0 handle=0x6e394cff40
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | state=S schedstat=( 480128 441984 3 ) utm=0 stm=0 core=2 HZ=100
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | stack=0x6e393cd000-0x6e393cf000 stackSize=1035KB
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | held mutexes=
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #00 pc 000f87e0  /apex/com.android.runtime/lib64/bionic/libc.so (syscall+32) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #01 pc 00231f34  /apex/com.android.art/lib64/libart.so (art::ConditionVariable::WaitHoldingLocks+140) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #02 pc 005bd32c  /apex/com.android.art/lib64/libart.so (art::Monitor::Wait+2360) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #03 pc 00288270  /apex/com.android.art/lib64/libart.so (art_quick_generic_jni_trampoline+144) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #04 pc 00270cf4  /apex/com.android.art/lib64/libart.so (art_quick_invoke_stub+612) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #05 pc 006a456c  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>+1888) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #06 pc 004a1b2c  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>+684) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #07 pc 004b2178  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+8) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #08 pc 0010ab4c  /apex/com.android.art/javalib/core-oj.jar (java.lang.Object.wait)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #09 pc 006a477c  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>+2416) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #10 pc 004a1b2c  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>+684) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #11 pc 004b2178  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+8) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #12 pc 0010ab30  /apex/com.android.art/javalib/core-oj.jar (java.lang.Object.wait)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #13 pc 006a477c  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>+2416) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #14 pc 004a1b2c  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>+684) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #15 pc 004b2178  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+8) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #16 pc 0002f9f8  /apex/com.android.art/javalib/core-libart.jar (java.lang.Daemons$ReferenceQueueDaemon.runInternal)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #17 pc 006a477c  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>+2416) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #18 pc 004a1b2c  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>+684) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #19 pc 004b2178  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+8) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #20 pc 0002eb24  /apex/com.android.art/javalib/core-libart.jar (java.lang.Daemons$Daemon.run)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #21 pc 006a477c  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>+2416) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #22 pc 004a2130  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>+2224) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #23 pc 004b2178  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+8) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #24 pc 0011e6bc  /apex/com.android.art/javalib/core-oj.jar (java.lang.Thread.run)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #25 pc 004b1584  /apex/com.android.art/lib64/libart.so (artQuickToInterpreterBridge+1216) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #26 pc 002883a8  /apex/com.android.art/lib64/libart.so (art_quick_to_interpreter_bridge+88) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #27 pc 00270cf4  /apex/com.android.art/lib64/libart.so (art_quick_invoke_stub+612) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #28 pc 0023ba68  /apex/com.android.art/lib64/libart.so (art::ArtMethod::Invoke+224) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #29 pc 0055c204  /apex/com.android.art/lib64/libart.so (art::Thread::CreateCallback+1400) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #30 pc 000dfcf4  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start +180) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #31 pc 000cea24  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+68) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at java.lang.Object.wait(Native method)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   - waiting on <0x073e4d64> (a java.lang.Class<java.lang.ref.ReferenceQueue>)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at java.lang.Object.wait(Object.java:390)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at java.lang.Object.wait(Object.java:528)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at java.lang.Daemons$ReferenceQueueDaemon.runInternal(Daemons.java:260)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   - locked <0x073e4d64> (a java.lang.Class<java.lang.ref.ReferenceQueue>)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at java.lang.Daemons$Daemon.run(Daemons.java:135)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at java.lang.Thread.run(Thread.java:1571)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] 
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] "FinalizerDaemon" prio=5 tid=11 Waiting
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | group="" sCount=1 ucsCount=0 flags=1 obj=0 self=0xb400006fd2e3ee40
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | sysTid=20965 nice=4 cgrp=top-app sched=0/0 handle=0x6e393bff40
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | state=S schedstat=( 192640 362112 3 ) utm=0 stm=0 core=6 HZ=100
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | stack=0x6e392bd000-0x6e392bf000 stackSize=1035KB
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | held mutexes=
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #00 pc 000f87e0  /apex/com.android.runtime/lib64/bionic/libc.so (syscall+32) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #01 pc 00231f34  /apex/com.android.art/lib64/libart.so (art::ConditionVariable::WaitHoldingLocks+140) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #02 pc 005bd32c  /apex/com.android.art/lib64/libart.so (art::Monitor::Wait+2360) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #03 pc 00288270  /apex/com.android.art/lib64/libart.so (art_quick_generic_jni_trampoline+144) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #04 pc 00270cf4  /apex/com.android.art/lib64/libart.so (art_quick_invoke_stub+612) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #05 pc 006a456c  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>+1888) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #06 pc 004a1b2c  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>+684) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #07 pc 004b2178  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+8) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #08 pc 0010ab4c  /apex/com.android.art/javalib/core-oj.jar (java.lang.Object.wait)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #09 pc 006a477c  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>+2416) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #10 pc 004a1b2c  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>+684) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #11 pc 004b2178  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+8) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #12 pc 00135168  /apex/com.android.art/javalib/core-oj.jar (java.lang.ref.ReferenceQueue.remove)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #13 pc 006a477c  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>+2416) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #14 pc 004a1b2c  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>+684) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #15 pc 004b2178  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+8) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #16 pc 00135148  /apex/com.android.art/javalib/core-oj.jar (java.lang.ref.ReferenceQueue.remove)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #17 pc 006a477c  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>+2416) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #18 pc 004a1b2c  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>+684) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #19 pc 004b2178  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+8) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #20 pc 0002eef8  /apex/com.android.art/javalib/core-libart.jar (java.lang.Daemons$FinalizerDaemon.runInternal)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #21 pc 006a477c  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>+2416) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #22 pc 004a1b2c  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>+684) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #23 pc 004b2178  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+8) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #24 pc 0002eb24  /apex/com.android.art/javalib/core-libart.jar (java.lang.Daemons$Daemon.run)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #25 pc 006a477c  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>+2416) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #26 pc 004a2130  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>+2224) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #27 pc 004b2178  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+8) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #28 pc 0011e6bc  /apex/com.android.art/javalib/core-oj.jar (java.lang.Thread.run)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #29 pc 004b1584  /apex/com.android.art/lib64/libart.so (artQuickToInterpreterBridge+1216) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #30 pc 002883a8  /apex/com.android.art/lib64/libart.so (art_quick_to_interpreter_bridge+88) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #31 pc 00270cf4  /apex/com.android.art/lib64/libart.so (art_quick_invoke_stub+612) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #32 pc 0023ba68  /apex/com.android.art/lib64/libart.so (art::ArtMethod::Invoke+224) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #33 pc 0055c204  /apex/com.android.art/lib64/libart.so (art::Thread::CreateCallback+1400) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #34 pc 000dfcf4  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start +180) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #35 pc 000cea24  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+68) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at java.lang.Object.wait(Native method)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   - waiting on <0x00739bcd> (a java.lang.Object)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at java.lang.Object.wait(Object.java:390)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at java.lang.ref.ReferenceQueue.remove(ReferenceQueue.java:207)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   - locked <0x00739bcd> (a java.lang.Object)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at java.lang.ref.ReferenceQueue.remove(ReferenceQueue.java:228)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at java.lang.Daemons$FinalizerDaemon.runInternal(Daemons.java:348)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at java.lang.Daemons$Daemon.run(Daemons.java:135)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at java.lang.Thread.run(Thread.java:1571)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] 
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] "FinalizerWatchdogDaemon" prio=5 tid=12 Sleeping
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | group="" sCount=1 ucsCount=0 flags=1 obj=0 self=0xb400006fd2e45d80
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | sysTid=20966 nice=4 cgrp=top-app sched=0/0 handle=0x6e392aff40
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | state=S schedstat=( 138496 284800 1 ) utm=0 stm=0 core=4 HZ=100
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | stack=0x6e391ad000-0x6e391af000 stackSize=1035KB
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | held mutexes=
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #00 pc 000f87e4  /apex/com.android.runtime/lib64/bionic/libc.so (syscall+36) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #01 pc 00379f84  /apex/com.android.art/lib64/libart.so (art::ConditionVariable::TimedWait+296) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #02 pc 005bcce4  /apex/com.android.art/lib64/libart.so (art::Monitor::Wait+752) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #03 pc 00288270  /apex/com.android.art/lib64/libart.so (art_quick_generic_jni_trampoline+144) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #04 pc 00270fc0  /apex/com.android.art/lib64/libart.so (art_quick_invoke_static_stub+640) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #05 pc 006a47c0  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>+2484) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #06 pc 004a1b2c  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>+684) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #07 pc 004b2178  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+8) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #08 pc 0011eb38  /apex/com.android.art/javalib/core-oj.jar (java.lang.Thread.sleep0)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #09 pc 006a477c  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>+2416) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #10 pc 004a1b2c  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>+684) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #11 pc 004b2178  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+8) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #12 pc 0011ea10  /apex/com.android.art/javalib/core-oj.jar (java.lang.Thread.sleep)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #13 pc 006a477c  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>+2416) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #14 pc 004a1b2c  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>+684) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #15 pc 004b2178  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+8) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #16 pc 0011e9f4  /apex/com.android.art/javalib/core-oj.jar (java.lang.Thread.sleep)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #17 pc 006a477c  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>+2416) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #18 pc 004a1b2c  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>+684) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #19 pc 004b2178  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+8) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #20 pc 0002f010  /apex/com.android.art/javalib/core-libart.jar (java.lang.Daemons$FinalizerWatchdogDaemon.sleepForNanos)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #21 pc 006a477c  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>+2416) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #22 pc 004a1b2c  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>+684) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #23 pc 004b2178  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+8) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #24 pc 0002f2e0  /apex/com.android.art/javalib/core-libart.jar (java.lang.Daemons$FinalizerWatchdogDaemon.waitForProgress)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #25 pc 006a477c  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>+2416) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #26 pc 004a1b2c  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>+684) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #27 pc 004b2178  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+8) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #28 pc 0002f790  /apex/com.android.art/javalib/core-libart.jar (java.lang.Daemons$FinalizerWatchdogDaemon.runInternal)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #29 pc 006a477c  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>+2416) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #30 pc 004a1b2c  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>+684) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #31 pc 004b2178  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+8) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #32 pc 0002eb24  /apex/com.android.art/javalib/core-libart.jar (java.lang.Daemons$Daemon.run)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #33 pc 006a477c  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>+2416) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #34 pc 004a2130  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>+2224) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #35 pc 004b2178  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+8) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #36 pc 0011e6bc  /apex/com.android.art/javalib/core-oj.jar (java.lang.Thread.run)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #37 pc 004b1584  /apex/com.android.art/lib64/libart.so (artQuickToInterpreterBridge+1216) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #38 pc 002883a8  /apex/com.android.art/lib64/libart.so (art_quick_to_interpreter_bridge+88) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #39 pc 00270cf4  /apex/com.android.art/lib64/libart.so (art_quick_invoke_stub+612) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #40 pc 0023ba68  /apex/com.android.art/lib64/libart.so (art::ArtMethod::Invoke+224) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #41 pc 0055c204  /apex/com.android.art/lib64/libart.so (art::Thread::CreateCallback+1400) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #42 pc 000dfcf4  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start +180) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #43 pc 000cea24  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+68) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at java.lang.Thread.sleep(Native method)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   - sleeping on <0x083ffc82> (a java.lang.Object)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at java.lang.Thread.sleep0(Thread.java:687)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   - locked <0x083ffc82> (a java.lang.Object)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at java.lang.Thread.sleep(Thread.java:665)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at java.lang.Thread.sleep(Thread.java:578)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at java.lang.Daemons$FinalizerWatchdogDaemon.sleepForNanos(Daemons.java:534)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at java.lang.Daemons$FinalizerWatchdogDaemon.waitForProgress(Daemons.java:593)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at java.lang.Daemons$FinalizerWatchdogDaemon.runInternal(Daemons.java:465)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at java.lang.Daemons$Daemon.run(Daemons.java:135)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at java.lang.Thread.run(Thread.java:1571)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] 
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] "Runtime worker thread 0" prio=5 tid=2 Native (still starting up)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | group="" sCount=1 ucsCount=0 flags=1 obj=0 self=0xb400006fd2e39ad0
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | sysTid=20954 nice=0 cgrp=top-app sched=0/0 handle=0x712c0e3f40
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | state=S schedstat=( 175232 0 1 ) utm=0 stm=0 core=5 HZ=100
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | stack=0x712c0d5000-0x712c0d7000 stackSize=59KB
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | held mutexes=
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #00 pc 000f87e0  /apex/com.android.runtime/lib64/bionic/libc.so (syscall+32) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #01 pc 00231f34  /apex/com.android.art/lib64/libart.so (art::ConditionVariable::WaitHoldingLocks+140) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #02 pc 00231e2c  /apex/com.android.art/lib64/libart.so (art::ThreadPoolWorker::Run+228) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #03 pc 00561dac  /apex/com.android.art/lib64/libart.so (art::ThreadPoolWorker::Callback+180) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #04 pc 000dfcf4  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start +180) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #05 pc 000cea24  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+68) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   (no managed stack frames)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] 
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] "Runtime worker thread 3" prio=5 tid=3 Native (still starting up)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | group="" sCount=1 ucsCount=0 flags=1 obj=0 self=0xb400006fd2e18a60
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | sysTid=20958 nice=0 cgrp=top-app sched=0/0 handle=0x712c083f40
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | state=S schedstat=( 51328 98688 2 ) utm=0 stm=0 core=5 HZ=100
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | stack=0x712c075000-0x712c077000 stackSize=59KB
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | held mutexes=
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #00 pc 000f87e0  /apex/com.android.runtime/lib64/bionic/libc.so (syscall+32) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #01 pc 00231f34  /apex/com.android.art/lib64/libart.so (art::ConditionVariable::WaitHoldingLocks+140) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #02 pc 00231e2c  /apex/com.android.art/lib64/libart.so (art::ThreadPoolWorker::Run+228) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #03 pc 00561dac  /apex/com.android.art/lib64/libart.so (art::ThreadPoolWorker::Callback+180) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #04 pc 000dfcf4  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start +180) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #05 pc 000cea24  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+68) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   (no managed stack frames)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] 
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] "Runtime worker thread 1" prio=5 tid=4 Native (still starting up)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | group="" sCount=1 ucsCount=0 flags=1 obj=0 self=0xb400006fd2e1c200
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | sysTid=20955 nice=0 cgrp=top-app sched=0/0 handle=0x712c0c7f40
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | state=S schedstat=( 61440 234752 1 ) utm=0 stm=0 core=7 HZ=100
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | stack=0x712c0b9000-0x712c0bb000 stackSize=59KB
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | held mutexes=
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #00 pc 000f87e0  /apex/com.android.runtime/lib64/bionic/libc.so (syscall+32) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #01 pc 00231f34  /apex/com.android.art/lib64/libart.so (art::ConditionVariable::WaitHoldingLocks+140) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #02 pc 00231e2c  /apex/com.android.art/lib64/libart.so (art::ThreadPoolWorker::Run+228) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #03 pc 00561dac  /apex/com.android.art/lib64/libart.so (art::ThreadPoolWorker::Callback+180) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #04 pc 000dfcf4  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start +180) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #05 pc 000cea24  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+68) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   (no managed stack frames)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] 
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] "Signal Catcher" prio=5 tid=5 WaitingInMainSignalCatcherLoop
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | group="" sCount=1 ucsCount=0 flags=1 obj=0 self=0xb400006fd2e16e90
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | sysTid=20959 nice=0 cgrp=top-app sched=0/0 handle=0x6e399f7f40
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | state=S schedstat=( 225408 168192 2 ) utm=0 stm=0 core=4 HZ=100
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | stack=0x6e39901000-0x6e39903000 stackSize=987KB
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | held mutexes=
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #00 pc 0013938c  /apex/com.android.runtime/lib64/bionic/libc.so (__rt_sigtimedwait+12) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #01 pc 000e62e4  /apex/com.android.runtime/lib64/bionic/libc.so (sigwaitinfo64+68) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #02 pc 00562490  /apex/com.android.art/lib64/libart.so (art::SignalCatcher::WaitForSignal+120) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #03 pc 00562270  /apex/com.android.art/lib64/libart.so (art::SignalCatcher::Run+264) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #04 pc 000dfcf4  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start +180) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #05 pc 000cea24  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+68) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   (no managed stack frames)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] 
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] "Runtime worker thread 2" prio=5 tid=6 Native (still starting up)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | group="" sCount=1 ucsCount=0 flags=1 obj=0 self=0xb400006fd2e11b20
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | sysTid=20956 nice=0 cgrp=top-app sched=0/0 handle=0x712c09ff40
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | state=S schedstat=( 103168 296960 1 ) utm=0 stm=0 core=4 HZ=100
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | stack=0x712c091000-0x712c093000 stackSize=59KB
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | held mutexes=
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #00 pc 000f87e0  /apex/com.android.runtime/lib64/bionic/libc.so (syscall+32) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #01 pc 00231f34  /apex/com.android.art/lib64/libart.so (art::ConditionVariable::WaitHoldingLocks+140) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #02 pc 00231e2c  /apex/com.android.art/lib64/libart.so (art::ThreadPoolWorker::Run+228) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #03 pc 00561dac  /apex/com.android.art/lib64/libart.so (art::ThreadPoolWorker::Callback+180) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #04 pc 000dfcf4  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start +180) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #05 pc 000cea24  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+68) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   (no managed stack frames)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] 
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] "perfetto_hprof_listener" prio=5 tid=7 Native (still starting up)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | group="" sCount=1 ucsCount=0 flags=1 obj=0 self=0xb400006fd2e1a630
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | sysTid=20960 nice=0 cgrp=top-app sched=0/0 handle=0x6e398f3f40
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | state=S schedstat=( 120832 0 1 ) utm=0 stm=0 core=4 HZ=100
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | stack=0x6e397fd000-0x6e397ff000 stackSize=987KB
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | held mutexes=
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #00 pc 00137958  /apex/com.android.runtime/lib64/bionic/libc.so (read+24) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #01 pc 000345c0  /apex/com.android.art/lib64/libperfetto_hprof.so (void* std::__1::__thread_proxy[abi:nn220000]<std::__1::tuple<std::__1::unique_ptr<std::__1::__thread_struct, std::__1::default_delete<std::__1::__thread_struct>>, ArtPlugin_Initialize::$_7>>+272) (BuildId: 6c98b0315056646421acb85048973f61)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #02 pc 000dfcf4  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start +180) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #03 pc 000cea24  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+68) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   (no managed stack frames)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] 
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] "HeapTaskDaemon" prio=5 tid=8 WaitingForTaskProcessor
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | group="" sCount=1 ucsCount=0 flags=1 obj=0 self=0xb400006fd2e3d270
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | sysTid=20963 nice=4 cgrp=top-app sched=0/0 handle=0x6e395dff40
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | state=S schedstat=( 294912 274432 2 ) utm=0 stm=0 core=0 HZ=100
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | stack=0x6e394dd000-0x6e394df000 stackSize=1035KB
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | held mutexes=
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #00 pc 000f87e4  /apex/com.android.runtime/lib64/bionic/libc.so (syscall+36) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #01 pc 00379f84  /apex/com.android.art/lib64/libart.so (art::ConditionVariable::TimedWait+296) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #02 pc 0037983c  /apex/com.android.art/lib64/libart.so (art::gc::TaskProcessor::RunAllTasks+212) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #03 pc 00288270  /apex/com.android.art/lib64/libart.so (art_quick_generic_jni_trampoline+144) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #04 pc 00270cf4  /apex/com.android.art/lib64/libart.so (art_quick_invoke_stub+612) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #05 pc 006a456c  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>+1888) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #06 pc 004a1b2c  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>+684) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #07 pc 004b2178  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+8) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #08 pc 0002f904  /apex/com.android.art/javalib/core-libart.jar (java.lang.Daemons$HeapTaskDaemon.runInternal)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #09 pc 006a477c  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>+2416) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #10 pc 004a1b2c  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>+684) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #11 pc 004b2178  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+8) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #12 pc 0002eb24  /apex/com.android.art/javalib/core-libart.jar (java.lang.Daemons$Daemon.run)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #13 pc 006a477c  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>+2416) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #14 pc 004a2130  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>+2224) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #15 pc 004b2178  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+8) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #16 pc 0011e6bc  /apex/com.android.art/javalib/core-oj.jar (java.lang.Thread.run)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #17 pc 004b1584  /apex/com.android.art/lib64/libart.so (artQuickToInterpreterBridge+1216) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #18 pc 002883a8  /apex/com.android.art/lib64/libart.so (art_quick_to_interpreter_bridge+88) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #19 pc 00270cf4  /apex/com.android.art/lib64/libart.so (art_quick_invoke_stub+612) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #20 pc 0023ba68  /apex/com.android.art/lib64/libart.so (art::ArtMethod::Invoke+224) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #21 pc 0055c204  /apex/com.android.art/lib64/libart.so (art::Thread::CreateCallback+1400) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #22 pc 000dfcf4  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start +180) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #23 pc 000cea24  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+68) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at dalvik.system.VMRuntime.runHeapTasks(Native method)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at java.lang.Daemons$HeapTaskDaemon.runInternal(Daemons.java:764)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at java.lang.Daemons$Daemon.run(Daemons.java:135)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at java.lang.Thread.run(Thread.java:1571)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] 
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] "ADB-JDWP Connection Control Thread" prio=5 tid=9 WaitingInMainDebuggerLoop
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | group="" sCount=1 ucsCount=0 flags=1 obj=0 self=0xb400006fd2e441b0
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | sysTid=20961 nice=0 cgrp=top-app sched=0/0 handle=0x6e397eff40
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | state=S schedstat=( 551040 6874624 6 ) utm=0 stm=0 core=4 HZ=100
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | stack=0x6e396f9000-0x6e396fb000 stackSize=987KB
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | held mutexes=
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #00 pc 0013a20c  /apex/com.android.runtime/lib64/bionic/libc.so (__ppoll+12) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #01 pc 000dd260  /apex/com.android.runtime/lib64/bionic/libc.so (poll+96) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #02 pc 0000dbdc  /apex/com.android.art/lib64/libadbconnection.so (adbconnection::AdbConnectionState::RunPollLoop+732) (BuildId: 362b09d40e71bf53730fcffaed8f4d0c)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #03 pc 0000c18c  /apex/com.android.art/lib64/libadbconnection.so (adbconnection::CallbackFunction+1380) (BuildId: 362b09d40e71bf53730fcffaed8f4d0c)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #04 pc 000dfcf4  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start +180) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #05 pc 000cea24  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+68) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   (no managed stack frames)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] 
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] "Jit thread pool worker thread 0" prio=4 tid=13 Runnable
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | group="" sCount=0 ucsCount=0 flags=0 obj=0 self=0xb400006fd2e425e0
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | sysTid=20962 nice=9 cgrp=top-app sched=0/0 handle=0x6e396ebf40
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | state=R schedstat=( 275741312 83098240 454 ) utm=24 stm=3 core=4 HZ=100
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | stack=0x6e395ed000-0x6e395ef000 stackSize=1019KB
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | held mutexes= "mutator lock"(shared held)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #00 pc 00423758  /apex/com.android.art/lib64/libart.so (art::DumpNativeStack+112) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #01 pc 00598d08  /apex/com.android.art/lib64/libart.so (art::Thread::DumpStack const+172) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #02 pc 005989a4  /apex/com.android.art/lib64/libart.so (art::DumpCheckpoint::Run+360) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #03 pc 002c3654  /apex/com.android.art/lib64/libart.so (art::Thread::RunCheckpointFunction+192) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #04 pc 004b6bd4  /apex/com.android.art/lib64/libart.so (art::jit::JitCompileTask::Run+432) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #05 pc 00231e68  /apex/com.android.art/lib64/libart.so (art::ThreadPoolWorker::Run+288) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #06 pc 00561dac  /apex/com.android.art/lib64/libart.so (art::ThreadPoolWorker::Callback+180) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #07 pc 000dfcf4  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start +180) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #08 pc 000cea24  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+68) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   (no managed stack frames)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] 
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] "binder:20943_1" prio=5 tid=14 Native
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | group="" sCount=1 ucsCount=0 flags=1 obj=0 self=0xb400006fd2e40a10
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | sysTid=20967 nice=0 cgrp=top-app sched=0/0 handle=0x6e390a1f40
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | state=S schedstat=( 4770304 8286720 29 ) utm=0 stm=0 core=1 HZ=100
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | stack=0x6e38fab000-0x6e38fad000 stackSize=987KB
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | held mutexes=
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #00 pc 00137f8c  /apex/com.android.runtime/lib64/bionic/libc.so (__ioctl+12) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #01 pc 000da260  /apex/com.android.runtime/lib64/bionic/libc.so (ioctl+160) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #02 pc 000585d0  /system/lib64/libbinder.so (android::IPCThreadState::talkWithDriver+224) (BuildId: b38776cd013acd5c21e08a21645e0a5b)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #03 pc 000993f8  /system/lib64/libbinder.so (android::IPCThreadState::joinThreadPool+152) (BuildId: b38776cd013acd5c21e08a21645e0a5b)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #04 pc 0009934c  /system/lib64/libbinder.so (android::PoolThread::threadLoop+28) (BuildId: b38776cd013acd5c21e08a21645e0a5b)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #05 pc 000194f8  /system/lib64/libutils.so (android::Thread::_threadLoop+264) (BuildId: db049d0b51493644687b573ce23b9e82)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #06 pc 0025beec  /system/lib64/libandroid_runtime.so (android::AndroidRuntime::javaThreadShell+108) (BuildId: 3c2f554e1b1cc26854d0c37b95975a25)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #07 pc 0001bad8  /system/lib64/libutils.so (libutil_thread_trampoline +24) (BuildId: db049d0b51493644687b573ce23b9e82)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #08 pc 000dfcf4  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start +180) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #09 pc 000cea24  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+68) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   (no managed stack frames)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] 
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] "binder:20943_2" prio=5 tid=15 Native
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | group="" sCount=1 ucsCount=0 flags=1 obj=0 self=0xb400006fd2e4b0f0
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | sysTid=20968 nice=0 cgrp=top-app sched=1073741824/0 handle=0x6e38f9df40
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | state=S schedstat=( 40413056 7659904 48 ) utm=4 stm=0 core=6 HZ=100
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | stack=0x6e38ea7000-0x6e38ea9000 stackSize=987KB
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | held mutexes=
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #00 pc 00137f8c  /apex/com.android.runtime/lib64/bionic/libc.so (__ioctl+12) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #01 pc 000da260  /apex/com.android.runtime/lib64/bionic/libc.so (ioctl+160) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #02 pc 000585d0  /system/lib64/libbinder.so (android::IPCThreadState::talkWithDriver+224) (BuildId: b38776cd013acd5c21e08a21645e0a5b)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #03 pc 000993f8  /system/lib64/libbinder.so (android::IPCThreadState::joinThreadPool+152) (BuildId: b38776cd013acd5c21e08a21645e0a5b)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #04 pc 0009934c  /system/lib64/libbinder.so (android::PoolThread::threadLoop+28) (BuildId: b38776cd013acd5c21e08a21645e0a5b)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #05 pc 000194f8  /system/lib64/libutils.so (android::Thread::_threadLoop+264) (BuildId: db049d0b51493644687b573ce23b9e82)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #06 pc 0025beec  /system/lib64/libandroid_runtime.so (android::AndroidRuntime::javaThreadShell+108) (BuildId: 3c2f554e1b1cc26854d0c37b95975a25)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #07 pc 0001bad8  /system/lib64/libutils.so (libutil_thread_trampoline +24) (BuildId: db049d0b51493644687b573ce23b9e82)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #08 pc 000dfcf4  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start +180) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #09 pc 000cea24  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+68) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   (no managed stack frames)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] 
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] "vivo.PerfHintThread" prio=7 tid=16 Native
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | group="" sCount=1 ucsCount=0 flags=1 obj=0 self=0xb400006fd2e49520
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | sysTid=20970 nice=-4 cgrp=top-app sched=0/0 handle=0x6e38e99f40
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | state=S schedstat=( 2130944 7456512 13 ) utm=0 stm=0 core=1 HZ=100
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | stack=0x6e38d97000-0x6e38d99000 stackSize=1035KB
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | held mutexes=
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #00 pc 00139fcc  /apex/com.android.runtime/lib64/bionic/libc.so (__epoll_pwait+12) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #01 pc 00016e34  /system/lib64/libutils.so (android::Looper::pollOnce+260) (BuildId: db049d0b51493644687b573ce23b9e82)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #02 pc 002bcda0  /system/lib64/libandroid_runtime.so (android::android_os_MessageQueue_nativePollOnce +48) (BuildId: 3c2f554e1b1cc26854d0c37b95975a25)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #03 pc 00288270  /apex/com.android.art/lib64/libart.so (art_quick_generic_jni_trampoline+144) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #04 pc 00089b6c  [anon_shmem:dalvik-jit-code-cache] (offset 2000000) (android.os.MessageQueue.nextLegacy+316)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #05 pc 000898b8  [anon_shmem:dalvik-jit-code-cache] (offset 2000000) (android.os.MessageQueue.next+136)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #06 pc 00088684  [anon_shmem:dalvik-jit-code-cache] (offset 2000000) (android.os.Looper.loopOnce+180)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #07 pc 00270fc0  /apex/com.android.art/lib64/libart.so (art_quick_invoke_static_stub+640) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #08 pc 006a47c0  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>+2484) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #09 pc 004a1b2c  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>+684) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #10 pc 004b2178  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+8) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #11 pc 003cb2e0  /system/framework/framework.jar (offset 1216000) (android.os.Looper.loop)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #12 pc 006a477c  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>+2416) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #13 pc 004a1b2c  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>+684) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #14 pc 004b2178  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+8) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #15 pc 0039a798  /system/framework/framework.jar (offset 1216000) (android.os.HandlerThread.run)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #16 pc 004b1584  /apex/com.android.art/lib64/libart.so (artQuickToInterpreterBridge+1216) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #17 pc 002883a8  /apex/com.android.art/lib64/libart.so (art_quick_to_interpreter_bridge+88) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #18 pc 00270cf4  /apex/com.android.art/lib64/libart.so (art_quick_invoke_stub+612) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #19 pc 0023ba68  /apex/com.android.art/lib64/libart.so (art::ArtMethod::Invoke+224) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #20 pc 0055c204  /apex/com.android.art/lib64/libart.so (art::Thread::CreateCallback+1400) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #21 pc 000dfcf4  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start +180) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #22 pc 000cea24  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+68) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at android.os.MessageQueue.nativePollOnce(Native method)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at android.os.MessageQueue.nextLegacy(MessageQueue.java:893)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at android.os.MessageQueue.next(MessageQueue.java:794)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at android.os.Looper.loopOnce(Looper.java:245)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at android.os.Looper.loop(Looper.java:422)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at android.os.HandlerThread.run(HandlerThread.java:157)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] 
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] "Profile Saver" prio=4 tid=17 Native
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | group="" sCount=1 ucsCount=0 flags=1 obj=0 self=0xb400006fd2e53c00
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | sysTid=20973 nice=9 cgrp=top-app sched=0/0 handle=0x6e36961f40
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | state=S schedstat=( 950784 6133888 102 ) utm=0 stm=0 core=6 HZ=100
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | stack=0x6e3686b000-0x6e3686d000 stackSize=987KB
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | held mutexes=
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #00 pc 000f87e0  /apex/com.android.runtime/lib64/bionic/libc.so (syscall+32) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #01 pc 00231f34  /apex/com.android.art/lib64/libart.so (art::ConditionVariable::WaitHoldingLocks+140) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #02 pc 00561a74  /apex/com.android.art/lib64/libart.so (art::ProfileSaver::RunProfileSaverThread+1500) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #03 pc 000dfcf4  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start +180) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #04 pc 000cea24  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+68) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   (no managed stack frames)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] 
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] "binder:20943_3" prio=5 tid=18 Native
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | group="" sCount=1 ucsCount=0 flags=1 obj=0 self=0xb400006fd2e4ccc0
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | sysTid=20975 nice=0 cgrp=top-app sched=0/0 handle=0x6e4984ff40
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | state=S schedstat=( 343808 2236800 6 ) utm=0 stm=0 core=7 HZ=100
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | stack=0x6e49759000-0x6e4975b000 stackSize=987KB
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | held mutexes=
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #00 pc 00137f8c  /apex/com.android.runtime/lib64/bionic/libc.so (__ioctl+12) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #01 pc 000da260  /apex/com.android.runtime/lib64/bionic/libc.so (ioctl+160) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #02 pc 000585d0  /system/lib64/libbinder.so (android::IPCThreadState::talkWithDriver+224) (BuildId: b38776cd013acd5c21e08a21645e0a5b)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #03 pc 000993f8  /system/lib64/libbinder.so (android::IPCThreadState::joinThreadPool+152) (BuildId: b38776cd013acd5c21e08a21645e0a5b)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #04 pc 0009934c  /system/lib64/libbinder.so (android::PoolThread::threadLoop+28) (BuildId: b38776cd013acd5c21e08a21645e0a5b)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #05 pc 000194f8  /system/lib64/libutils.so (android::Thread::_threadLoop+264) (BuildId: db049d0b51493644687b573ce23b9e82)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #06 pc 0025beec  /system/lib64/libandroid_runtime.so (android::AndroidRuntime::javaThreadShell+108) (BuildId: 3c2f554e1b1cc26854d0c37b95975a25)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #07 pc 0001bad8  /system/lib64/libutils.so (libutil_thread_trampoline +24) (BuildId: db049d0b51493644687b573ce23b9e82)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #08 pc 000dfcf4  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start +180) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #09 pc 000cea24  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+68) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   (no managed stack frames)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] 
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] "binder:20943_4" prio=5 tid=19 Native
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | group="" sCount=1 ucsCount=0 flags=1 obj=0 self=0xb400006fd2e52030
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | sysTid=20976 nice=0 cgrp=top-app sched=0/0 handle=0x6e4974bf40
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | state=S schedstat=( 214016 56832 2 ) utm=0 stm=0 core=6 HZ=100
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | stack=0x6e49655000-0x6e49657000 stackSize=987KB
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | held mutexes=
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #00 pc 00137f8c  /apex/com.android.runtime/lib64/bionic/libc.so (__ioctl+12) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #01 pc 000da260  /apex/com.android.runtime/lib64/bionic/libc.so (ioctl+160) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #02 pc 000585d0  /system/lib64/libbinder.so (android::IPCThreadState::talkWithDriver+224) (BuildId: b38776cd013acd5c21e08a21645e0a5b)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #03 pc 000993f8  /system/lib64/libbinder.so (android::IPCThreadState::joinThreadPool+152) (BuildId: b38776cd013acd5c21e08a21645e0a5b)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #04 pc 0009934c  /system/lib64/libbinder.so (android::PoolThread::threadLoop+28) (BuildId: b38776cd013acd5c21e08a21645e0a5b)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #05 pc 000194f8  /system/lib64/libutils.so (android::Thread::_threadLoop+264) (BuildId: db049d0b51493644687b573ce23b9e82)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #06 pc 0025beec  /system/lib64/libandroid_runtime.so (android::AndroidRuntime::javaThreadShell+108) (BuildId: 3c2f554e1b1cc26854d0c37b95975a25)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #07 pc 0001bad8  /system/lib64/libutils.so (libutil_thread_trampoline +24) (BuildId: db049d0b51493644687b573ce23b9e82)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #08 pc 000dfcf4  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start +180) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #09 pc 000cea24  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+68) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   (no managed stack frames)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] 
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] "binder:20943_5" prio=5 tid=20 Native
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | group="" sCount=1 ucsCount=0 flags=1 obj=0 self=0xb400006fd2e50460
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | sysTid=20977 nice=0 cgrp=top-app sched=0/0 handle=0x6e49647f40
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | state=S schedstat=( 100608 834944 3 ) utm=0 stm=0 core=7 HZ=100
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | stack=0x6e49551000-0x6e49553000 stackSize=987KB
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | held mutexes=
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #00 pc 00137f8c  /apex/com.android.runtime/lib64/bionic/libc.so (__ioctl+12) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #01 pc 000da260  /apex/com.android.runtime/lib64/bionic/libc.so (ioctl+160) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #02 pc 000585d0  /system/lib64/libbinder.so (android::IPCThreadState::talkWithDriver+224) (BuildId: b38776cd013acd5c21e08a21645e0a5b)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #03 pc 000993f8  /system/lib64/libbinder.so (android::IPCThreadState::joinThreadPool+152) (BuildId: b38776cd013acd5c21e08a21645e0a5b)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #04 pc 0009934c  /system/lib64/libbinder.so (android::PoolThread::threadLoop+28) (BuildId: b38776cd013acd5c21e08a21645e0a5b)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #05 pc 000194f8  /system/lib64/libutils.so (android::Thread::_threadLoop+264) (BuildId: db049d0b51493644687b573ce23b9e82)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #06 pc 0025beec  /system/lib64/libandroid_runtime.so (android::AndroidRuntime::javaThreadShell+108) (BuildId: 3c2f554e1b1cc26854d0c37b95975a25)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #07 pc 0001bad8  /system/lib64/libutils.so (libutil_thread_trampoline +24) (BuildId: db049d0b51493644687b573ce23b9e82)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #08 pc 000dfcf4  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start +180) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #09 pc 000cea24  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+68) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   (no managed stack frames)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] 
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] "AppEventListener-Def" prio=4 tid=21 Native
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | group="" sCount=1 ucsCount=0 flags=1 obj=0 self=0xb400006fd2e4e890
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | sysTid=20978 nice=10 cgrp=top-app sched=0/0 handle=0x6e49543f40
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | state=S schedstat=( 347520 6528 3 ) utm=0 stm=0 core=7 HZ=100
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | stack=0x6e49441000-0x6e49443000 stackSize=1035KB
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | held mutexes=
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #00 pc 00139fcc  /apex/com.android.runtime/lib64/bionic/libc.so (__epoll_pwait+12) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #01 pc 00016e34  /system/lib64/libutils.so (android::Looper::pollOnce+260) (BuildId: db049d0b51493644687b573ce23b9e82)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #02 pc 002bcda0  /system/lib64/libandroid_runtime.so (android::android_os_MessageQueue_nativePollOnce +48) (BuildId: 3c2f554e1b1cc26854d0c37b95975a25)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #03 pc 00288270  /apex/com.android.art/lib64/libart.so (art_quick_generic_jni_trampoline+144) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #04 pc 00270cf4  /apex/com.android.art/lib64/libart.so (art_quick_invoke_stub+612) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #05 pc 006a456c  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>+1888) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #06 pc 004a1b2c  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>+684) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #07 pc 004b2178  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+8) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #08 pc 003ccb14  /system/framework/framework.jar (offset 1216000) (android.os.MessageQueue.nextLegacy)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #09 pc 006a477c  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>+2416) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #10 pc 004a1b2c  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>+684) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #11 pc 004b2178  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+8) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #12 pc 003cc974  /system/framework/framework.jar (offset 1216000) (android.os.MessageQueue.next)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #13 pc 006a477c  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>+2416) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #14 pc 004a1b2c  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>+684) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #15 pc 004b2178  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+8) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #16 pc 003ca6ac  /system/framework/framework.jar (offset 1216000) (android.os.Looper.loopOnce)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #17 pc 006a477c  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>+2416) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #18 pc 004a1b2c  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>+684) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #19 pc 004b2178  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+8) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #20 pc 003cb2e0  /system/framework/framework.jar (offset 1216000) (android.os.Looper.loop)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #21 pc 006a477c  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>+2416) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #22 pc 004a1b2c  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>+684) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #23 pc 004b2178  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+8) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #24 pc 0039a798  /system/framework/framework.jar (offset 1216000) (android.os.HandlerThread.run)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #25 pc 004b1584  /apex/com.android.art/lib64/libart.so (artQuickToInterpreterBridge+1216) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #26 pc 002883a8  /apex/com.android.art/lib64/libart.so (art_quick_to_interpreter_bridge+88) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #27 pc 00270cf4  /apex/com.android.art/lib64/libart.so (art_quick_invoke_stub+612) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #28 pc 0023ba68  /apex/com.android.art/lib64/libart.so (art::ArtMethod::Invoke+224) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #29 pc 0055c204  /apex/com.android.art/lib64/libart.so (art::Thread::CreateCallback+1400) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #30 pc 000dfcf4  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start +180) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #31 pc 000cea24  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+68) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at android.os.MessageQueue.nativePollOnce(Native method)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at android.os.MessageQueue.nextLegacy(MessageQueue.java:893)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at android.os.MessageQueue.next(MessageQueue.java:794)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at android.os.Looper.loopOnce(Looper.java:245)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at android.os.Looper.loop(Looper.java:422)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at android.os.HandlerThread.run(HandlerThread.java:157)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] 
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] "RenderThread" prio=10 tid=22 Native
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | group="" sCount=1 ucsCount=0 flags=1 obj=0 self=0xb400006fd2e58f70
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | sysTid=20983 nice=-10 cgrp=top-app sched=0/0 handle=0x6e49433f40
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | state=S schedstat=( 25516160 144000 51 ) utm=1 stm=1 core=4 HZ=100
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | stack=0x6e4933d000-0x6e4933f000 stackSize=987KB
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | held mutexes=
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #00 pc 00139fcc  /apex/com.android.runtime/lib64/bionic/libc.so (__epoll_pwait+12) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #01 pc 00016e34  /system/lib64/libutils.so (android::Looper::pollOnce+260) (BuildId: db049d0b51493644687b573ce23b9e82)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #02 pc 0052d578  /system/lib64/libhwui.so (android::uirenderer::renderthread::RenderThread::threadLoop+280) (BuildId: 42b940bd664bb4c3f55730dfd5b8478d)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #03 pc 000194f8  /system/lib64/libutils.so (android::Thread::_threadLoop+264) (BuildId: db049d0b51493644687b573ce23b9e82)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #04 pc 0001bad8  /system/lib64/libutils.so (libutil_thread_trampoline +24) (BuildId: db049d0b51493644687b573ce23b9e82)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #05 pc 000dfcf4  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start +180) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #06 pc 000cea24  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+68) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   (no managed stack frames)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] 
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] "qtMainLoopThread" prio=5 tid=23 Runnable
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | group="" sCount=0 ucsCount=0 flags=0 obj=0 self=0xb400006fd2f24580
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | sysTid=20991 nice=0 cgrp=top-app sched=0/0 handle=0x6e356f3f40
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | state=R schedstat=( 208012160 25120128 563 ) utm=14 stm=6 core=4 HZ=100
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | stack=0x6e355f1000-0x6e355f3000 stackSize=1035KB
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | held mutexes= "abort lock" "mutator lock"(shared held)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #00 pc 00423758  /apex/com.android.art/lib64/libart.so (art::DumpNativeStack+112) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #01 pc 00598d08  /apex/com.android.art/lib64/libart.so (art::Thread::DumpStack const+172) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #02 pc 005989a4  /apex/com.android.art/lib64/libart.so (art::DumpCheckpoint::Run+360) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #03 pc 002e3e14  /apex/com.android.art/lib64/libart.so (art::ThreadList::RunCheckpoint+3124) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #04 pc 00596958  /apex/com.android.art/lib64/libart.so (art::ThreadList::Dump+212) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #05 pc 0095cfdc  /apex/com.android.art/lib64/libart.so (art::AbortState::DumpAllThreads const+456) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #06 pc 0095cb10  /apex/com.android.art/lib64/libart.so (art::AbortState::Dump const+212) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #07 pc 00953964  /apex/com.android.art/lib64/libart.so (art::Runtime::Abort+836) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #08 pc 00016438  /apex/com.android.art/lib64/libbase.so (android::base::SetAborter::$_0::__invoke+84) (BuildId: 7dc1c498b08b3374928e8d043f574325)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #09 pc 00015b78  /apex/com.android.art/lib64/libbase.so (android::base::LogMessage::~LogMessage+556) (BuildId: 7dc1c498b08b3374928e8d043f574325)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #10 pc 00499b04  /apex/com.android.art/lib64/libart.so (art::Mutex::~Mutex+260) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #11 pc 000cb660  /apex/com.android.runtime/lib64/bionic/libc.so (__cxa_finalize+224) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #12 pc 000d1b98  /apex/com.android.runtime/lib64/bionic/libc.so (exit+40) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #13 pc 00340f10  /data/app/~~2PYPkbGjtJQCDN5LxxOxMw==/org.wynonahaflasher.wynonahaflasher-Q5IXw6i-bh2Cr12cZHVSOw==/lib/arm64/libpython3.11.so (Py_Exit+32)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #14 pc 00346f30  /data/app/~~2PYPkbGjtJQCDN5LxxOxMw==/org.wynonahaflasher.wynonahaflasher-Q5IXw6i-bh2Cr12cZHVSOw==/lib/arm64/libpython3.11.so (???)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #15 pc 00346804  /data/app/~~2PYPkbGjtJQCDN5LxxOxMw==/org.wynonahaflasher.wynonahaflasher-Q5IXw6i-bh2Cr12cZHVSOw==/lib/arm64/libpython3.11.so (PyRun_SimpleStringFlags+236)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #16 pc 0000235c  /data/app/~~2PYPkbGjtJQCDN5LxxOxMw==/org.wynonahaflasher.wynonahaflasher-Q5IXw6i-bh2Cr12cZHVSOw==/lib/arm64/libmain_arm64-v8a.so (main+1868) (BuildId: bbdd6d6e7dd31a98760f4ce98cd06932f3ccdfef)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #17 pc 00067e20  /data/app/~~2PYPkbGjtJQCDN5LxxOxMw==/org.wynonahaflasher.wynonahaflasher-Q5IXw6i-bh2Cr12cZHVSOw==/lib/arm64/libplugins_platforms_qtforandroid_arm64-v8a.so (???) (BuildId: ac547d2afdab9cd7c0627bb9d96c1f2908cab58c)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #18 pc 00288270  /apex/com.android.art/lib64/libart.so (art_quick_generic_jni_trampoline+144) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #19 pc 00270fc0  /apex/com.android.art/lib64/libart.so (art_quick_invoke_static_stub+640) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #20 pc 006a47c0  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>+2484) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #21 pc 004a1b2c  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>+684) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #22 pc 004b2178  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+8) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #23 pc 0001c268  [anon:dalvik-classes.dex extracte...wynonahaflasher-Q5IXw6i-bh2Cr12cZHVSOw==/base.apk] (org.qtproject.qt.android.QtNative.lambda$startApplication$2)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #24 pc 006a477c  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>+2416) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #25 pc 004a1b2c  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>+684) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #26 pc 004b2178  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+8) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #27 pc 0001ba54  [anon:dalvik-classes.dex extracte...wynonahaflasher-Q5IXw6i-bh2Cr12cZHVSOw==/base.apk] (org.qtproject.qt.android.QtNative$$ExternalSyntheticLambda3.run)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #28 pc 006a477c  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>+2416) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #29 pc 004a2130  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>+2224) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #30 pc 004b2178  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+8) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #31 pc 0001ce50  [anon:dalvik-classes.dex extracte...wynonahaflasher-Q5IXw6i-bh2Cr12cZHVSOw==/base.apk] (org.qtproject.qt.android.QtThread$1.run)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #32 pc 004b1584  /apex/com.android.art/lib64/libart.so (artQuickToInterpreterBridge+1216) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #33 pc 002883a8  /apex/com.android.art/lib64/libart.so (art_quick_to_interpreter_bridge+88) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #34 pc 00004f14  [anon_shmem:dalvik-jit-code-cache] (offset 2000000) (java.lang.Thread.run+148)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #35 pc 00270cf4  /apex/com.android.art/lib64/libart.so (art_quick_invoke_stub+612) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #36 pc 0023ba68  /apex/com.android.art/lib64/libart.so (art::ArtMethod::Invoke+224) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #37 pc 0055c204  /apex/com.android.art/lib64/libart.so (art::Thread::CreateCallback+1400) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #38 pc 000dfcf4  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start +180) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #39 pc 000cea24  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+68) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at org.qtproject.qt.android.QtNative.startQtNativeApplication(Native method)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at org.qtproject.qt.android.QtNative.lambda$startApplication$2(QtNative.java:366)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at org.qtproject.qt.android.QtNative$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at org.qtproject.qt.android.QtThread$1.run(QtThread.java:25)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at java.lang.Thread.run(Thread.java:1571)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] 
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] "event-thread" prio=5 tid=24 Native
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | group="" sCount=1 ucsCount=0 flags=1 obj=0 self=0xb400006fd2f2b4c0
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | sysTid=20992 nice=0 cgrp=top-app sched=0/0 handle=0x6e33d7df40
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | state=S schedstat=( 300032 8448 2 ) utm=0 stm=0 core=6 HZ=100
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | stack=0x6e33c7b000-0x6e33c7d000 stackSize=1035KB
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | held mutexes=
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #00 pc 00139fcc  /apex/com.android.runtime/lib64/bionic/libc.so (__epoll_pwait+12) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #01 pc 00016e34  /system/lib64/libutils.so (android::Looper::pollOnce+260) (BuildId: db049d0b51493644687b573ce23b9e82)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #02 pc 002bcda0  /system/lib64/libandroid_runtime.so (android::android_os_MessageQueue_nativePollOnce +48) (BuildId: 3c2f554e1b1cc26854d0c37b95975a25)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #03 pc 00288270  /apex/com.android.art/lib64/libart.so (art_quick_generic_jni_trampoline+144) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #04 pc 00089b6c  [anon_shmem:dalvik-jit-code-cache] (offset 2000000) (android.os.MessageQueue.nextLegacy+316)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #05 pc 000898b8  [anon_shmem:dalvik-jit-code-cache] (offset 2000000) (android.os.MessageQueue.next+136)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #06 pc 00088684  [anon_shmem:dalvik-jit-code-cache] (offset 2000000) (android.os.Looper.loopOnce+180)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #07 pc 000874d0  [anon_shmem:dalvik-jit-code-cache] (offset 2000000) (android.os.Looper.loop+256)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #08 pc 00270fc0  /apex/com.android.art/lib64/libart.so (art_quick_invoke_static_stub+640) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #09 pc 006a47c0  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>+2484) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #10 pc 004a1b2c  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>+684) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #11 pc 004b2178  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+8) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #12 pc 0039a798  /system/framework/framework.jar (offset 1216000) (android.os.HandlerThread.run)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #13 pc 004b1584  /apex/com.android.art/lib64/libart.so (artQuickToInterpreterBridge+1216) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #14 pc 002883a8  /apex/com.android.art/lib64/libart.so (art_quick_to_interpreter_bridge+88) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #15 pc 00270cf4  /apex/com.android.art/lib64/libart.so (art_quick_invoke_stub+612) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #16 pc 0023ba68  /apex/com.android.art/lib64/libart.so (art::ArtMethod::Invoke+224) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #17 pc 0055c204  /apex/com.android.art/lib64/libart.so (art::Thread::CreateCallback+1400) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #18 pc 000dfcf4  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start +180) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #19 pc 000cea24  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+68) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at android.os.MessageQueue.nativePollOnce(Native method)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at android.os.MessageQueue.nextLegacy(MessageQueue.java:893)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at android.os.MessageQueue.next(MessageQueue.java:794)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at android.os.Looper.loopOnce(Looper.java:245)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at android.os.Looper.loop(Looper.java:422)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at android.os.HandlerThread.run(HandlerThread.java:157)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] 
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] "support-thread" prio=5 tid=25 Native
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | group="" sCount=1 ucsCount=0 flags=1 obj=0 self=0xb400006fd2f2ec60
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | sysTid=20993 nice=0 cgrp=top-app sched=0/0 handle=0x6e33c6df40
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | state=S schedstat=( 319616 100736 2 ) utm=0 stm=0 core=4 HZ=100
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | stack=0x6e33b6b000-0x6e33b6d000 stackSize=1035KB
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | held mutexes=
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #00 pc 00139fcc  /apex/com.android.runtime/lib64/bionic/libc.so (__epoll_pwait+12) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #01 pc 00016e34  /system/lib64/libutils.so (android::Looper::pollOnce+260) (BuildId: db049d0b51493644687b573ce23b9e82)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #02 pc 002bcda0  /system/lib64/libandroid_runtime.so (android::android_os_MessageQueue_nativePollOnce +48) (BuildId: 3c2f554e1b1cc26854d0c37b95975a25)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #03 pc 00288270  /apex/com.android.art/lib64/libart.so (art_quick_generic_jni_trampoline+144) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #04 pc 00089b6c  [anon_shmem:dalvik-jit-code-cache] (offset 2000000) (android.os.MessageQueue.nextLegacy+316)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #05 pc 000898b8  [anon_shmem:dalvik-jit-code-cache] (offset 2000000) (android.os.MessageQueue.next+136)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #06 pc 00088684  [anon_shmem:dalvik-jit-code-cache] (offset 2000000) (android.os.Looper.loopOnce+180)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #07 pc 000874d0  [anon_shmem:dalvik-jit-code-cache] (offset 2000000) (android.os.Looper.loop+256)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #08 pc 00270fc0  /apex/com.android.art/lib64/libart.so (art_quick_invoke_static_stub+640) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #09 pc 006a47c0  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>+2484) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #10 pc 004a1b2c  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>+684) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #11 pc 004b2178  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+8) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #12 pc 0039a798  /system/framework/framework.jar (offset 1216000) (android.os.HandlerThread.run)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #13 pc 004b1584  /apex/com.android.art/lib64/libart.so (artQuickToInterpreterBridge+1216) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #14 pc 002883a8  /apex/com.android.art/lib64/libart.so (art_quick_to_interpreter_bridge+88) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #15 pc 00270cf4  /apex/com.android.art/lib64/libart.so (art_quick_invoke_stub+612) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #16 pc 0023ba68  /apex/com.android.art/lib64/libart.so (art::ArtMethod::Invoke+224) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #17 pc 0055c204  /apex/com.android.art/lib64/libart.so (art::Thread::CreateCallback+1400) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #18 pc 000dfcf4  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start +180) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #19 pc 000cea24  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+68) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at android.os.MessageQueue.nativePollOnce(Native method)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at android.os.MessageQueue.nextLegacy(MessageQueue.java:893)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at android.os.MessageQueue.next(MessageQueue.java:794)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at android.os.Looper.loopOnce(Looper.java:245)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at android.os.Looper.loop(Looper.java:422)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at android.os.HandlerThread.run(HandlerThread.java:157)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] 
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] "android.bg" prio=4 tid=26 Native
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | group="" sCount=1 ucsCount=0 flags=1 obj=0 self=0xb400006fd2f30830
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | sysTid=20994 nice=10 cgrp=top-app sched=0/0 handle=0x6e33b5df40
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | state=S schedstat=( 1087872 2108288 7 ) utm=0 stm=0 core=6 HZ=100
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | stack=0x6e33a5b000-0x6e33a5d000 stackSize=1035KB
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | held mutexes=
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #00 pc 00139fcc  /apex/com.android.runtime/lib64/bionic/libc.so (__epoll_pwait+12) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #01 pc 00016e34  /system/lib64/libutils.so (android::Looper::pollOnce+260) (BuildId: db049d0b51493644687b573ce23b9e82)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #02 pc 002bcda0  /system/lib64/libandroid_runtime.so (android::android_os_MessageQueue_nativePollOnce +48) (BuildId: 3c2f554e1b1cc26854d0c37b95975a25)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #03 pc 00288270  /apex/com.android.art/lib64/libart.so (art_quick_generic_jni_trampoline+144) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #04 pc 00089b6c  [anon_shmem:dalvik-jit-code-cache] (offset 2000000) (android.os.MessageQueue.nextLegacy+316)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #05 pc 000898b8  [anon_shmem:dalvik-jit-code-cache] (offset 2000000) (android.os.MessageQueue.next+136)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #06 pc 00088684  [anon_shmem:dalvik-jit-code-cache] (offset 2000000) (android.os.Looper.loopOnce+180)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #07 pc 000874d0  [anon_shmem:dalvik-jit-code-cache] (offset 2000000) (android.os.Looper.loop+256)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #08 pc 000d8328  [anon_shmem:dalvik-jit-code-cache] (offset 2000000) (android.os.HandlerThread.run+312)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #09 pc 00270cf4  /apex/com.android.art/lib64/libart.so (art_quick_invoke_stub+612) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #10 pc 0023ba68  /apex/com.android.art/lib64/libart.so (art::ArtMethod::Invoke+224) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #11 pc 0055c204  /apex/com.android.art/lib64/libart.so (art::Thread::CreateCallback+1400) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #12 pc 000dfcf4  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start +180) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #13 pc 000cea24  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+68) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at android.os.MessageQueue.nativePollOnce(Native method)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at android.os.MessageQueue.nextLegacy(MessageQueue.java:893)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at android.os.MessageQueue.next(MessageQueue.java:794)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at android.os.Looper.loopOnce(Looper.java:245)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at android.os.Looper.loop(Looper.java:422)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at android.os.HandlerThread.run(HandlerThread.java:157)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] 
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] "ProtoLogBackground" prio=5 tid=27 Waiting
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | group="" sCount=1 ucsCount=0 flags=1 obj=0 self=0xb400006fd2f37770
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | sysTid=20995 nice=0 cgrp=top-app sched=0/0 handle=0x6e33a4df40
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | state=S schedstat=( 304896 0 1 ) utm=0 stm=0 core=4 HZ=100
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | stack=0x6e3394b000-0x6e3394d000 stackSize=1035KB
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | held mutexes=
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #00 pc 000f87e0  /apex/com.android.runtime/lib64/bionic/libc.so (syscall+32) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #01 pc 0048c3e4  /apex/com.android.art/lib64/libart.so (art::Thread::Park+436) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #02 pc 0048bd9c  /apex/com.android.art/lib64/libart.so (art::Unsafe_park +184) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #03 pc 00288270  /apex/com.android.art/lib64/libart.so (art_quick_generic_jni_trampoline+144) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #04 pc 00270cf4  /apex/com.android.art/lib64/libart.so (art_quick_invoke_stub+612) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #05 pc 006a456c  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>+1888) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #06 pc 004a1b2c  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>+684) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #07 pc 004b2178  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+8) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #08 pc 0026cf5c  /apex/com.android.art/javalib/core-oj.jar (java.util.concurrent.locks.LockSupport.park)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #09 pc 006a477c  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>+2416) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #10 pc 004a1b2c  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>+684) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #11 pc 004b2178  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+8) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #12 pc 0026b5c4  /apex/com.android.art/javalib/core-oj.jar (java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionNode.block)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #13 pc 006a477c  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>+2416) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #14 pc 004a2130  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>+2224) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #15 pc 004b2178  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+8) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #16 pc 00254ed4  /apex/com.android.art/javalib/core-oj.jar (java.util.concurrent.ForkJoinPool.unmanagedBlock)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #17 pc 006a477c  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>+2416) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #18 pc 004a1b2c  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>+684) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #19 pc 004b2178  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+8) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #20 pc 00254bd0  /apex/com.android.art/javalib/core-oj.jar (java.util.concurrent.ForkJoinPool.managedBlock)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #21 pc 006a477c  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>+2416) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #22 pc 004a1b2c  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>+684) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #23 pc 004b2178  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+8) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #24 pc 0026bc18  /apex/com.android.art/javalib/core-oj.jar (java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.await)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #25 pc 006a477c  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>+2416) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #26 pc 004a2130  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>+2224) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #27 pc 004b2178  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+8) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #28 pc 00258b1c  /apex/com.android.art/javalib/core-oj.jar (java.util.concurrent.LinkedBlockingDeque.takeFirst)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #29 pc 006a477c  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>+2416) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #30 pc 004a1b2c  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>+684) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #31 pc 004b2178  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+8) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #32 pc 00258b00  /apex/com.android.art/javalib/core-oj.jar (java.util.concurrent.LinkedBlockingDeque.take)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #33 pc 006a477c  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>+2416) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #34 pc 004a2130  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>+2224) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #35 pc 004b2178  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+8) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #36 pc 00263650  /apex/com.android.art/javalib/core-oj.jar (java.util.concurrent.ThreadPoolExecutor.getTask)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #37 pc 006a477c  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>+2416) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #38 pc 004a1b2c  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>+684) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #39 pc 004b2178  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+8) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #40 pc 002641a4  /apex/com.android.art/javalib/core-oj.jar (java.util.concurrent.ThreadPoolExecutor.runWorker)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #41 pc 006a477c  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>+2416) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #42 pc 004a1b2c  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>+684) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #43 pc 004b2178  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+8) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #44 pc 00263048  /apex/com.android.art/javalib/core-oj.jar (java.util.concurrent.ThreadPoolExecutor$Worker.run)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #45 pc 004b1584  /apex/com.android.art/lib64/libart.so (artQuickToInterpreterBridge+1216) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #46 pc 002883a8  /apex/com.android.art/lib64/libart.so (art_quick_to_interpreter_bridge+88) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #47 pc 00004f14  [anon_shmem:dalvik-jit-code-cache] (offset 2000000) (java.lang.Thread.run+148)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #48 pc 00270cf4  /apex/com.android.art/lib64/libart.so (art_quick_invoke_stub+612) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #49 pc 0023ba68  /apex/com.android.art/lib64/libart.so (art::ArtMethod::Invoke+224) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #50 pc 0055c204  /apex/com.android.art/lib64/libart.so (art::Thread::CreateCallback+1400) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #51 pc 000dfcf4  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start +180) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #52 pc 000cea24  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+68) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at jdk.internal.misc.Unsafe.park(Native method)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   - waiting on an unknown object
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at java.util.concurrent.locks.LockSupport.park(LockSupport.java:376)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionNode.block(AbstractQueuedSynchronizer.java:520)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at java.util.concurrent.ForkJoinPool.unmanagedBlock(ForkJoinPool.java:3797)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at java.util.concurrent.ForkJoinPool.managedBlock(ForkJoinPool.java:3738)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at java.util.concurrent.locks.AbstractQueuedSynchronizer$ConditionObject.await(AbstractQueuedSynchronizer.java:1752)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at java.util.concurrent.LinkedBlockingDeque.takeFirst(LinkedBlockingDeque.java:486)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at java.util.concurrent.LinkedBlockingDeque.take(LinkedBlockingDeque.java:680)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at java.util.concurrent.ThreadPoolExecutor.getTask(ThreadPoolExecutor.java:1026)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1086)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at java.lang.Thread.run(Thread.java:1571)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] 
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] "hwuiTask0" prio=6 tid=28 Native
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | group="" sCount=1 ucsCount=0 flags=1 obj=0 self=0xb400006fd2e730a0
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | sysTid=20996 nice=-2 cgrp=top-app sched=0/0 handle=0x6e3393df40
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | state=S schedstat=( 397696 71424 4 ) utm=0 stm=0 core=2 HZ=100
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | stack=0x6e33847000-0x6e33849000 stackSize=987KB
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | held mutexes=
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #00 pc 000f87e0  /apex/com.android.runtime/lib64/bionic/libc.so (syscall+32) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #01 pc 000cd2a0  /apex/com.android.runtime/lib64/bionic/libc.so (__futex_wait_ex_owner+448) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #02 pc 000ded6c  /apex/com.android.runtime/lib64/bionic/libc.so (pthread_cond_wait+108) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #03 pc 000b0140  /system/lib64/libc++.so (std::__1::condition_variable::wait+28) (BuildId: 3c55e736843ec0ef5373038263fc7da706a01eba)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #04 pc 00727070  /system/lib64/libhwui.so (android::uirenderer::CommonPool::workerLoop+368) (BuildId: 42b940bd664bb4c3f55730dfd5b8478d)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #05 pc 00726efc  /system/lib64/libhwui.so (void* std::__1::__thread_proxy[abi:nn220000]<std::__1::tuple<std::__1::unique_ptr<std::__1::__thread_struct, std::__1::default_delete<std::__1::__thread_struct>>, android::uirenderer::CommonPool::CommonPool::$_0>> +60) (BuildId: 42b940bd664bb4c3f55730dfd5b8478d)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #06 pc 000dfcf4  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start +180) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #07 pc 000cea24  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+68) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   (no managed stack frames)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] 
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] "hwuiTask1" prio=6 tid=29 Native
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | group="" sCount=1 ucsCount=0 flags=1 obj=0 self=0xb400006fd2f1d640
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | sysTid=20997 nice=-2 cgrp=top-app sched=0/0 handle=0x6e33839f40
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | state=S schedstat=( 3629568 924288 13 ) utm=0 stm=0 core=4 HZ=100
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | stack=0x6e33743000-0x6e33745000 stackSize=987KB
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | held mutexes=
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #00 pc 000f87e0  /apex/com.android.runtime/lib64/bionic/libc.so (syscall+32) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #01 pc 000cd2a0  /apex/com.android.runtime/lib64/bionic/libc.so (__futex_wait_ex_owner+448) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #02 pc 000ded6c  /apex/com.android.runtime/lib64/bionic/libc.so (pthread_cond_wait+108) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #03 pc 000b0140  /system/lib64/libc++.so (std::__1::condition_variable::wait+28) (BuildId: 3c55e736843ec0ef5373038263fc7da706a01eba)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #04 pc 00727070  /system/lib64/libhwui.so (android::uirenderer::CommonPool::workerLoop+368) (BuildId: 42b940bd664bb4c3f55730dfd5b8478d)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #05 pc 00726efc  /system/lib64/libhwui.so (void* std::__1::__thread_proxy[abi:nn220000]<std::__1::tuple<std::__1::unique_ptr<std::__1::__thread_struct, std::__1::default_delete<std::__1::__thread_struct>>, android::uirenderer::CommonPool::CommonPool::$_0>> +60) (BuildId: 42b940bd664bb4c3f55730dfd5b8478d)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #06 pc 000dfcf4  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start +180) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #07 pc 000cea24  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+68) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   (no managed stack frames)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] 
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] "SurfaceSyncGroupTimer" prio=5 tid=30 Native
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | group="" sCount=1 ucsCount=0 flags=1 obj=0 self=0xb400006fd2e47950
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | sysTid=21001 nice=0 cgrp=top-app sched=0/0 handle=0x6db01f7f40
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | state=S schedstat=( 238080 60928 4 ) utm=0 stm=0 core=4 HZ=100
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | stack=0x6db00f5000-0x6db00f7000 stackSize=1035KB
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | held mutexes=
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #00 pc 00139fcc  /apex/com.android.runtime/lib64/bionic/libc.so (__epoll_pwait+12) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #01 pc 00016e34  /system/lib64/libutils.so (android::Looper::pollOnce+260) (BuildId: db049d0b51493644687b573ce23b9e82)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #02 pc 002bcda0  /system/lib64/libandroid_runtime.so (android::android_os_MessageQueue_nativePollOnce +48) (BuildId: 3c2f554e1b1cc26854d0c37b95975a25)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #03 pc 00288270  /apex/com.android.art/lib64/libart.so (art_quick_generic_jni_trampoline+144) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #04 pc 00089b6c  [anon_shmem:dalvik-jit-code-cache] (offset 2000000) (android.os.MessageQueue.nextLegacy+316)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #05 pc 000898b8  [anon_shmem:dalvik-jit-code-cache] (offset 2000000) (android.os.MessageQueue.next+136)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #06 pc 00088684  [anon_shmem:dalvik-jit-code-cache] (offset 2000000) (android.os.Looper.loopOnce+180)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #07 pc 000874d0  [anon_shmem:dalvik-jit-code-cache] (offset 2000000) (android.os.Looper.loop+256)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #08 pc 000d8328  [anon_shmem:dalvik-jit-code-cache] (offset 2000000) (android.os.HandlerThread.run+312)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #09 pc 00270cf4  /apex/com.android.art/lib64/libart.so (art_quick_invoke_stub+612) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #10 pc 0023ba68  /apex/com.android.art/lib64/libart.so (art::ArtMethod::Invoke+224) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #11 pc 0055c204  /apex/com.android.art/lib64/libart.so (art::Thread::CreateCallback+1400) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #12 pc 000dfcf4  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start +180) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #13 pc 000cea24  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+68) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at android.os.MessageQueue.nativePollOnce(Native method)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at android.os.MessageQueue.nextLegacy(MessageQueue.java:893)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at android.os.MessageQueue.next(MessageQueue.java:794)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at android.os.Looper.loopOnce(Looper.java:245)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at android.os.Looper.loop(Looper.java:422)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at android.os.HandlerThread.run(HandlerThread.java:157)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] 
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] "TouchMotionHandler" prio=5 tid=31 Native
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | group="" sCount=1 ucsCount=0 flags=1 obj=0 self=0xb400006fd2f5db50
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | sysTid=21006 nice=0 cgrp=top-app sched=0/0 handle=0x6da78eff40
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | state=S schedstat=( 233984 99200 2 ) utm=0 stm=0 core=4 HZ=100
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | stack=0x6da77ed000-0x6da77ef000 stackSize=1035KB
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | held mutexes=
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #00 pc 00139fcc  /apex/com.android.runtime/lib64/bionic/libc.so (__epoll_pwait+12) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #01 pc 00016e34  /system/lib64/libutils.so (android::Looper::pollOnce+260) (BuildId: db049d0b51493644687b573ce23b9e82)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #02 pc 002bcda0  /system/lib64/libandroid_runtime.so (android::android_os_MessageQueue_nativePollOnce +48) (BuildId: 3c2f554e1b1cc26854d0c37b95975a25)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #03 pc 00288270  /apex/com.android.art/lib64/libart.so (art_quick_generic_jni_trampoline+144) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #04 pc 00089b6c  [anon_shmem:dalvik-jit-code-cache] (offset 2000000) (android.os.MessageQueue.nextLegacy+316)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #05 pc 000898b8  [anon_shmem:dalvik-jit-code-cache] (offset 2000000) (android.os.MessageQueue.next+136)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #06 pc 00088684  [anon_shmem:dalvik-jit-code-cache] (offset 2000000) (android.os.Looper.loopOnce+180)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #07 pc 000874d0  [anon_shmem:dalvik-jit-code-cache] (offset 2000000) (android.os.Looper.loop+256)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #08 pc 000d8328  [anon_shmem:dalvik-jit-code-cache] (offset 2000000) (android.os.HandlerThread.run+312)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #09 pc 00270cf4  /apex/com.android.art/lib64/libart.so (art_quick_invoke_stub+612) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #10 pc 0023ba68  /apex/com.android.art/lib64/libart.so (art::ArtMethod::Invoke+224) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #11 pc 0055c204  /apex/com.android.art/lib64/libart.so (art::Thread::CreateCallback+1400) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #12 pc 000dfcf4  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start +180) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #13 pc 000cea24  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+68) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at android.os.MessageQueue.nativePollOnce(Native method)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at android.os.MessageQueue.nextLegacy(MessageQueue.java:893)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at android.os.MessageQueue.next(MessageQueue.java:794)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at android.os.Looper.loopOnce(Looper.java:245)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at android.os.Looper.loop(Looper.java:422)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at android.os.HandlerThread.run(HandlerThread.java:157)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] 
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] Aborting thread:
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] "qtMainLoopThread" prio=5 tid=23 Native
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | group="" sCount=0 ucsCount=0 flags=0 obj=0 self=0xb400006fd2f24580
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | sysTid=20991 nice=0 cgrp=top-app sched=0/0 handle=0x6e356f3f40
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | state=R schedstat=( 216852864 25186304 566 ) utm=14 stm=7 core=7 HZ=100
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | stack=0x6e355f1000-0x6e355f3000 stackSize=1035KB
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   | held mutexes= "abort lock" "mutator lock"(shared held)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #00 pc 00423758  /apex/com.android.art/lib64/libart.so (art::DumpNativeStack+112) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #01 pc 00598d08  /apex/com.android.art/lib64/libart.so (art::Thread::DumpStack const+172) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #02 pc 0096cda4  /apex/com.android.art/lib64/libart.so (art::Thread::DumpStack const+108) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #03 pc 0095d068  /apex/com.android.art/lib64/libart.so (art::AbortState::DumpThread const+60) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #04 pc 0095cc48  /apex/com.android.art/lib64/libart.so (art::AbortState::Dump const+524) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #05 pc 00953964  /apex/com.android.art/lib64/libart.so (art::Runtime::Abort+836) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #06 pc 00016438  /apex/com.android.art/lib64/libbase.so (android::base::SetAborter::$_0::__invoke+84) (BuildId: 7dc1c498b08b3374928e8d043f574325)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #07 pc 00015b78  /apex/com.android.art/lib64/libbase.so (android::base::LogMessage::~LogMessage+556) (BuildId: 7dc1c498b08b3374928e8d043f574325)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #08 pc 00499b04  /apex/com.android.art/lib64/libart.so (art::Mutex::~Mutex+260) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #09 pc 000cb660  /apex/com.android.runtime/lib64/bionic/libc.so (__cxa_finalize+224) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #10 pc 000d1b98  /apex/com.android.runtime/lib64/bionic/libc.so (exit+40) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #11 pc 00340f10  /data/app/~~2PYPkbGjtJQCDN5LxxOxMw==/org.wynonahaflasher.wynonahaflasher-Q5IXw6i-bh2Cr12cZHVSOw==/lib/arm64/libpython3.11.so (Py_Exit+32)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #12 pc 00346f30  /data/app/~~2PYPkbGjtJQCDN5LxxOxMw==/org.wynonahaflasher.wynonahaflasher-Q5IXw6i-bh2Cr12cZHVSOw==/lib/arm64/libpython3.11.so (???)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #13 pc 00346804  /data/app/~~2PYPkbGjtJQCDN5LxxOxMw==/org.wynonahaflasher.wynonahaflasher-Q5IXw6i-bh2Cr12cZHVSOw==/lib/arm64/libpython3.11.so (PyRun_SimpleStringFlags+236)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #14 pc 0000235c  /data/app/~~2PYPkbGjtJQCDN5LxxOxMw==/org.wynonahaflasher.wynonahaflasher-Q5IXw6i-bh2Cr12cZHVSOw==/lib/arm64/libmain_arm64-v8a.so (main+1868) (BuildId: bbdd6d6e7dd31a98760f4ce98cd06932f3ccdfef)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #15 pc 00067e20  /data/app/~~2PYPkbGjtJQCDN5LxxOxMw==/org.wynonahaflasher.wynonahaflasher-Q5IXw6i-bh2Cr12cZHVSOw==/lib/arm64/libplugins_platforms_qtforandroid_arm64-v8a.so (???) (BuildId: ac547d2afdab9cd7c0627bb9d96c1f2908cab58c)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #16 pc 00288270  /apex/com.android.art/lib64/libart.so (art_quick_generic_jni_trampoline+144) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #17 pc 00270fc0  /apex/com.android.art/lib64/libart.so (art_quick_invoke_static_stub+640) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #18 pc 006a47c0  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>+2484) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #19 pc 004a1b2c  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>+684) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #20 pc 004b2178  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+8) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #21 pc 0001c268  [anon:dalvik-classes.dex extracte...wynonahaflasher-Q5IXw6i-bh2Cr12cZHVSOw==/base.apk] (org.qtproject.qt.android.QtNative.lambda$startApplication$2)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #22 pc 006a477c  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>+2416) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #23 pc 004a1b2c  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>+684) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #24 pc 004b2178  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+8) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #25 pc 0001ba54  [anon:dalvik-classes.dex extracte...wynonahaflasher-Q5IXw6i-bh2Cr12cZHVSOw==/base.apk] (org.qtproject.qt.android.QtNative$$ExternalSyntheticLambda3.run)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #26 pc 006a477c  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>+2416) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #27 pc 004a2130  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>+2224) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #28 pc 004b2178  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+8) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #29 pc 0001ce50  [anon:dalvik-classes.dex extracte...wynonahaflasher-Q5IXw6i-bh2Cr12cZHVSOw==/base.apk] (org.qtproject.qt.android.QtThread$1.run)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #30 pc 004b1584  /apex/com.android.art/lib64/libart.so (artQuickToInterpreterBridge+1216) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #31 pc 002883a8  /apex/com.android.art/lib64/libart.so (art_quick_to_interpreter_bridge+88) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #32 pc 00004f14  [anon_shmem:dalvik-jit-code-cache] (offset 2000000) (java.lang.Thread.run+148)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #33 pc 00270cf4  /apex/com.android.art/lib64/libart.so (art_quick_invoke_stub+612) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #34 pc 0023ba68  /apex/com.android.art/lib64/libart.so (art::ArtMethod::Invoke+224) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #35 pc 0055c204  /apex/com.android.art/lib64/libart.so (art::Thread::CreateCallback+1400) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #36 pc 000dfcf4  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start +180) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   native: #37 pc 000cea24  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+68) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at org.qtproject.qt.android.QtNative.startQtNativeApplication(Native method)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at org.qtproject.qt.android.QtNative.lambda$startApplication$2(QtNative.java:366)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at org.qtproject.qt.android.QtNative$$ExternalSyntheticLambda3.run(D8$$SyntheticClass:0)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at org.qtproject.qt.android.QtThread$1.run(QtThread.java:25)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769]   at java.lang.Thread.run(Thread.java:1571)
+12-12 11:44:28.318 20943 20991 F wynonahaflasher: runtime.cc:769] 
+12-12 11:44:28.319 20943 20991 E libc    : get api level success, 202504
+--------- beginning of crash
+12-12 11:44:28.319 20943 20991 F libc    : Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 20991 (qtMainLoopThrea), pid 20943 (wynonahaflasher)
+12-12 11:44:28.366 21662 21935 I libbinder.IPCThreadState: oneway function results for code 205 on binder at 0xb400006f92f42770 will be dropped but finished with status UNKNOWN_TRANSACTION
+12-12 11:44:28.374 20943 21002 F libc    : FORTIFY: pthread_mutex_lock called on a destroyed mutex (0x70ee9385d0)
+12-12 11:44:28.374 20943 21005 F libc    : FORTIFY: pthread_mutex_lock called on a destroyed mutex (0x70ee938850)
+12-12 11:44:28.374 20943 21002 E libc    : get api level success, 202504
+12-12 11:44:28.374 20943 21005 E libc    : get api level success, 202504
+12-12 11:44:28.435 20943 20962 I wynonahaflasher: Compiler allocated 7544KB to compile void android.view.ViewRootImpl.performTraversals(long)
+12-12 11:44:28.568 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:28.568 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:28.568 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:28.568 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:28.578 21662 21912 W ndroid.systemui: getRealid '26607649' failed, maps empty. return self
+12-12 11:44:28.578 21662 21912 W ndroid.systemui: getRealid '26607642' failed, maps empty. return self
+12-12 11:44:28.723 21009 21009 F DEBUG   : Softversion: PD2509CF_EX_A_17.1.18.2.W20.V000L1
+12-12 11:44:28.723 21009 21009 F DEBUG   : Time: 2026-12-12 11:44:28
+12-12 11:44:28.723 21009 21009 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+12-12 11:44:28.723 21009 21009 F DEBUG   : Build fingerprint: 'vivo/V2515_RU/V2515:17/CP2A.260605.016_V000L1/261117222929:user/release-keys'
+12-12 11:44:28.723 21009 21009 F DEBUG   : Kernel Release: '6.12.58-android16-6-g09eda8c8505a-ab15950084-4k'
+12-12 11:44:28.723 21009 21009 F DEBUG   : Revision: '0'
+12-12 11:44:28.723 21009 21009 F DEBUG   : ABI: 'arm64'
+12-12 11:44:28.723 21009 21009 F DEBUG   : Timestamp: 2026-12-12 11:44:28.418126464+0700
+12-12 11:44:28.723 21009 21009 F DEBUG   : Process uptime: 2s
+12-12 11:44:28.723 21009 21009 F DEBUG   : Executable: /system/bin/app_process64
+12-12 11:44:28.723 21009 21009 F DEBUG   : Cmdline: org.wynonahaflasher.wynonahaflasher
+12-12 11:44:28.723 21009 21009 F DEBUG   : pid: 20943, ppid: 1903, tid: 20991, name: qtMainLoopThrea  >>> org.wynonahaflasher.wynonahaflasher <<<
+12-12 11:44:28.723 21009 21009 F DEBUG   : uid: 10216
+12-12 11:44:28.723 21009 21009 F DEBUG   : tagged_addr_ctrl: 0000000000000001 (PR_TAGGED_ADDR_ENABLE)
+12-12 11:44:28.723 21009 21009 F DEBUG   : pac_enabled_keys: 000000000000000f (PR_PAC_APIAKEY, PR_PAC_APIBKEY, PR_PAC_APDAKEY, PR_PAC_APDBKEY)
+12-12 11:44:28.723 21009 21009 F DEBUG   : esr: 0000000092000006 (Data Abort Exception 0x24)
+12-12 11:44:28.723 21009 21009 F DEBUG   : signal 6 (SIGABRT), code -1 (SI_QUEUE), fault addr --------
+12-12 11:44:28.723 21009 21009 F DEBUG   : Abort message: 'destroying mutex with owner or contenders. Owner:20962'
+12-12 11:44:28.723 21009 21009 F DEBUG   :     x0  0000000000000000  x1  00000000000051ff  x2  0000000000000006  x3  0000006e356f1620
+12-12 11:44:28.723 21009 21009 F DEBUG   :     x4  0000000000000000  x5  0000000000000000  x6  0000000000000000  x7  7f7f7f7f7f7f7f7f
+12-12 11:44:28.723 21009 21009 F DEBUG   :     x8  00000000000000f0  x9  51b722c580677aea  x10 0000000000000001  x11 00000070f8d15720
+12-12 11:44:28.723 21009 21009 F DEBUG   :     x12 0000000010137858  x13 0000000000000001  x14 00036eb37406f500  x15 0000000000800000
+12-12 11:44:28.723 21009 21009 F DEBUG   :     x16 00000070f8d86150  x17 00000070f8d66f80  x18 0000006dc52bc000  x19 00000000000051cf
+12-12 11:44:28.723 21009 21009 F DEBUG   :     x20 00000000000051ff  x21 00000000ffffffff  x22 0000006e50c58000  x23 0000006e50c591b0
+12-12 11:44:28.723 21009 21009 F DEBUG   :     x24 0000000000000c11  x25 00000070f8fa9000  x26 0000006e502e3a00  x27 00000070f8fa9000
+12-12 11:44:28.723 21009 21009 F DEBUG   :     x28 00000070f8fa9000  x29 0000006e356f16a0
+12-12 11:44:28.723 21009 21009 F DEBUG   :     lr  00000070f8cfa96c  sp  0000006e356f1620  pc  00000070f8cfa990  pst 0000000000001000
+12-12 11:44:28.723 21009 21009 F DEBUG   :     esr 0000000092000006  vg  0000000000000002
+12-12 11:44:28.723 21009 21009 F DEBUG   : 29 total frames
+12-12 11:44:28.723 21009 21009 F DEBUG   : backtrace:
+12-12 11:44:28.723 21009 21009 F DEBUG   :       #00 pc 00000000000ca990  /apex/com.android.runtime/lib64/bionic/libc.so (abort+160) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.723 21009 21009 F DEBUG   :       #01 pc 0000000000953888  /apex/com.android.art/lib64/libart.so (art::Runtime::Abort(char const*)+616) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.723 21009 21009 F DEBUG   :       #02 pc 0000000000016438  /apex/com.android.art/lib64/libbase.so (android::base::SetAborter(std::__1::function<void (char const*)>&&)::$_0::__invoke(char const*)+84) (BuildId: 7dc1c498b08b3374928e8d043f574325)
+12-12 11:44:28.723 21009 21009 F DEBUG   :       #03 pc 0000000000015b78  /apex/com.android.art/lib64/libbase.so (android::base::LogMessage::~LogMessage()+556) (BuildId: 7dc1c498b08b3374928e8d043f574325)
+12-12 11:44:28.723 21009 21009 F DEBUG   :       #04 pc 0000000000499b04  /apex/com.android.art/lib64/libart.so (art::Mutex::~Mutex()+260) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.723 21009 21009 F DEBUG   :       #05 pc 00000000000cb660  /apex/com.android.runtime/lib64/bionic/libc.so (__cxa_finalize+224) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.723 21009 21009 F DEBUG   :       #06 pc 00000000000d1b98  /apex/com.android.runtime/lib64/bionic/libc.so (exit+40) (BuildId: 4647c24f12e30f2e52c6d5d23ad03e66)
+12-12 11:44:28.723 21009 21009 F DEBUG   :       #07 pc 0000000000340f10  /data/app/~~2PYPkbGjtJQCDN5LxxOxMw==/org.wynonahaflasher.wynonahaflasher-Q5IXw6i-bh2Cr12cZHVSOw==/lib/arm64/libpython3.11.so (Py_Exit+32)
+12-12 11:44:28.723 21009 21009 F DEBUG   :       #08 pc 0000000000346f30  /data/app/~~2PYPkbGjtJQCDN5LxxOxMw==/org.wynonahaflasher.wynonahaflasher-Q5IXw6i-bh2Cr12cZHVSOw==/lib/arm64/libpython3.11.so
+12-12 11:44:28.723 21009 21009 F DEBUG   :       #09 pc 0000000000346804  /data/app/~~2PYPkbGjtJQCDN5LxxOxMw==/org.wynonahaflasher.wynonahaflasher-Q5IXw6i-bh2Cr12cZHVSOw==/lib/arm64/libpython3.11.so (PyRun_SimpleStringFlags+236)
+12-12 11:44:28.723 21009 21009 F DEBUG   :       #10 pc 000000000000235c  /data/app/~~2PYPkbGjtJQCDN5LxxOxMw==/org.wynonahaflasher.wynonahaflasher-Q5IXw6i-bh2Cr12cZHVSOw==/lib/arm64/libmain_arm64-v8a.so (main+1868) (BuildId: bbdd6d6e7dd31a98760f4ce98cd06932f3ccdfef)
+12-12 11:44:28.723 21009 21009 F DEBUG   :       #11 pc 0000000000067e20  /data/app/~~2PYPkbGjtJQCDN5LxxOxMw==/org.wynonahaflasher.wynonahaflasher-Q5IXw6i-bh2Cr12cZHVSOw==/lib/arm64/libplugins_platforms_qtforandroid_arm64-v8a.so (BuildId: ac547d2afdab9cd7c0627bb9d96c1f2908cab58c)
+12-12 11:44:28.723 21009 21009 F DEBUG   :       #12 pc 0000000000288270  /apex/com.android.art/lib64/libart.so (art_quick_generic_jni_trampoline+144) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.723 21009 21009 F DEBUG   :       #13 pc 0000000000270fc0  /apex/com.android.art/lib64/libart.so (art_quick_invoke_static_stub+640) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.723 21009 21009 F DEBUG   :       #14 pc 00000000006a47c0  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>(art::ArtMethod*, art::Thread*, art::ShadowFrame&, art::Instruction const*, unsigned short, bool, art::JValue*)+2484) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.723 21009 21009 F DEBUG   :       #15 pc 00000000004a1b2c  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>(art::interpreter::SwitchImplContext*)+684) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.723 21009 21009 F DEBUG   :       #16 pc 00000000004b2178  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+8) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.723 21009 21009 F DEBUG   :       #17 pc 000000000001c268  [anon:dalvik-classes.dex extracte...wynonahaflasher-Q5IXw6i-bh2Cr12cZHVSOw==/base.apk] (org.qtproject.qt.android.QtNative.lambda$startApplication$2+0)
+12-12 11:44:28.723 21009 21009 F DEBUG   :       #18 pc 00000000006a477c  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>(art::ArtMethod*, art::Thread*, art::ShadowFrame&, art::Instruction const*, unsigned short, bool, art::JValue*)+2416) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.723 21009 21009 F DEBUG   :       #19 pc 00000000004a1b2c  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>(art::interpreter::SwitchImplContext*)+684) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.723 21009 21009 F DEBUG   :       #20 pc 00000000004b2178  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+8) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.723 21009 21009 F DEBUG   :       #21 pc 000000000001ba54  [anon:dalvik-classes.dex extracte...wynonahaflasher-Q5IXw6i-bh2Cr12cZHVSOw==/base.apk] (org.qtproject.qt.android.QtNative$$ExternalSyntheticLambda3.run+0)
+12-12 11:44:28.723 21009 21009 F DEBUG   :       #22 pc 00000000006a477c  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>(art::ArtMethod*, art::Thread*, art::ShadowFrame&, art::Instruction const*, unsigned short, bool, art::JValue*)+2416) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.723 21009 21009 F DEBUG   :       #23 pc 00000000004a2130  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>(art::interpreter::SwitchImplContext*)+2224) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.723 21009 21009 F DEBUG   :       #24 pc 00000000004b2178  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+8) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.723 21009 21009 F DEBUG   :       #25 pc 000000000001ce50  [anon:dalvik-classes.dex extracte...wynonahaflasher-Q5IXw6i-bh2Cr12cZHVSOw==/base.apk] (org.qtproject.qt.android.QtThread$1.run+0)
+12-12 11:44:28.723 21009 21009 F DEBUG   :       #26 pc 00000000004b1584  /apex/com.android.art/lib64/libart.so (artQuickToInterpreterBridge+1216) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.723 21009 21009 F DEBUG   :       #27 pc 00000000002883a8  /apex/com.android.art/lib64/libart.so (art_quick_to_interpreter_bridge+88) (BuildId: a47994c420371ffbd05d16fc9a15ac9f)
+12-12 11:44:28.723 21009 21009 F DEBUG   :       #28 pc 0000000000004f14  [anon_shmem:dalvik-jit-code-cache] (offset 0x2000000)
+12-12 11:44:28.723 21009 21009 F DEBUG   : Note: To display stack pointer information, use the pbtombstone tool:
+12-12 11:44:28.723 21009 21009 F DEBUG   :         pbtombstone --display-sp tombstone_XX.pb
+12-12 11:44:28.775 21662 21734 W DisconnectHandler: No disconnect change found in the transition, not handling request.
+12-12 11:44:28.810  6867  6867 I adbd    : Remote process closed the socket (on MSG_PEEK)
+12-12 11:44:28.822 21662 21762 D WallpaperService: onVisibilityChanged(true): com.android.systemui.wallpapers.ImageWallpaper$CanvasEngine@4f134db
+12-12 11:44:28.827 19793 24067 I GoLog   : 2026/12/12 04:44:28.827568 from tcp:127.0.0.1:54620 accepted tcp:37.203.128.98:443 [socks -> proxy]
+12-12 11:44:28.828 19793 19824 D XrayController: protectFd(236) = true
+12-12 11:44:28.828 21662 21734 D ShellSplitScreen: startAnimation: transition=7252 isSplitActive=false
+12-12 11:44:28.828 21662 21734 V ShellRecents: RecentsTransitionHandler.startAnimation: no controller found
+12-12 11:44:28.829 21662 21734 V WindowManagerShell: start default transition animation, info = {id=7252 t=CLOSE fromHome=false skipBlurWallpaper=true canAbortByRecents=true f=0x10 vivof=0x1 trk=0 r=[0@Point(0, 0)@mForbidReparentRootInMultiTask=false@mAncestorIsVivoMultiTask=false] c=[{m=CLOSE f=FLAG_CHANGED_INTERACTIVE I=org.wynonahaflasher.wynonahaflasher/org.kivy.android.PythonActivity leash=Surface(name=Task=1005 12-12 11:44:27.756#141615)/@0xd583f98 sb=Rect(0, 0 - 1216, 2640) eb=Rect(0, 0 - 1216, 2640) epz=Point(1216, 2640) d=0 taskParent=-1 winMode=1 userId=0 lastWindowMode= fullscreen fs=1.0 topABounds=Rect(0, 0 - 0, 0) taskRatio=-1.0 aRatioBounds=Rect(0, 0 - 0, 0) needShow=false needRota=true taskFragment=false forceLand=false sensorRotation=-1 isFoCedTask=false acRotation=-1 acResizeable=true mExtraTaskId=-1 mIsFreezeForChild=false isFullscreen=false mTransactionForBarReparent=null vivof=NONE currentPos=Point(0, 0) invisibleBehindStartingSurface=false taskInfoWindowingMode=1 floatingWindowParams=null},{m=TO_FRONT f=SHOW_WALLPAPER|MOVE_TO_TOP|FLAG_CHANGED_INTERACTIVE leash=Surface(name=Task=1 12-12 02:45:25.193#135116)/@0x98393f1 sb=Rect(0, 0 - 1216, 2640) eb=Rect(0, 0 - 1216, 2640) epz=Point(1216, 2640) d=0 taskParent=-1 winMode=1 userId=0 lastWindowMode= fullscreen fs=1.0 topABounds=Rect(0, 0 - 1216, 2640) taskRatio=-1.0 aRatioBounds=Rect(0, 0 - 1216, 2640) needShow=false needRota=false taskFragment=false forceLand=false sensorRotation=0 isFoCedTask=false acRotation=0 acResizeable=true mExtraTaskId=-1 mIsFreezeForChild=false isFullscreen=false mTransactionForBarReparent=null vivof=NONE currentPos=Point(0, 0) invisibleBehindStartingSurface=false taskInfoWindowingMode=1 floatingWindowParams=null},{m=TO_FRONT f=IS_WALLPAPER leash=Surface(name=WallpaperWindowToken{c44ed61} 12-01 07:26:06.182#52)/@0x17f9bd6 sb=Rect(0, 0 - 1216, 2640) eb=Rect(0, 0 - 1216, 2640) epz=Point(1216, 2640) d=0 lastWindowMode= fullscreen fs=1.0 topABounds=Rect(0, 0 - 0, 0) taskRatio=-1.0 aRatioBounds=Rect(0, 0 - 0, 0) needShow=false needRota=true taskFragment=false forceLand=false sensorRotation=-1 isFoCedTask=false acRotation=-1 acResizeable=true mExtraTaskId=-1 mIsFreezeForChild=false isFullscreen=false mTransactionForBarReparent=null vivof=NONE currentPos=Point(0, 0) invisibleBehindStartingSurface=false floatingWindowParams=null}]}
+12-12 11:44:28.829 21662 21734 V WindowManagerShell: loadAnimation: anim=android.view.animation.AnimationSet@42c7e2d animAttr=0x10 type=CLOSE isEntrance=true
+12-12 11:44:28.830 21662 21734 V WindowManagerShell: loadAnimation: anim=android.view.animation.AnimationSet@affd029 animAttr=0x11 type=CLOSE isEntrance=false
+12-12 11:44:29.037 17611 21040 I DropBoxUtil: (REDACTED) Reading dropbox entry with tag %s and timestamp %d
+12-12 11:44:29.041 17611 21040 I DropBoxUtil: (REDACTED) Reading dropbox entry with tag %s and timestamp %d
+12-12 11:44:29.043 17611 21040 I DropBoxUtil: (REDACTED) Reading dropbox entry with tag %s and timestamp %d
+12-12 11:44:29.044 17611 21040 I DropBoxUtil: (REDACTED) Reading dropbox entry with tag %s and timestamp %d
+12-12 11:44:29.049 17611 21040 I PlatformStatsUtil: (REDACTED) Uploading %d dropbox entries to Clearcut
+12-12 11:44:29.060 17611 21040 I DropBoxUtil: (REDACTED) Reading dropbox entry with tag %s and timestamp %d
+12-12 11:44:29.580 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:29.580 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:29.581 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:29.581 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:29.595 21662 21912 W ndroid.systemui: getRealid '26607649' failed, maps empty. return self
+12-12 11:44:29.595 21662 21912 W ndroid.systemui: getRealid '26607642' failed, maps empty. return self
+12-12 11:44:30.602 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:30.602 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:30.602 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:30.603 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:30.631 21662 21912 W ndroid.systemui: getRealid '26607649' failed, maps empty. return self
+12-12 11:44:30.631 21662 21912 W ndroid.systemui: getRealid '26607642' failed, maps empty. return self
+12-12 11:44:31.612 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:31.612 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:31.613 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:31.613 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:31.642 21662 21912 W ndroid.systemui: getRealid '26607649' failed, maps empty. return self
+12-12 11:44:31.642 21662 21912 W ndroid.systemui: getRealid '26607642' failed, maps empty. return self
+12-12 11:44:32.136  8448  8483 D SQLiteQueryBuilder: SELECT _id, title, mime_type, _data, relative_path, duration FROM video WHERE ((((is_pending=0 AND NOT _modifier=4) OR (is_pending=1 AND lower(_data) NOT REGEXP '.*/\.pending-(\d+)-([^/]+)$' AND owner_package_name IN ( 'com.vivo.vivo3rdalgoservice' )))) AND (is_trashed=0) AND (volume_name IN ( 'external_primary' ))) AND ((_id IN ()))
+12-12 11:44:32.631 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:32.631 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:32.631 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:32.631 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:32.655 21662 21912 W ndroid.systemui: getRealid '26607649' failed, maps empty. return self
+12-12 11:44:32.655 21662 21912 W ndroid.systemui: getRealid '26607642' failed, maps empty. return self
+12-12 11:44:33.644 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:33.644 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:33.645 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:33.645 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:33.658 21662 21912 W ndroid.systemui: getRealid '26607649' failed, maps empty. return self
+12-12 11:44:33.659 21662 21912 W ndroid.systemui: getRealid '26607642' failed, maps empty. return self
+12-12 11:44:34.287 17611 21116 I NearbyMediums: Found Fast Ble Advertisements :
+12-12 11:44:34.287 17611 21116 I NearbyMediums: BleAdvertisement { version=2, socketVersion=2, isFast=true, serviceIdHash=null, data=[ 0x23 0x46 0x48 0x45 0x4b 0x11 0x32 0x67 0xef 0xcf 0xb4 0x7d 0x17 0xdf 0x1c 0x3f 0x1b 0x07 0x71 0xfe 0xe7 0x3d 0xc4 ], deviceToken=[ 0xa7 0xc3 ], rxAdvertisement=null } : 1 times.
+12-12 11:44:34.287 17611 21116 I NearbyMediums: Total 1 fast advertisements from 1 unique advertisers.
+12-12 11:44:34.287 17611 21116 I NearbyMediums: Current Tracked Scanning Clients are : {NearbyConnections.EnvironmentMonitor, NearbySharing}
+12-12 11:44:34.661 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:34.661 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:34.661 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:34.661 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:34.682 21662 21912 W ndroid.systemui: getRealid '26607649' failed, maps empty. return self
+12-12 11:44:34.682 21662 21912 W ndroid.systemui: getRealid '26607642' failed, maps empty. return self
+12-12 11:44:35.670 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:35.670 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:35.671 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:35.671 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:35.703 21662 21912 W ndroid.systemui: getRealid '26607649' failed, maps empty. return self
+12-12 11:44:35.704 21662 21912 W ndroid.systemui: getRealid '26607642' failed, maps empty. return self
+12-12 11:44:36.681 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:36.681 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:36.682 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:36.682 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:36.711 21662 21912 W ndroid.systemui: getRealid '26607649' failed, maps empty. return self
+12-12 11:44:36.711 21662 21912 W ndroid.systemui: getRealid '26607642' failed, maps empty. return self
+12-12 11:44:37.693 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:37.693 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:37.694 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:37.694 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:37.722 21662 21912 W ndroid.systemui: getRealid '26607649' failed, maps empty. return self
+12-12 11:44:37.722 21662 21912 W ndroid.systemui: getRealid '26607642' failed, maps empty. return self
+12-12 11:44:38.706 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:38.706 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:38.706 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:38.707 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:38.733 21662 21912 W ndroid.systemui: getRealid '26607649' failed, maps empty. return self
+12-12 11:44:38.733 21662 21912 W ndroid.systemui: getRealid '26607642' failed, maps empty. return self
+12-12 11:44:39.727 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:39.727 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:39.728 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:39.728 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:39.758 21662 21912 W ndroid.systemui: getRealid '26607649' failed, maps empty. return self
+12-12 11:44:39.758 21662 21912 W ndroid.systemui: getRealid '26607642' failed, maps empty. return self
+12-12 11:44:40.739 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:40.739 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:40.739 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:40.739 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:40.763 21662 21912 W ndroid.systemui: getRealid '26607649' failed, maps empty. return self
+12-12 11:44:40.763 21662 21912 W ndroid.systemui: getRealid '26607642' failed, maps empty. return self
+12-12 11:44:41.753 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:41.753 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:41.754 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:41.754 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:41.782 21662 21912 W ndroid.systemui: getRealid '26607649' failed, maps empty. return self
+12-12 11:44:41.782 21662 21912 W ndroid.systemui: getRealid '26607642' failed, maps empty. return self
+12-12 11:44:41.819 21662 21678 W System  : A resource failed to call release. 
+12-12 11:44:41.819 21662 21678 W System  : A resource failed to call release. 
+12-12 11:44:41.819 21662 21678 W System  : A resource failed to call release. 
+12-12 11:44:41.819 21662 21678 W System  : A resource failed to call release. 
+12-12 11:44:42.766 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:42.766 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:42.767 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:42.767 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:42.788 21662 21912 W ndroid.systemui: getRealid '26607649' failed, maps empty. return self
+12-12 11:44:42.788 21662 21912 W ndroid.systemui: getRealid '26607642' failed, maps empty. return self
+12-12 11:44:43.781 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:43.781 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:43.781 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:43.781 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:43.798 21662 21912 W ndroid.systemui: getRealid '26607649' failed, maps empty. return self
+12-12 11:44:43.799 21662 21912 W ndroid.systemui: getRealid '26607642' failed, maps empty. return self
+12-12 11:44:44.288 17611 21116 I NearbyMediums: No BLE Fast/GATT advertisements found in the latest cycle.
+12-12 11:44:44.289 17611 21116 I NearbyMediums: Current Tracked Scanning Clients are : {NearbyConnections.EnvironmentMonitor, NearbySharing}
+12-12 11:44:44.297 17611  4398 I NearbyConnections: Processing lost BlePeripheral BlePeripheral{advertisement=BleAdvertisement { version=2, socketVersion=2, isFast=true, serviceIdHash=null, data=[ 0x23 0x46 0x48 0x45 0x4b 0x11 0x32 0x67 0xef 0xcf 0xb4 0x7d 0x17 0xdf 0x1c 0x3f 0x1b 0x07 0x71 0xfe 0xe7 0x3d 0xc4 ], deviceToken=[ 0xa7 0xc3 ], rxAdvertisement=null }, dctAdvertisement=null, address=null, psm=0, deviceToken=<ByteString@3423c89 size=2 contents="\247\303">, isSecondProfile=false, rxInstantConnectionAdv=null}.
+12-12 11:44:44.298 17611  4398 I NearbyConnections: Lost BleEndpoint for BlePeripheral BlePeripheral{advertisement=BleAdvertisement { version=2, socketVersion=2, isFast=true, serviceIdHash=null, data=[ 0x23 0x46 0x48 0x45 0x4b 0x11 0x32 0x67 0xef 0xcf 0xb4 0x7d 0x17 0xdf 0x1c 0x3f 0x1b 0x07 0x71 0xfe 0xe7 0x3d 0xc4 ], deviceToken=[ 0xa7 0xc3 ], rxAdvertisement=null }, dctAdvertisement=null, address=null, psm=0, deviceToken=<ByteString@3423c89 size=2 contents="\247\303">, isSecondProfile=false, rxInstantConnectionAdv=null} (with EndpointId FHEK and EndpointInfo [ 0x32 0x67 0xef 0xcf 0xb4 0x7d 0x17 0xdf 0x1c 0x3f 0x1b 0x07 0x71 0xfe 0xe7 0x3d 0xc4 ]).
+12-12 11:44:44.302 17611  4398 I NearbyConnections: ClientProxy(126119804) reporting onEndpointLost(FHEK)
+12-12 11:44:44.309 17611  7688 I NearbySharing: NearbySharing Internal event EndpointLost(endpointId=FHEK)
+12-12 11:44:44.793 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:44.793 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:44.794 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:44.794 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:44.807 21662 21912 W ndroid.systemui: getRealid '26607649' failed, maps empty. return self
+12-12 11:44:44.807 21662 21912 W ndroid.systemui: getRealid '26607642' failed, maps empty. return self
+12-12 11:44:45.817 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:45.817 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:45.817 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:45.818 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:45.836 21662 21912 W ndroid.systemui: getRealid '26607649' failed, maps empty. return self
+12-12 11:44:45.836 21662 21912 W ndroid.systemui: getRealid '26607642' failed, maps empty. return self
+12-12 11:44:46.742 19793 24067 I GoLog   : 2026/12/12 04:44:46.742424 from udp:127.0.0.1:35885 accepted udp:142.251.153.119:443 [socks -> proxy]
+12-12 11:44:46.823 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:46.823 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:46.824 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:46.824 21662 21662 W libc    : Access denied finding property "sys.boot.reason"
+12-12 11:44:46.847 21662 21912 W ndroid.systemui: getRealid '26607649' failed, maps empty. return self
+12-12 11:44:46.848 21662 21912 W ndroid.systemui: getRealid '26607642' failed, maps empty. return self
+12-12 11:44:47.790  6867  6867 I adbd    : adbd service requested 'shell,v2,TERM=xterm-256color:export ANDROID_LOG_TAGS="''"; exec logcat '-d''

@@ -1,0 +1,20 @@
+12-12 11:06:51.567 26140 26140 I Zygote  : Process 26140 created for org.wynonahaflasher.wynonahaflasher
+12-12 11:06:51.567 26140 26140 I wynonahaflasher: Late-enabling -Xcheck:jni
+12-12 11:06:51.599 26140 26140 I wynonahaflasher: Using generational CollectorTypeCC GC.
+12-12 11:06:51.646 21662 21748 I Surface : Creating surface for consumer VRI[wynonahaflasher]#97(BLAST Consumer)97 with slotExpansion=1 for 64 slots
+12-12 11:06:51.653 26140 27656 I GameManager: __progname=org.wynonahaflasher.wynonahaflasher
+12-12 11:06:51.680 26140 27656 I VpsoCache: VpsoCache.NotAvailable path=/system/etc/shaders_cache/org.wynonahaflasher.wynonahaflasher.vpso_cache
+12-12 11:06:51.680 26140 27656 I ShaderCache: No prewarm pipeline cache available for org.wynonahaflasher.wynonahaflasher
+12-12 11:06:51.680 26140 27656 I VpsoCache: VpsoCache.NotAvailable path=/system/etc/shaders_cache/org.wynonahaflasher.wynonahaflasher.vpso_cache
+12-12 11:06:51.724 26140 27682 E AndroidRuntime: FATAL EXCEPTION: qtMainLoopThread
+12-12 11:06:51.724 26140 27682 E AndroidRuntime: Process: org.wynonahaflasher.wynonahaflasher, PID: 26140
+12-12 11:06:51.724 26140 27682 E AndroidRuntime: java.lang.UnsatisfiedLinkError: dlopen failed: library "libpython3.11.so" not found: needed by /data/app/~~d8WPhJD2ffGFtQviJvBF3w==/org.wynonahaflasher.wynonahaflasher-TkHZzSIpKK6ZOaJKx1CoTw==/lib/arm64/libshiboken6.abi3.so in namespace clns-9
+12-12 11:06:51.724 26140 27682 E AndroidRuntime: 	at java.lang.Runtime.load0(Runtime.java:963)
+12-12 11:06:51.724 26140 27682 E AndroidRuntime: 	at java.lang.System.load(System.java:1728)
+12-12 11:06:51.724 26140 27682 E AndroidRuntime: 	at org.qtproject.qt.android.QtLoader.loadLibraryHelper(QtLoader.java:534)
+12-12 11:06:51.724 26140 27682 E AndroidRuntime: 	at org.qtproject.qt.android.QtLoader.lambda$loadLibraries$1$org-qtproject-qt-android-QtLoader(QtLoader.java:621)
+12-12 11:06:51.724 26140 27682 E AndroidRuntime: 	at org.qtproject.qt.android.QtLoader$$ExternalSyntheticLambda0.run(D8$$SyntheticClass:0)
+12-12 11:06:51.724 26140 27682 E AndroidRuntime: 	at org.qtproject.qt.android.QtThread.lambda$run$0(QtThread.java:57)
+12-12 11:06:51.724 26140 27682 E AndroidRuntime: 	at org.qtproject.qt.android.QtThread$$ExternalSyntheticLambda0.run(D8$$SyntheticClass:0)
+12-12 11:06:51.724 26140 27682 E AndroidRuntime: 	at org.qtproject.qt.android.QtThread$1.run(QtThread.java:25)
+12-12 11:06:51.724 26140 27682 E AndroidRuntime: 	at java.lang.Thread.run(Thread.java:1571)
