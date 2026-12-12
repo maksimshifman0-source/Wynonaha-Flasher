@@ -212,7 +212,6 @@ jobs:
           cp "$PS_WHEEL" "$PS_WHEEL_ABI"
           cp "$SB_WHEEL" "$SB_WHEEL_ABI"
           pyside6-android-deploy --name WynonahaFlasher -f --verbose \
-            --arch arm64-v8a \
             --wheel-pyside "$PS_WHEEL_ABI" --wheel-shiboken "$SB_WHEEL_ABI" \
             --ndk-path "$NDK_DIR" --sdk-path "$SDK_DIR"
 
