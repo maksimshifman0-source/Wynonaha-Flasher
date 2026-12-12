@@ -162,21 +162,39 @@ jobs:
           python-version: "3.12"
 
       - name: Install dependencies
-        run: pip install -r requirements.txt pyside6 pyside6-android-deploy
+        run: pip install -r requirements.txt pyside6 qtpip Cython
+
+      - name: Download NDK and SDK
+        run: |
+          git clone --depth 1 https://code.qt.io/pyside/pyside-setup
+          cd pyside-setup
+          python tools/cross_compile_android/main.py --download-only --skip-update --auto-accept-license
+
+      - name: Download Android wheels
+        run: |
+          mkdir wheels
+          cd wheels
+          qtpip download PySide6 --android --arch aarch64
+          qtpip download shiboken6 --android --arch aarch64
 
       - name: Prepare entry point
         run: cp run.py main.py
 
       - name: Build APK
-        run: pyside6-android-deploy --name WynonahaFlasher --pyversion 3.12
+        run: |
+          pyside6-android-deploy --name WynonahaFlasher -f --verbose \
+            --wheel-pyside=$(ls wheels/PySide6*.whl | head -1) \
+            --wheel-shiboken=$(ls wheels/shiboken6*.whl | head -1)
 
       - name: Collect APK
+        if: always()
         run: |
           mkdir -p dist
           find . -name "*.apk" -not -path "./.git/*" -exec cp {} dist/ \;
-          ls -la dist/
+          ls -la dist/ || true
 
       - name: Upload APK artifact
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: android-apk
