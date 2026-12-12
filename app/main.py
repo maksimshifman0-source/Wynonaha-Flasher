@@ -582,7 +582,7 @@ class MainWindow(QMainWindow):
             self.setMinimumSize(360, 480)
         if PHONE_PREVIEW:
             _scr = QApplication.primaryScreen().availableGeometry()
-            self.resize(360, min(780, _scr.height() - 40))
+            self.resize(450, min(1010, _scr.height() - 40))
         self.settings = self.load_settings()
         self.apply_theme(self.settings.get("theme", "dark"))
         geo = self.settings.get("window_geometry")
@@ -633,6 +633,8 @@ class MainWindow(QMainWindow):
 
         self.create_custom_tab()
         self.create_settings_tab()
+        for _l in self.findChildren(QLabel):
+            _l.setWordWrap(True)
 
         status_layout = QHBoxLayout()
         self.status_label = QLabel("Готово.")
