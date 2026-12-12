@@ -234,6 +234,9 @@ CATALOG_URL_DEFAULT = ""
 GITHUB_TOKEN_DEFAULT = ""
 
 # --- 1. КЛАСС ДЛЯ ОПРЕДЕЛЕНИЯ ЧИПА ---
+IS_ANDROID = bool(os.environ.get("ANDROID_ARGUMENT"))
+
+
 class ChipDetector(QThread):
     result_ready = Signal(str, str, bool)
     def __init__(self, port, description):
@@ -482,15 +485,17 @@ class ImageViewer(QDialog):
     def __init__(self, image_path, parent=None):
         super().__init__(parent)
         self.setWindowTitle("Просмотр схемы")
-        self.setMinimumSize(1000, 640)
+        if not IS_ANDROID:
+            self.setMinimumSize(1000, 640)
         self._settings = QSettings("Wynonaha", "Flasher")
-        _scr = QApplication.primaryScreen().availableGeometry()
-        _geom = self._settings.value("win/geom")
-        if _geom is not None:
-            self.restoreGeometry(_geom)
-        else:
-            self.resize(min(1200, _scr.width() - 40), min(760, _scr.height() - 40))
-        self.resize(1075, 700)
+        if not IS_ANDROID:
+            _scr = QApplication.primaryScreen().availableGeometry()
+            _geom = self._settings.value("win/geom")
+            if _geom is not None:
+                self.restoreGeometry(_geom)
+            else:
+                self.resize(min(1200, _scr.width() - 40), min(760, _scr.height() - 40))
+            self.resize(1075, 700)
         self.scale_factor = 1.0
         self.last_pos = None
 
@@ -568,12 +573,15 @@ class MainWindow(QMainWindow):
         _logo = os.path.join(RES_ROOT, "assets", "logo.png")
         if os.path.exists(_logo):
             self.setWindowIcon(QIcon(_logo))
-        self.resize(1289, 800)
-        self.setMinimumWidth(1289)
+        if not IS_ANDROID:
+            self.resize(1289, 800)
+            self.setMinimumWidth(1289)
+        else:
+            self.setMinimumSize(360, 480)
         self.settings = self.load_settings()
         self.apply_theme(self.settings.get("theme", "dark"))
         geo = self.settings.get("window_geometry")
-        if geo:
+        if geo and not IS_ANDROID:
             try:
                 self.restoreGeometry(QByteArray.fromHex(geo.encode()))
             except Exception:
@@ -625,7 +633,8 @@ class MainWindow(QMainWindow):
         self.status_label = QLabel("Готово.")
         self.progress_bar = QProgressBar()
         self.progress_bar.setValue(0)
-        self.progress_bar.setFixedWidth(300)
+        if not IS_ANDROID:
+            self.progress_bar.setFixedWidth(300)
         self.progress_bar.hide()
         status_layout.addWidget(self.status_label)
         status_layout.addStretch()
@@ -3083,7 +3092,8 @@ class MainWindow(QMainWindow):
                 img_path = os.path.join(FIRMWARE_DIR, img_name)
                 if os.path.exists(img_path):
                     btn = QToolButton()
-                    btn.setFixedSize(120, 120)
+                    _tile = 96 if IS_ANDROID else 120
+                    btn.setFixedSize(_tile, _tile)
                     btn.setIcon(QIcon(img_path))
                     btn.setIconSize(QSize(110, 110))
                     btn.clicked.connect(lambda checked=False, p=img_path: self.open_image_viewer(p))
