@@ -165,7 +165,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install dependencies
-        run: pip install -r requirements.txt pyside6 qtpip==0.1.4 Cython
+        run: pip install -r requirements.txt pyside6 qtpip==0.1.4 Cython jinja2 requests pyyaml
 
       - name: Download NDK and SDK
         run: |
