@@ -751,7 +751,7 @@ class MainWindow(QMainWindow):
     def create_flash_tab(self):
         tab = QWidget()
         layout = QVBoxLayout(tab)
-        h_split = QSplitter(Qt.Horizontal)
+        h_split = QSplitter(Qt.Vertical if IS_ANDROID else Qt.Horizontal)
 
         # ЛЕВАЯ ПОЛОВИНА: сверху прошивки с фильтрами, снизу карточка
         left_split = QSplitter(Qt.Vertical)
