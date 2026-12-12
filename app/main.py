@@ -768,7 +768,7 @@ class MainWindow(QMainWindow):
                 w.setStyleSheet(style)
         cw = getattr(self, "_card_widget", None)
         if cw is not None:
-            cw.setStyleSheet(f"background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #2ecc71, stop:0.012 #2ecc71, stop:0.02 {T['card_bg']}, stop:1 {T['card_bg']}); border-radius: 8px; padding: 10px;")
+            cw.setStyleSheet(f"background-color: {T['card_bg']}; border-radius: 8px; padding: 10px;")
         _s("card_title", "font-size: 17px; font-weight: bold; color: #2ecc71;")
         _s("card_desc", f"background-color: {T['card_bg']}; color: {T['card_text']}; border: none;")
         _s("flash_log", f"background-color: {T['flashlog_bg']}; color: {T['flashlog_fg']};")
@@ -950,7 +950,7 @@ class MainWindow(QMainWindow):
         # КАРТОЧКА: описание, кнопки, лог
         card_widget = QWidget()
         card_layout = QVBoxLayout(card_widget)
-        card_widget.setStyleSheet(f"background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #2ecc71, stop:0.012 #2ecc71, stop:0.02 {self.T['card_bg']}, stop:1 {self.T['card_bg']}); border-radius: 8px; padding: 10px;")
+        card_widget.setStyleSheet(f"background-color: {self.T['card_bg']}; border-radius: 8px; padding: 10px;")
         self._card_widget = card_widget
         header_layout = QHBoxLayout()
         self.card_title = QLabel("Выбери прошивку")
