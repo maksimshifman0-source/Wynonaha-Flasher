@@ -160,12 +160,17 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      # Android-версия PySide6 поддерживает только Python 3.10/3.11
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.11"
 
       - name: Install dependencies
-        run: pip install -r requirements.txt pyside6 qtpip==0.1.4 Cython jinja2 requests pyyaml
+        run: |
+          pip install -r requirements.txt "pyside6==6.11.1" pkginfo
+          ANDROID_REQ="$(python -c "import PySide6, os; print(os.path.join(os.path.dirname(PySide6.__file__), 'scripts', 'requirements-android.txt'))")"
+          echo "Устанавливаю $ANDROID_REQ"
+          pip install -r "$ANDROID_REQ"
 
       - name: Download NDK and SDK
         run: |
@@ -177,19 +182,29 @@ jobs:
 
       - name: Download Android wheels
         run: |
-          mkdir wheels
-          cd wheels
-          qtpip download PySide6 --android --arch aarch64
-          qtpip download shiboken6 --android --arch aarch64
+          mkdir wheels && cd wheels
+          base=https://download.qt.io/official_releases/QtForPython
+          PS_WHEEL=$(curl -s "$base/pyside6/" | grep -o 'Py[Ss]ide6[^"]*6\.11\.1[^"]*cp311-cp311-android_aarch64\.whl' | sort -u | head -1)
+          SB_WHEEL=$(curl -s "$base/shiboken6/" | grep -o '[Ss]hiboken6[^"]*6\.11\.1[^"]*cp311-cp311-android_aarch64\.whl' | sort -u | head -1)
+          echo "PySide6 wheel: $PS_WHEEL"
+          echo "Shiboken6 wheel: $SB_WHEEL"
+          test -n "$PS_WHEEL" && test -n "$SB_WHEEL"
+          curl -fLO "$base/pyside6/$PS_WHEEL"
+          curl -fLO "$base/shiboken6/$SB_WHEEL"
+          ls -la
 
       - name: Prepare entry point
         run: cp run.py main.py
 
       - name: Build APK
         run: |
+          NDK_DIR=$(ls -d ~/.pyside6_android_deploy/android-ndk/android-ndk-* | head -1)
+          SDK_DIR=~/.pyside6_android_deploy/android-sdk
+          PS_WHEEL=$(ls wheels/*.whl | grep -i pyside6 | head -1)
+          SB_WHEEL=$(ls wheels/*.whl | grep -i shiboken6 | head -1)
           pyside6-android-deploy --name WynonahaFlasher -f --verbose \
-            --wheel-pyside=$(ls wheels/PySide6*.whl | head -1) \
-            --wheel-shiboken=$(ls wheels/shiboken6*.whl | head -1)
+            --wheel-pyside "$PS_WHEEL" --wheel-shiboken "$SB_WHEEL" \
+            --ndk-path "$NDK_DIR" --sdk-path "$SDK_DIR"
 
       - name: Collect APK
         if: always()
