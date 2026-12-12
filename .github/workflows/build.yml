@@ -223,7 +223,10 @@ jobs:
         if: always()
         run: |
           mkdir -p dist
-          find . -name "*.apk" -not -path "./.git/*" -exec cp {} dist/ \;
+          # тулза может оставить APK где угодно — ищем по всему рабочему каталогу
+          find . -name "*.apk" -not -path "./.git/*" -exec cp -v {} dist/ \;
+          # на всякий случай покажем, что где лежит
+          find . -maxdepth 3 -type d -not -path "./.git*" | sort
           ls -la dist/ || true
 
       - name: Upload APK artifact
