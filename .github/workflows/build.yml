@@ -172,12 +172,18 @@ jobs:
           echo "Устанавливаю $ANDROID_REQ"
           pip install -r "$ANDROID_REQ"
 
+      - name: Cache NDK and SDK
+        uses: actions/cache@v4
+        with:
+          path: ~/.pyside6_android_deploy
+          key: pyside-android-ndk-sdk-6.11.1
+
       - name: Download NDK and SDK
         run: |
-          git clone --depth 1 --branch 6.11.1 https://code.qt.io/pyside/pyside-setup
-          pip install -r pyside-setup/requirements.txt
-          pip install -r pyside-setup/tools/cross_compile_android/requirements.txt
-          cd pyside-setup
+          git clone --depth 1 --branch 6.11.1 https://code.qt.io/pyside/pyside-setup /tmp/pyside-setup
+          pip install -r /tmp/pyside-setup/requirements.txt
+          pip install -r /tmp/pyside-setup/tools/cross_compile_android/requirements.txt
+          cd /tmp/pyside-setup
           python tools/cross_compile_android/main.py --download-only --skip-update --auto-accept-license
 
       - name: Download Android wheels
