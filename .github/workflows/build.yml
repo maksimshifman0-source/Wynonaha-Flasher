@@ -208,7 +208,8 @@ jobs:
 
       - name: Build APK
         run: |
-          set -o pipefail
+          sudo apt-get update -qq && sudo apt-get install -y -qq autoconf automake libtool pkg-config m4
+set -o pipefail
           NDK_DIR=$(ls -d ~/.pyside6_android_deploy/android-ndk/android-ndk-* | head -1)
           SDK_DIR=~/.pyside6_android_deploy/android-sdk
           PS_WHEEL=$(ls wheels/*.whl | grep -i pyside6 | head -1)
