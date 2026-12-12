@@ -169,7 +169,9 @@ jobs:
 
       - name: Download NDK and SDK
         run: |
-          git clone --depth 1 https://code.qt.io/pyside/pyside-setup
+          git clone --depth 1 --branch 6.11.1 https://code.qt.io/pyside/pyside-setup
+          pip install -r pyside-setup/requirements.txt
+          pip install -r pyside-setup/tools/cross_compile_android/requirements.txt
           cd pyside-setup
           python tools/cross_compile_android/main.py --download-only --skip-update --auto-accept-license
 
