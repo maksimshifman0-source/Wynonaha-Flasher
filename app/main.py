@@ -928,8 +928,11 @@ class MainWindow(QMainWindow):
             _orig_add = self.catalog_list.addItem
             def _num_add(item):
                 _num_state["n"] += 1
-                _txt = item.text() if hasattr(item, "text") else str(item)
-                _orig_add(f"{_num_state['n']}. {_txt}")
+                if hasattr(item, "setText"):
+                    item.setText(f"{_num_state['n']}. {item.text()}")
+                    _orig_add(item)
+                else:
+                    _orig_add(f"{_num_state['n']}. {item}")
             self.catalog_list.addItem = _num_add
             _orig_clear = self.catalog_list.clear
             def _num_clear():
