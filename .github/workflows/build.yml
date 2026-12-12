@@ -182,15 +182,19 @@ jobs:
 
       - name: Download Android wheels
         run: |
-          mkdir wheels && cd wheels
-          base=https://download.qt.io/official_releases/QtForPython
-          PS_WHEEL=$(curl -s "$base/pyside6/" | grep -o 'Py[Ss]ide6[^"]*6\.11\.1[^"]*cp311-cp311-android_aarch64\.whl' | sort -u | head -1)
-          SB_WHEEL=$(curl -s "$base/shiboken6/" | grep -o '[Ss]hiboken6[^"]*6\.11\.1[^"]*cp311-cp311-android_aarch64\.whl' | sort -u | head -1)
-          echo "PySide6 wheel: $PS_WHEEL"
-          echo "Shiboken6 wheel: $SB_WHEEL"
-          test -n "$PS_WHEEL" && test -n "$SB_WHEEL"
-          curl -fLO "$base/pyside6/$PS_WHEEL"
-          curl -fLO "$base/shiboken6/$SB_WHEEL"
+          mkdir -p wheels && cd wheels
+          PS_WHEEL="pyside6-6.11.1-6.11.1-cp311-cp311-android_aarch64.whl"
+          SB_WHEEL="shiboken6-6.11.1-6.11.1-cp311-cp311-android_aarch64.whl"
+          for base in https://download.qt.io/official_releases/QtForPython https://mirror.yandex.ru/mirrors/qt.io/official_releases/QtForPython; do
+            echo "Пробую зеркало: $base"
+            if curl -fLO "$base/pyside6/$PS_WHEEL" && curl -fLO "$base/shiboken6/$SB_WHEEL"; then
+              break
+            fi
+            rm -f "$PS_WHEEL" "$SB_WHEEL"
+          done
+          # защита от «скачался HTML вместо колеса»: pyside6 должен быть тяжелее 10 МБ
+          test -s "$PS_WHEEL" && test -s "$SB_WHEEL"
+          test $(stat -c%s "$PS_WHEEL") -gt 10000000
           ls -la
 
       - name: Prepare entry point
