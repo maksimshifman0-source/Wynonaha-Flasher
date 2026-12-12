@@ -2,7 +2,7 @@ import sys
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QApplication, QWidget, QHBoxLayout, QVBoxLayout, QLabel, QLineEdit,
-    QListWidget, QPlainTextEdit, QPushButton, QStackedWidget, QButtonGroup, QFrame,
+    QListWidget, QPlainTextEdit, QPushButton, QStackedWidget, QButtonGroup, QFrame, QMessageBox,
 )
 
 BOARDS = [
@@ -239,9 +239,22 @@ class MainWindow(QWidget):
         self.stack.setCurrentIndex(2)
 
 
-if __name__ == "__main__":
+def run():
     app = QApplication(sys.argv)
     app.setStyleSheet(QSS)
     w = MainWindow()
     w.show()
     sys.exit(app.exec())
+
+
+if __name__ == "__main__":
+    try:
+        run()
+    except Exception:
+        import traceback
+        err = traceback.format_exc()
+        app = QApplication.instance() or QApplication(sys.argv)
+        box = QMessageBox()
+        box.setWindowTitle("Ошибка запуска")
+        box.setText(err)
+        box.exec()
