@@ -234,7 +234,9 @@ CATALOG_URL_DEFAULT = ""
 GITHUB_TOKEN_DEFAULT = ""
 
 # --- 1. КЛАСС ДЛЯ ОПРЕДЕЛЕНИЯ ЧИПА ---
-IS_ANDROID = bool(os.environ.get("ANDROID_ARGUMENT"))
+ANDROID_REAL = bool(os.environ.get("ANDROID_ARGUMENT"))
+IS_ANDROID = ANDROID_REAL or os.environ.get("WYNONAHA_PHONE_PREVIEW") == "1"
+PHONE_PREVIEW = IS_ANDROID and not ANDROID_REAL
 
 
 class ChipDetector(QThread):
@@ -578,6 +580,9 @@ class MainWindow(QMainWindow):
             self.setMinimumWidth(1289)
         else:
             self.setMinimumSize(360, 480)
+        if PHONE_PREVIEW:
+            _scr = QApplication.primaryScreen().availableGeometry()
+            self.resize(360, min(780, _scr.height() - 40))
         self.settings = self.load_settings()
         self.apply_theme(self.settings.get("theme", "dark"))
         geo = self.settings.get("window_geometry")
