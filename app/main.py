@@ -286,26 +286,19 @@ ANDROID_REAL = bool(os.environ.get("ANDROID_ARGUMENT"))
 IS_ANDROID = ANDROID_REAL or os.environ.get("WYNONAHA_PHONE_PREVIEW") == "1"
 PHONE_PREVIEW = IS_ANDROID and not ANDROID_REAL
 
-# Android: достаём каталог прошивок из assets APK в домашнюю папку
+# Android: каталог прошивок вшит в код (catalog_data.py) — распаковываем в домашнюю папку
 if IS_ANDROID and not os.path.isfile(os.path.join(FIRMWARE_DIR, "catalog.json")):
     try:
-        from PySide6.QtCore import QFile as _QFile
+        from catalog_data import CATALOG_JSON
         _home_fw = os.path.join(os.path.expanduser("~"), "firmware")
         os.makedirs(_home_fw, exist_ok=True)
         _out = os.path.join(_home_fw, "catalog.json")
-        for _path in ("assets:/catalog.json", "assets:/app/catalog.json"):
-            _qf = _QFile(_path)
-            if _qf.exists() and _qf.open(_QFile.ReadOnly):
-                with open(_out, "wb") as f:
-                    f.write(bytes(_qf.readAll()))
-                _qf.close()
-                FIRMWARE_DIR = _home_fw
-                print("Каталог прошивок извлечён из assets:", _path, "->", _out)
-                break
-        else:
-            print("catalog.json в assets не найден ни по одному пути")
+        with open(_out, "w", encoding="utf-8") as f:
+            f.write(CATALOG_JSON)
+        FIRMWARE_DIR = _home_fw
+        print("Каталог прошивок восстановлен из вшитых данных:", _out)
     except Exception as _e:
-        print("Не удалось извлечь каталог из assets:", _e)
+        print("Не удалось восстановить каталог из catalog_data:", _e)
 
 
 class ChipDetector(QThread):
