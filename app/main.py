@@ -674,6 +674,17 @@ class MainWindow(QMainWindow):
         QApplication.instance().installEventFilter(self)
         self.setWindowTitle("Wynonaha Flasher")
         _logo = os.path.join(RES_ROOT, "assets", "logo.png")
+        if not os.path.exists(_logo):
+            for _root in (RES_ROOT, os.path.dirname(RES_ROOT), os.path.dirname(os.path.abspath(__file__))):
+                try:
+                    for _dirpath, _dirnames, _filenames in os.walk(_root):
+                        if "logo.png" in _filenames:
+                            _logo = os.path.join(_dirpath, "logo.png")
+                            break
+                    if os.path.exists(_logo):
+                        break
+                except Exception:
+                    pass
         if os.path.exists(_logo):
             self.setWindowIcon(QIcon(_logo))
         if not IS_ANDROID:
@@ -1023,37 +1034,55 @@ class MainWindow(QMainWindow):
         card_layout = QVBoxLayout(card_widget)
         card_widget.setStyleSheet(f"background-color: {self.T['card_bg']}; border-radius: 8px; padding: 10px;")
         self._card_widget = card_widget
-        header_layout = QHBoxLayout()
+        header_layout = QVBoxLayout()
+        header_layout.setSpacing(4)
         self.card_title = QLabel("Выбери прошивку")
         self.card_title.setWordWrap(True)
         self.card_title.setStyleSheet("font-size: 17px; font-weight: bold; color: #2ecc71;")
-        header_layout.addWidget(self.card_title, 1)
+        header_layout.addWidget(self.card_title)
         self.btn_edit_selected = QPushButton("Изменить")
-        self.btn_edit_selected.setStyleSheet("background-color: #d35400; color: white; font-weight: bold; padding: 2px 5px;")
+        self.btn_edit_selected.setStyleSheet("background-color: #d35400; color: white; font-weight: bold; padding: 6px 10px;")
+        self.btn_edit_selected.setMinimumHeight(36)
         self.btn_edit_selected.hide()
         self.btn_edit_selected.clicked.connect(self.edit_current_fw)
-        header_layout.addWidget(self.btn_edit_selected)
         self.btn_to_draft = QPushButton("В черновики")
-        self.btn_to_draft.setStyleSheet("background-color: #8e7a1e; color: white; font-weight: bold; padding: 2px 5px;")
+        self.btn_to_draft.setStyleSheet("background-color: #8e7a1e; color: white; font-weight: bold; padding: 6px 10px;")
+        self.btn_to_draft.setMinimumHeight(36)
         self.btn_to_draft.hide()
         self.btn_to_draft.clicked.connect(self.to_draft_current)
-        header_layout.addWidget(self.btn_to_draft)
         self.btn_del_selected = QPushButton("Удалить")
-        self.btn_del_selected.setStyleSheet("background-color: #c0392b; color: white; font-weight: bold; padding: 2px 5px;")
+        self.btn_del_selected.setStyleSheet("background-color: #c0392b; color: white; font-weight: bold; padding: 6px 10px;")
+        self.btn_del_selected.setMinimumHeight(36)
         self.btn_del_selected.hide()
         self.btn_del_selected.clicked.connect(self.delete_current_fw)
-        header_layout.addWidget(self.btn_del_selected)
         self.btn_fav = QPushButton("В избранное")
-        self.btn_fav.setStyleSheet("background-color: #b8860b; color: white; font-weight: bold; padding: 2px 5px;")
+        self.btn_fav.setStyleSheet("background-color: #b8860b; color: white; font-weight: bold; padding: 6px 10px;")
+        self.btn_fav.setMinimumHeight(36)
         self.btn_fav.hide()
         self.btn_fav.clicked.connect(self.toggle_favorite)
-        header_layout.addWidget(self.btn_fav)
         self.btn_del_user = QPushButton("Удалить сборку")
-        self.btn_del_user.setStyleSheet("background-color: #c0392b; color: white; font-weight: bold; padding: 2px 5px;")
+        self.btn_del_user.setStyleSheet("background-color: #c0392b; color: white; font-weight: bold; padding: 6px 10px;")
+        self.btn_del_user.setMinimumHeight(36)
         self.btn_del_user.hide()
         self.btn_del_user.clicked.connect(self.delete_user_fw)
-        header_layout.addWidget(self.btn_del_user)
-        header_layout.addStretch()
+        _btns = (self.btn_edit_selected, self.btn_to_draft, self.btn_del_selected, self.btn_fav, self.btn_del_user)
+        if IS_ANDROID:
+            from PySide6.QtWidgets import QGridLayout
+            _grid = QGridLayout()
+            _grid.setHorizontalSpacing(6)
+            _grid.setVerticalSpacing(6)
+            for _i, _b in enumerate(_btns):
+                _grid.addWidget(_b, _i // 2, _i % 2)
+            _grid.setColumnStretch(0, 1)
+            _grid.setColumnStretch(1, 1)
+            header_layout.addLayout(_grid)
+        else:
+            _row = QHBoxLayout()
+            _row.setSpacing(6)
+            for _b in _btns:
+                _row.addWidget(_b)
+            _row.addStretch()
+            header_layout.addLayout(_row)
         card_layout.addLayout(header_layout)
         self.card_author = QLabel("")
         card_layout.addWidget(self.card_author)
@@ -3801,6 +3830,14 @@ if __name__ == "__main__":
         from PySide6.QtWidgets import QInputDialog, QLineEdit
 
         app = QApplication(sys.argv)
+        def _relax_min_widths():
+            for _w in QApplication.allWidgets():
+                try:
+                    if _w.minimumWidth() > 400:
+                        _w.setMinimumWidth(0)
+                except Exception:
+                    pass
+        QTimer.singleShot(500, _relax_min_widths)
         app.installEventFilter(_back_filter)
         pwd, ok = QInputDialog.getText(None, "Админ-режим Wynonaha", "Введите пароль администратора:", QLineEdit.Password)
         if ok and hashlib.sha256(pwd.encode()).hexdigest() == ADMIN_PASSWORD_HASH:
@@ -3815,6 +3852,14 @@ if __name__ == "__main__":
         except FileNotFoundError:
             pass
         app = QApplication(sys.argv)
+        def _relax_min_widths():
+            for _w in QApplication.allWidgets():
+                try:
+                    if _w.minimumWidth() > 400:
+                        _w.setMinimumWidth(0)
+                except Exception:
+                    pass
+        QTimer.singleShot(500, _relax_min_widths)
         app.installEventFilter(_back_filter)
 
     win = MainWindow()
