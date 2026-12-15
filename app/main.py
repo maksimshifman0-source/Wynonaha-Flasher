@@ -38,15 +38,6 @@ class _BackFilter(_QObject):
         return None
 
     def eventFilter(self, obj, ev):
-        if ev.type() == _QEvent.KeyPress and ev.key() == _Qt.Key_Back:
-            ev.accept()
-            try:
-                android = self._android()
-                if android is not None:
-                    android.context().callMethod("moveTaskToBack", "(Z)Z", True)
-            except Exception:
-                pass
-            return True
         if ev.type() == _QEvent.Close:
             try:
                 android = self._android()
@@ -322,6 +313,13 @@ GITHUB_TOKEN_DEFAULT = ""
 ANDROID_REAL = bool(os.environ.get("ANDROID_ARGUMENT"))
 IS_ANDROID = ANDROID_REAL or os.environ.get("WYNONAHA_PHONE_PREVIEW") == "1"
 PHONE_PREVIEW = IS_ANDROID and not ANDROID_REAL
+
+# Android: записи идут в домашнюю папку — каталог внутри APK недоступен для записи
+if IS_ANDROID:
+    SETTINGS_FILE = os.path.join(os.path.expanduser("~"), "settings.json")
+    ADMIN_FLAG_FILE = os.path.join(os.path.expanduser("~"), "admin_mode.txt")
+else:
+    ADMIN_FLAG_FILE = os.path.join(BASE_DIR, "admin_mode.txt")
 
 # Android: каталог прошивок вшит в код (catalog_data.py) — распаковываем в домашнюю папку
 if IS_ANDROID and not os.path.isfile(os.path.join(FIRMWARE_DIR, "catalog.json")):
@@ -672,6 +670,7 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.lang = self.load_settings().get("lang", "ru")
         QApplication.instance().installEventFilter(self)
+        QApplication.instance().installEventFilter(_back_filter)
         self.setWindowTitle("Wynonaha Flasher")
         _logo = os.path.join(RES_ROOT, "assets", "logo.png")
         if not os.path.exists(_logo):
@@ -709,7 +708,9 @@ class MainWindow(QMainWindow):
         self.admin_selected_fw = None
         self.favorites = self.settings.get("favorites", [])
         self.monitor_was_on = False
-        self.is_dev = os.path.exists(os.path.join(BASE_DIR, "admin_mode.txt"))
+        self.is_dev = os.path.exists(ADMIN_FLAG_FILE)
+        if not self.is_dev and self.settings.get("admin_mode"):
+            self.is_dev = True
         self.private_repo = self.settings.get("private_repo", PRIVATE_REPO_DEFAULT)
         self.public_repo = self.settings.get("public_repo", PUBLIC_REPO_DEFAULT)
         self.catalog_url = self.settings.get("catalog_url", CATALOG_URL_DEFAULT)
@@ -724,7 +725,7 @@ class MainWindow(QMainWindow):
 
         header = QHBoxLayout()
         header.addStretch(1)
-        _logo_path = os.path.join(RES_ROOT, "assets", "logo.png")
+        _logo_path = _logo
         if os.path.exists(_logo_path):
             self.logo_label = QLabel()
             self.logo_label.setPixmap(QPixmap(_logo_path).scaledToHeight(36, Qt.SmoothTransformation))
@@ -745,9 +746,6 @@ class MainWindow(QMainWindow):
 
         self.create_custom_tab()
         self.create_settings_tab()
-        if IS_ANDROID:
-            from PySide6.QtCore import QTimer as _QTimerNav
-            _QTimerNav.singleShot(0, self._build_mobile_nav)
         for _l in self.findChildren(QLabel):
             _l.setWordWrap(True)
 
@@ -843,10 +841,21 @@ class MainWindow(QMainWindow):
 
     def eventFilter(self, obj, event):
         if IS_ANDROID and event.type() == QEvent.Type.KeyPress and event.key() == Qt.Key_Back:
+            # модальные окна (диалоги, ввод пароля) обрабатывают "назад" сами
+            if QApplication.activeModalWidget() is not None:
+                return super().eventFilter(obj, event)
             page = getattr(self, "_nav_page", "main")
             if page != "main":
                 self.mobile_nav("main")
                 return True
+            try:
+                from PySide6.QtCore import QNativeInterface
+                _android = QNativeInterface.QAndroidApplication
+                if _android.isAndroidPlatform():
+                    _android.context().callMethod("moveTaskToBack", "(Z)Z", True)
+            except Exception:
+                pass
+            return True
         return super().eventFilter(obj, event)
 
     def closeEvent(self, event):
@@ -1200,7 +1209,7 @@ class MainWindow(QMainWindow):
             _il.setContentsMargins(0, 0, 0, 0)
             _il.setSpacing(6)
             _il.addWidget(right_panel)
-            _fw_bar = QPushButton("Все прошивки  v")
+            _fw_bar = QPushButton("Все прошивки")
             _fw_bar.setCursor(Qt.PointingHandCursor)
             _fw_bar.setStyleSheet(
                 "QPushButton { border-radius: 14px; padding: 10px; font-size: 14px; font-weight: bold; }"
@@ -1250,7 +1259,7 @@ class MainWindow(QMainWindow):
         _target = _names.get(page)
         if _target is None:
             return
-        _idx = next((i for i in range(self.tabs.count()) if self.tabs.tabText(i) == _target), None)
+        _idx = next((i for i in range(self.tabs.count()) if self.tabs.tabText(i) == _target or self.tabs.tabText(i).startswith(_target)), None)
         if _idx is None or _idx == self.tabs.currentIndex():
             return
         try:
@@ -1295,24 +1304,6 @@ class MainWindow(QMainWindow):
         self._page_title.setStyleSheet("font-size: 17px; font-weight: bold;")
         _tl.addWidget(self._page_title, 1)
 
-        _nav = QWidget()
-        _nl = QHBoxLayout(_nav)
-        _nl.setContentsMargins(10, 6, 10, 10)
-        _nl.setSpacing(8)
-        self._nav_btns = {}
-        _nav_style = (
-            "QPushButton { border-radius: 18px; padding: 10px 6px; font-size: 14px; font-weight: bold; }"
-            "QPushButton:checked { border: 2px solid #27ae60; }"
-        )
-        def _mk(text, page):
-            b = QPushButton(text)
-            b.setCheckable(True)
-            b.setCursor(Qt.PointingHandCursor)
-            b.setStyleSheet(_nav_style)
-            b.clicked.connect(lambda _c=False, pg=page: self.mobile_nav(pg))
-            _nl.addWidget(b, 1)
-            self._nav_btns[page] = b
-        _mk("Все прошивки", "catalog")
         _central = QWidget()
         _cl = QVBoxLayout(_central)
         _cl.setContentsMargins(0, 0, 0, 0)
@@ -1342,22 +1333,22 @@ class MainWindow(QMainWindow):
         self.btn_publish.clicked.connect(self.publish_draft)
         btn_row.addWidget(self.btn_publish)
 
-        self.btn_test_draft = QPushButton(" Прошить черновик")
+        self.btn_test_draft = QPushButton("Прошить черновик")
         self.btn_test_draft.setStyleSheet("background-color: #d35400; color: white; font-weight: bold; padding: 5px;")
         self.btn_test_draft.setEnabled(False)
         self.btn_test_draft.clicked.connect(self.test_draft)
         btn_row.addWidget(self.btn_test_draft)
 
-        self.btn_del_draft = QPushButton(" Удалить черновик")
+        self.btn_del_draft = QPushButton("Удалить черновик")
         self.btn_del_draft.setStyleSheet("background-color: #c0392b; color: white; font-weight: bold; padding: 5px;")
         self.btn_del_draft.setEnabled(False)
         self.btn_del_draft.clicked.connect(self.delete_draft)
         btn_row.addWidget(self.btn_del_draft)
 
-        btn_export = QPushButton(" Экспорт каталога")
+        btn_export = QPushButton("Экспорт каталога")
         btn_export.clicked.connect(self.export_catalog)
         btn_row.addWidget(btn_export)
-        btn_import = QPushButton(" Импорт каталога")
+        btn_import = QPushButton("Импорт каталога")
         btn_import.clicked.connect(self.import_catalog)
         btn_row.addWidget(btn_import)
         btn_row.addStretch()
@@ -1475,7 +1466,7 @@ class MainWindow(QMainWindow):
         tree.itemClicked.connect(self.on_custom_item_clicked)
         tree.itemPressed.connect(self.on_custom_item_pressed)
 
-        self.btn_custom_build = QPushButton(" Собрать прошивку")
+        self.btn_custom_build = QPushButton("Собрать прошивку")
         self.btn_custom_build.setStyleSheet("background-color: #6a4fbb; color: white; font-size: 15px; font-weight: bold; padding: 10px; border-radius: 6px;")
         self.btn_custom_build.clicked.connect(self.build_custom_firmware)
         layout.addWidget(self.btn_custom_build)
@@ -2793,7 +2784,7 @@ class MainWindow(QMainWindow):
         self._lbl_theme = QLabel("Тема оформления:")
         layout.addWidget(self._lbl_theme)
         row = QHBoxLayout()
-        self._b_dark = QPushButton(" Тёмная")
+        self._b_dark = QPushButton("Тёмная")
         self._b_dark.clicked.connect(lambda: self.set_theme("dark"))
         self._b_light = QPushButton("Светлая")
         self._b_light.clicked.connect(lambda: self.set_theme("light"))
@@ -2833,7 +2824,7 @@ class MainWindow(QMainWindow):
             self.inp_catalog.setPlaceholderText("URL catalog.json (raw.githubusercontent.com/...)")
             layout.addWidget(self.inp_catalog)
 
-            btn_save = QPushButton(" Сохранить и обновить каталог")
+            btn_save = QPushButton("Сохранить и обновить каталог")
             btn_save.clicked.connect(self.save_github_settings)
             layout.addWidget(btn_save)
         else:
@@ -3070,7 +3061,7 @@ class MainWindow(QMainWindow):
 
     def on_flash_done_draft(self, success):
         self.progress_bar.hide()
-        self.btn_test_draft.setText(" Прошить черновик")
+        self.btn_test_draft.setText("Прошить черновик")
         self.btn_test_draft.setEnabled(True)
 
         if success:
@@ -3154,7 +3145,9 @@ class MainWindow(QMainWindow):
             self.create_admin_tab()
             self.create_custom_tab()
             self.tabs.setTabText(0, "Прошивки (Все)")
-            self.status_label.setText("Админ-режим включён (до перезапуска)")
+            self.settings["admin_mode"] = True
+            self.save_settings()
+            self.status_label.setText("Админ-режим включён")
         else:
             self.is_dev = False
             for name in ("Админ (Черновики)", "Кастом"):
@@ -3163,6 +3156,8 @@ class MainWindow(QMainWindow):
                         self.tabs.removeTab(i)
                         break
             self.tabs.setTabText(0, "Прошивки")
+            self.settings["admin_mode"] = False
+            self.save_settings()
             self.status_label.setText("Админ-режим выключен")
         self.load_catalog()
 
@@ -3823,7 +3818,7 @@ ADMIN_PASSWORD_HASH = "a18a86375d35cead89e603348a5fed7f5bb3b8e25819629c56e42f5a2
 if __name__ == "__main__":
     import hashlib
     admin_requested = "--admin" in sys.argv
-    flag_path = os.path.join(BASE_DIR, "admin_mode.txt")
+    flag_path = ADMIN_FLAG_FILE
 
     if admin_requested:
         from PySide6.QtWidgets import QInputDialog, QLineEdit
