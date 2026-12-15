@@ -16,3 +16,9 @@ app/main.py.backup_before_patch
 fix-*.sh
 combined-fix.sh
 firmware/*.bin
+
+android-apk/*.apk
+android-apk/*.log
+res/settings.json
+*.bak
+*.bak2

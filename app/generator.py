@@ -136,7 +136,7 @@ class AddFirmwareDialog(QDialog):
         lbl.setStyleSheet("border: 1px solid #555;")
         c_layout.addWidget(lbl)
         
-        del_btn = QPushButton("❌ Удалить")
+        del_btn = QPushButton("x Удалить")
         del_btn.setStyleSheet("background-color: #c0392b; color: white; font-size: 10px; padding: 2px;")
         del_btn.clicked.connect(lambda: self.remove_image(img_path, is_new, img_name))
         c_layout.addWidget(del_btn)

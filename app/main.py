@@ -9,6 +9,7 @@ import urllib.request
 import urllib.error
 import serial
 import serial.tools.list_ports
+
 from PySide6.QtWidgets import (
     QApplication,
     QApplication, QGridLayout, QMainWindow, QWidget, QVBoxLayout,
@@ -18,10 +19,46 @@ from PySide6.QtWidgets import (
     QFileDialog, QInputDialog, QLineEdit, QTreeWidget, QTreeWidgetItem,
     QCheckBox,
 )
-from PySide6.QtCore import Qt, QThread, Signal, QSize, QByteArray, QTimer, QPointF, QRectF, QSettings, QEvent
+from PySide6.QtCore import QObject, QEvent, Qt, QThread, Signal, QSize, QByteArray, QTimer, QPointF, QRectF, QSettings, QEvent
 from PySide6.QtCore import QSettings
 from PySide6.QtCore import QSettings
 from PySide6.QtGui import QPixmap, QFont, QIcon, QShortcut, QKeySequence, QColor, QPalette, QPainter, QPen, QBrush, QPainterPath, QPolygonF
+
+from PySide6.QtCore import QObject as _QObject, QEvent as _QEvent, Qt as _Qt
+
+class _BackFilter(_QObject):
+    @staticmethod
+    def _android():
+        try:
+            from PySide6.QtCore import QNativeInterface
+            if QNativeInterface.QAndroidApplication.isAndroidPlatform():
+                return QNativeInterface.QAndroidApplication
+        except Exception:
+            pass
+        return None
+
+    def eventFilter(self, obj, ev):
+        if ev.type() == _QEvent.KeyPress and ev.key() == _Qt.Key_Back:
+            ev.accept()
+            try:
+                android = self._android()
+                if android is not None:
+                    android.context().callMethod("moveTaskToBack", "(Z)Z", True)
+            except Exception:
+                pass
+            return True
+        if ev.type() == _QEvent.Close:
+            try:
+                android = self._android()
+                if android is not None:
+                    ev.ignore()
+                    android.context().callMethod("moveTaskToBack", "(Z)Z", True)
+                    return True
+            except Exception:
+                pass
+        return False
+
+_back_filter = _BackFilter()
 
 try:
     RES_ROOT = __import__('sys')._MEIPASS
@@ -898,11 +935,11 @@ class MainWindow(QMainWindow):
 
             def _sec(title):
                 _hdr = QToolButton()
-                _hdr.setText("▸ " + title)
+                _hdr.setText("> " + title)
                 _hdr.setCheckable(True)
                 _hdr.setChecked(False)
                 _hdr.setStyleSheet("QToolButton { font-size: 15px; font-weight: bold; border: none; padding: 8px 2px; text-align: left; }")
-                _hdr.toggled.connect(lambda _c, t=title, b=_hdr: b.setText(("▾ " if _c else "▸ ") + t))
+                _hdr.toggled.connect(lambda _c, t=title, b=_hdr: b.setText(("v " if _c else "> ") + t))
                 _fil.addWidget(_hdr)
                 _cont = QWidget()
                 _cont_l = QVBoxLayout(_cont)
@@ -1135,7 +1172,7 @@ class MainWindow(QMainWindow):
             _il.setContentsMargins(0, 0, 0, 0)
             _il.setSpacing(6)
             _il.addWidget(right_panel)
-            _fw_bar = QPushButton("Все прошивки  ▾")
+            _fw_bar = QPushButton("Все прошивки  v")
             _fw_bar.setCursor(Qt.PointingHandCursor)
             _fw_bar.setStyleSheet(
                 "QPushButton { border-radius: 14px; padding: 10px; font-size: 14px; font-weight: bold; }"
@@ -1952,7 +1989,7 @@ class MainWindow(QMainWindow):
             f = QFont("Consolas", max(9, int(s * 0.13)))
             p.setFont(f)
             bob = math.sin(t / 2.5) * s * 0.03
-            p.drawText(QPointF(w * 0.78, h * 0.28 + bob), "♪")
+            p.drawText(QPointF(w * 0.78, h * 0.28 + bob), "·")
         else:
             look = (math.sin(t / 6.0) * 0.4, math.cos(t / 9.0) * 0.15)
             if blink:
@@ -2228,10 +2265,10 @@ class MainWindow(QMainWindow):
                     conflicts.append(f"GPIO{g}: {used[g]} и {m}")
                 used.setdefault(g, m)
         if conflicts:
-            lines.append("⚠ КОНФЛИКТЫ ПИНОВ (убери один из модулей):")
+            lines.append("! КОНФЛИКТЫ ПИНОВ (убери один из модулей):")
             lines.extend("   " + c for c in conflicts)
         if key == "ESP32-C3" and len(mods) > 3:
-            lines.append("⚠ На C3 около 11 свободных GPIO — 4+ модуля не поместятся без расширителя")
+            lines.append("! На C3 около 11 свободных GPIO — 4+ модуля не поместятся без расширителя")
         lines.append("")
         lines.append("Собрать эту конфигурацию?")
         return "\n".join(lines)
@@ -2730,7 +2767,7 @@ class MainWindow(QMainWindow):
         row = QHBoxLayout()
         self._b_dark = QPushButton(" Тёмная")
         self._b_dark.clicked.connect(lambda: self.set_theme("dark"))
-        self._b_light = QPushButton("☀ Светлая")
+        self._b_light = QPushButton("Светлая")
         self._b_light.clicked.connect(lambda: self.set_theme("light"))
         b_dark = self._b_dark
         b_light = self._b_light
@@ -2852,14 +2889,14 @@ class MainWindow(QMainWindow):
             nav = {"catalog": "All firmwares", "filters": "Filters", "settings": "Settings"}
             search_ph, filter_txt = "Search firmware...", "Filter"
             cap, cap_all = "All firmwares:", "Available firmwares:"
-            theme_lbl, dark_txt, light_txt = "Theme:", " Dark", "☀ Light"
+            theme_lbl, dark_txt, light_txt = "Theme:", " Dark", " Light"
             lang_lbl = "Language:"
         else:
             titles = {"main": "", "catalog": "Все прошивки", "filters": "Фильтры поиска", "settings": "Настройки", "admin": "Админ (Черновики)"}
             nav = {"catalog": "Все прошивки", "filters": "Фильтры", "settings": "Настройки"}
             search_ph, filter_txt = "Поиск прошивки...", "Фильтр"
             cap, cap_all = "Все прошивки:", "Доступные прошивки:"
-            theme_lbl, dark_txt, light_txt = "Тема оформления:", " Тёмная", "☀ Светлая"
+            theme_lbl, dark_txt, light_txt = "Тема оформления:", " Тёмная", " Светлая"
             lang_lbl = "Язык / Language:"
         self._titles_map = titles
         for page, w in getattr(self, "_nav_btns", {}).items():
@@ -2900,6 +2937,7 @@ class MainWindow(QMainWindow):
         self.settings["public_repo"] = getattr(self, "public_repo", "")
         self.settings["favorites"] = getattr(self, "favorites", [])
         try:
+            os.makedirs(os.path.dirname(SETTINGS_FILE), exist_ok=True)
             with open(SETTINGS_FILE, "w", encoding="utf-8") as f:
                 json.dump(self.settings, f)
         except: pass
@@ -3328,7 +3366,7 @@ class MainWindow(QMainWindow):
                 psram_warn = bool(fits_board and psram_req and not board_psram)
                 if dev_colors and fits_board and not psram_warn:
                     item_text += ""
-                item = QListWidgetItem(item_text + ((" ⚠" if mismatch else (" ~" if psram_warn and not board_exact else "")) if dev_colors else ""))
+                item = QListWidgetItem(item_text + (("!" if mismatch else (" ~" if psram_warn and not board_exact else "")) if dev_colors else ""))
                 item.setData(Qt.UserRole, fw)
                 if mismatch:
                     item.setToolTip(f"Чип платы: {detected}, а прошивка для {fw_chip}")
@@ -3483,6 +3521,11 @@ class MainWindow(QMainWindow):
     def toggle_favorite(self):
         fw = self.selected_fw
         if not fw:
+            cur = self.catalog_list.currentItem() if hasattr(self, "catalog_list") else None
+            if cur:
+                fw = cur.data(Qt.UserRole)
+        if not fw:
+            print("FAV DEBUG: клик есть, но прошивка не выбрана (selected_fw пуст)")
             return
         fid = fw.get("id")
         name = fw.get("name", "?")
@@ -3756,14 +3799,15 @@ if __name__ == "__main__":
 
     if admin_requested:
         from PySide6.QtWidgets import QInputDialog, QLineEdit
+
         app = QApplication(sys.argv)
+        app.installEventFilter(_back_filter)
         pwd, ok = QInputDialog.getText(None, "Админ-режим Wynonaha", "Введите пароль администратора:", QLineEdit.Password)
-        if not ok or hashlib.sha256(pwd.encode()).hexdigest() != ADMIN_PASSWORD_HASH:
-            print("Доступ запрещён: неверный пароль.")
-            sys.exit(1)
-        with open(flag_path, "w", encoding="utf-8") as f:
-            f.write("admin")
-        app = QApplication(sys.argv)
+        if ok and hashlib.sha256(pwd.encode()).hexdigest() == ADMIN_PASSWORD_HASH:
+            with open(flag_path, "w", encoding="utf-8") as f:
+                f.write("admin")
+        else:
+            print("Неверный пароль или отмена — запуск в обычном режиме.")
     else:
         # Обычный запуск — юзер-режим, админ-флаг не оставляем
         try:
@@ -3771,6 +3815,7 @@ if __name__ == "__main__":
         except FileNotFoundError:
             pass
         app = QApplication(sys.argv)
+        app.installEventFilter(_back_filter)
 
     win = MainWindow()
     win.show()
