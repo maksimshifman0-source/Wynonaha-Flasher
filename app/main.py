@@ -290,17 +290,20 @@ PHONE_PREVIEW = IS_ANDROID and not ANDROID_REAL
 if IS_ANDROID and not os.path.isfile(os.path.join(FIRMWARE_DIR, "catalog.json")):
     try:
         from PySide6.QtCore import QFile as _QFile
-        _qf = _QFile("assets:/catalog.json")
-        if _qf.exists():
-            _home_fw = os.path.join(os.path.expanduser("~"), "firmware")
-            os.makedirs(_home_fw, exist_ok=True)
-            _out = os.path.join(_home_fw, "catalog.json")
-            if _qf.open(_QFile.ReadOnly):
+        _home_fw = os.path.join(os.path.expanduser("~"), "firmware")
+        os.makedirs(_home_fw, exist_ok=True)
+        _out = os.path.join(_home_fw, "catalog.json")
+        for _path in ("assets:/catalog.json", "assets:/app/catalog.json"):
+            _qf = _QFile(_path)
+            if _qf.exists() and _qf.open(_QFile.ReadOnly):
                 with open(_out, "wb") as f:
                     f.write(bytes(_qf.readAll()))
                 _qf.close()
                 FIRMWARE_DIR = _home_fw
-                print("Каталог прошивок извлечён из assets:", _out)
+                print("Каталог прошивок извлечён из assets:", _path, "->", _out)
+                break
+        else:
+            print("catalog.json в assets не найден ни по одному пути")
     except Exception as _e:
         print("Не удалось извлечь каталог из assets:", _e)
 
