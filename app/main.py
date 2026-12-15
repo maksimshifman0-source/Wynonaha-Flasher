@@ -1,4 +1,35 @@
 import sys
+
+# --- WYNONAHA_TOUCH_SCROLL_PATCH ---
+from PySide6.QtCore import QScroller as _QScroller
+from PySide6.QtWidgets import (
+    QScrollArea as _QScrollArea,
+    QListWidget as _QListWidget,
+    QAbstractItemView as _QAIV,
+)
+
+def _grab_touch_scroll(w):
+    try:
+        _QScroller.grabGesture(w.viewport(), _QScroller.LeftMouseButtonGesture)
+    except Exception:
+        pass
+
+_orig_sa_init = _QScrollArea.__init__
+def _sa_init(self, *a, **k):
+    _orig_sa_init(self, *a, **k)
+    _grab_touch_scroll(self)
+_QScrollArea.__init__ = _sa_init
+
+_orig_lw_init = _QListWidget.__init__
+def _lw_init(self, *a, **k):
+    _orig_lw_init(self, *a, **k)
+    try:
+        self.setVerticalScrollMode(_QAIV.ScrollPerPixel)
+    except Exception:
+        pass
+    _grab_touch_scroll(self)
+_QListWidget.__init__ = _lw_init
+# --- END PATCH ---
 import os
 import json
 import math
