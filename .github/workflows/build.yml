@@ -213,6 +213,20 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq autoconf automake libtool pkg-config m4
           python -m pip install -q buildozer cython virtualenv
+          python - <<'EOF'
+          import pathlib
+          import buildozer.targets.android as a
+          f = pathlib.Path(a.__file__)
+          src = f.read_text()
+          old = "        latest_v_build_tools = sorted(available_v_build_tools)[-1]"
+          new = ("        _stable = [v for v in available_v_build_tools if v.pre is None and v.dev is None]\n"
+                 "        latest_v_build_tools = sorted(_stable)[-1] if _stable else sorted(available_v_build_tools)[-1]")
+          if old in src:
+              f.write_text(src.replace(old, new, 1))
+              print("buildozer: pre-release build-tools отфильтрованы")
+          else:
+              raise SystemExit("ОШИБКА: паттерн не найден")
+          EOF
           set -o pipefail
           NDK_DIR=$(ls -d ~/.pyside6_android_deploy/android-ndk/android-ndk-* | head -1)
           SDK_DIR=~/.pyside6_android_deploy/android-sdk
