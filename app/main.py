@@ -1067,7 +1067,6 @@ class MainWindow(QMainWindow):
         self.btn_del_user.clicked.connect(self.delete_user_fw)
         _btns = (self.btn_edit_selected, self.btn_to_draft, self.btn_del_selected, self.btn_fav, self.btn_del_user)
         if IS_ANDROID:
-            from PySide6.QtWidgets import QGridLayout
             _grid = QGridLayout()
             _grid.setHorizontalSpacing(6)
             _grid.setVerticalSpacing(6)
