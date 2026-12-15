@@ -38,6 +38,26 @@ class _BackFilter(_QObject):
         return None
 
     def eventFilter(self, obj, ev):
+        if ev.type() == _QEvent.KeyPress and ev.key() == _Qt.Key_Back:
+            try:
+                # Открытое модальное окно: «назад» штатно закроет его, не сворачивая приложение
+                if QApplication.activeModalWidget() is not None:
+                    return False
+                for w in QApplication.topLevelWidgets():
+                    if isinstance(w, MainWindow) and hasattr(w, "handle_back_key"):
+                        if w.handle_back_key():
+                            ev.accept()
+                            return True
+            except Exception:
+                pass
+            ev.accept()
+            try:
+                android = self._android()
+                if android is not None:
+                    android.context().callMethod("moveTaskToBack", "(Z)Z", True)
+            except Exception:
+                pass
+            return True
         if ev.type() == _QEvent.Close:
             try:
                 android = self._android()
@@ -80,7 +100,13 @@ for _cand in _FIRMWARE_CANDIDATES:
         break
 
 
-SETTINGS_FILE = os.path.join(BASE_DIR, "settings.json")
+if os.environ.get("ANDROID_ARGUMENT") or os.environ.get("WYNONAHA_PHONE_PREVIEW") == "1":
+    # В APK папка приложения read-only — настройки и админ-флаг храним в домашней папке
+    SETTINGS_FILE = os.path.join(os.path.expanduser("~"), "settings.json")
+    ADMIN_FLAG_FILE = os.path.join(os.path.expanduser("~"), "admin_mode.txt")
+else:
+    SETTINGS_FILE = os.path.join(BASE_DIR, "settings.json")
+    ADMIN_FLAG_FILE = os.path.join(BASE_DIR, "admin_mode.txt")
 
 # --- GitHub ---
 # Значения по умолчанию; их можно менять на вкладке "Настройки"
@@ -313,13 +339,6 @@ GITHUB_TOKEN_DEFAULT = ""
 ANDROID_REAL = bool(os.environ.get("ANDROID_ARGUMENT"))
 IS_ANDROID = ANDROID_REAL or os.environ.get("WYNONAHA_PHONE_PREVIEW") == "1"
 PHONE_PREVIEW = IS_ANDROID and not ANDROID_REAL
-
-# Android: записи идут в домашнюю папку — каталог внутри APK недоступен для записи
-if IS_ANDROID:
-    SETTINGS_FILE = os.path.join(os.path.expanduser("~"), "settings.json")
-    ADMIN_FLAG_FILE = os.path.join(os.path.expanduser("~"), "admin_mode.txt")
-else:
-    ADMIN_FLAG_FILE = os.path.join(BASE_DIR, "admin_mode.txt")
 
 # Android: каталог прошивок вшит в код (catalog_data.py) — распаковываем в домашнюю папку
 if IS_ANDROID and not os.path.isfile(os.path.join(FIRMWARE_DIR, "catalog.json")):
@@ -670,7 +689,6 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.lang = self.load_settings().get("lang", "ru")
         QApplication.instance().installEventFilter(self)
-        QApplication.instance().installEventFilter(_back_filter)
         self.setWindowTitle("Wynonaha Flasher")
         _logo = os.path.join(RES_ROOT, "assets", "logo.png")
         if not os.path.exists(_logo):
@@ -709,8 +727,6 @@ class MainWindow(QMainWindow):
         self.favorites = self.settings.get("favorites", [])
         self.monitor_was_on = False
         self.is_dev = os.path.exists(ADMIN_FLAG_FILE)
-        if not self.is_dev and self.settings.get("admin_mode"):
-            self.is_dev = True
         self.private_repo = self.settings.get("private_repo", PRIVATE_REPO_DEFAULT)
         self.public_repo = self.settings.get("public_repo", PUBLIC_REPO_DEFAULT)
         self.catalog_url = self.settings.get("catalog_url", CATALOG_URL_DEFAULT)
@@ -746,6 +762,9 @@ class MainWindow(QMainWindow):
 
         self.create_custom_tab()
         self.create_settings_tab()
+        if IS_ANDROID:
+            from PySide6.QtCore import QTimer as _QTimerNav
+            _QTimerNav.singleShot(0, self._build_mobile_nav)
         for _l in self.findChildren(QLabel):
             _l.setWordWrap(True)
 
@@ -839,23 +858,20 @@ class MainWindow(QMainWindow):
         _s("monitor_log", f"background-color: {T['monitor_bg']}; color: {T['monitor_fg']};")
         _s("btn_erase", f"background-color: transparent; color: {T['muted']}; border: 1px solid {T['border']}; padding: 6px 12px; border-radius: 6px; font-size: 12px;")
 
+    def handle_back_key(self):
+        """«Назад» на Android: вложенная страница — вернуться на главную. True — событие поглощено."""
+        if not IS_ANDROID:
+            return False
+        page = getattr(self, "_nav_page", "main")
+        if page != "main":
+            self.mobile_nav("main")
+            return True
+        return False
+
     def eventFilter(self, obj, event):
         if IS_ANDROID and event.type() == QEvent.Type.KeyPress and event.key() == Qt.Key_Back:
-            # модальные окна (диалоги, ввод пароля) обрабатывают "назад" сами
-            if QApplication.activeModalWidget() is not None:
-                return super().eventFilter(obj, event)
-            page = getattr(self, "_nav_page", "main")
-            if page != "main":
-                self.mobile_nav("main")
+            if self.handle_back_key():
                 return True
-            try:
-                from PySide6.QtCore import QNativeInterface
-                _android = QNativeInterface.QAndroidApplication
-                if _android.isAndroidPlatform():
-                    _android.context().callMethod("moveTaskToBack", "(Z)Z", True)
-            except Exception:
-                pass
-            return True
         return super().eventFilter(obj, event)
 
     def closeEvent(self, event):
@@ -2915,7 +2931,7 @@ class MainWindow(QMainWindow):
             nav = {"catalog": "Все прошивки", "filters": "Фильтры", "settings": "Настройки"}
             search_ph, filter_txt = "Поиск прошивки...", "Фильтр"
             cap, cap_all = "Все прошивки:", "Доступные прошивки:"
-            theme_lbl, dark_txt, light_txt = "Тема оформления:", " Тёмная", " Светлая"
+            theme_lbl, dark_txt, light_txt = "Тема оформления:", "Тёмная", "Светлая"
             lang_lbl = "Язык / Language:"
         self._titles_map = titles
         for page, w in getattr(self, "_nav_btns", {}).items():
@@ -3142,22 +3158,27 @@ class MainWindow(QMainWindow):
     def toggle_admin_mode(self):
         if not self.is_dev:
             self.is_dev = True
+            try:
+                with open(ADMIN_FLAG_FILE, "w", encoding="utf-8") as f:
+                    f.write("admin")
+            except Exception:
+                pass
             self.create_admin_tab()
             self.create_custom_tab()
             self.tabs.setTabText(0, "Прошивки (Все)")
-            self.settings["admin_mode"] = True
-            self.save_settings()
             self.status_label.setText("Админ-режим включён")
         else:
             self.is_dev = False
+            try:
+                os.remove(ADMIN_FLAG_FILE)
+            except Exception:
+                pass
             for name in ("Админ (Черновики)", "Кастом"):
                 for i in range(self.tabs.count()):
                     if self.tabs.tabText(i) == name:
                         self.tabs.removeTab(i)
                         break
             self.tabs.setTabText(0, "Прошивки")
-            self.settings["admin_mode"] = False
-            self.save_settings()
             self.status_label.setText("Админ-режим выключен")
         self.load_catalog()
 
@@ -3840,11 +3861,7 @@ if __name__ == "__main__":
         else:
             print("Неверный пароль или отмена — запуск в обычном режиме.")
     else:
-        # Обычный запуск — юзер-режим, админ-флаг не оставляем
-        try:
-            os.remove(flag_path)
-        except FileNotFoundError:
-            pass
+        # Обычный запуск — админ-флаг сохраняем: режим включённый секретом/паролем живёт до выключения
         app = QApplication(sys.argv)
         def _relax_min_widths():
             for _w in QApplication.allWidgets():
