@@ -220,7 +220,6 @@ jobs:
           echo "Колесо PySide6: $PS_WHEEL"
           echo "Колесо Shiboken6: $SB_WHEEL"
           test -n "$PS_WHEEL" && test -n "$SB_WHEEL"
-          cp firmware/catalog.json app/catalog.json && echo 'catalog.json скопирован в app/' && \
                     pyside6-android-deploy --name WynonahaFlasher -f --verbose \
             --wheel-pyside "$PS_WHEEL" --wheel-shiboken "$SB_WHEEL" \
             --ndk-path "$NDK_DIR" --sdk-path "$SDK_DIR" 2>&1 | tee build_apk.log
