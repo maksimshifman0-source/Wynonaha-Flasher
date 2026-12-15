@@ -1664,7 +1664,8 @@
       "bin": "Bruce-esp32-s3-devkitc-1-psram-v1.3.0.bin",
       "wiring_images": [],
       "sha256": "a43d3a9e927e577c3ebf1d4facd7da6ca27d66cc6628cef4ee54a86fc2fecead",
-      "status": "published"
+      "status": "published",
+      "stub": true
     }
   ]
 }

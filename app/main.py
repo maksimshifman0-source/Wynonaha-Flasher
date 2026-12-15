@@ -18,7 +18,7 @@ from PySide6.QtWidgets import (
     QFileDialog, QInputDialog, QLineEdit, QTreeWidget, QTreeWidgetItem,
     QCheckBox,
 )
-from PySide6.QtCore import Qt, QThread, Signal, QSize, QByteArray, QTimer, QPointF, QRectF, QSettings
+from PySide6.QtCore import Qt, QThread, Signal, QSize, QByteArray, QTimer, QPointF, QRectF, QSettings, QEvent
 from PySide6.QtCore import QSettings
 from PySide6.QtCore import QSettings
 from PySide6.QtGui import QPixmap, QFont, QIcon, QShortcut, QKeySequence, QColor, QPalette, QPainter, QPen, QBrush, QPainterPath, QPolygonF
@@ -50,6 +50,7 @@ for _cand in _FIRMWARE_CANDIDATES:
     if os.path.isfile(os.path.join(_cand, "catalog.json")):
         FIRMWARE_DIR = _cand
         break
+
 
 SETTINGS_FILE = os.path.join(BASE_DIR, "settings.json")
 
@@ -284,6 +285,24 @@ GITHUB_TOKEN_DEFAULT = ""
 ANDROID_REAL = bool(os.environ.get("ANDROID_ARGUMENT"))
 IS_ANDROID = ANDROID_REAL or os.environ.get("WYNONAHA_PHONE_PREVIEW") == "1"
 PHONE_PREVIEW = IS_ANDROID and not ANDROID_REAL
+
+# Android: достаём каталог прошивок из assets APK в домашнюю папку
+if IS_ANDROID and not os.path.isfile(os.path.join(FIRMWARE_DIR, "catalog.json")):
+    try:
+        from PySide6.QtCore import QFile as _QFile
+        _qf = _QFile("assets:/catalog.json")
+        if _qf.exists():
+            _home_fw = os.path.join(os.path.expanduser("~"), "firmware")
+            os.makedirs(_home_fw, exist_ok=True)
+            _out = os.path.join(_home_fw, "catalog.json")
+            if _qf.open(_QFile.ReadOnly):
+                with open(_out, "wb") as f:
+                    f.write(bytes(_qf.readAll()))
+                _qf.close()
+                FIRMWARE_DIR = _home_fw
+                print("Каталог прошивок извлечён из assets:", _out)
+    except Exception as _e:
+        print("Не удалось извлечь каталог из assets:", _e)
 
 
 class ChipDetector(QThread):
@@ -618,6 +637,8 @@ class ImageViewer(QDialog):
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
+        self.lang = self.load_settings().get("lang", "ru")
+        QApplication.instance().installEventFilter(self)
         self.setWindowTitle("Wynonaha Flasher")
         _logo = os.path.join(RES_ROOT, "assets", "logo.png")
         if os.path.exists(_logo):
@@ -737,20 +758,20 @@ class MainWindow(QMainWindow):
 
     def apply_theme(self, name):
         self.theme_name = name if name in THEMES else "dark"
-        self.T = dict(THEMES.get("dark", {}))
+        self.T = dict(THEMES.get(self.theme_name) or THEMES.get("dark", {}))
         app = QApplication.instance()
         app.setStyle("Fusion")
         pal = app.palette()
         _dk = self.theme_name == "dark"
-        pal.setColor(QPalette.Window, QColor(37, 37, 37) if _dk else QColor(62, 62, 62))
-        pal.setColor(QPalette.Base, QColor(45, 45, 45) if _dk else QColor(70, 70, 70))
-        pal.setColor(QPalette.AlternateBase, QColor(53, 53, 53) if _dk else QColor(78, 78, 78))
-        pal.setColor(QPalette.Button, QColor(53, 53, 53) if _dk else QColor(78, 78, 78))
-        pal.setColor(QPalette.ToolTipBase, QColor(60, 60, 60))
+        pal.setColor(QPalette.Window, QColor(37, 37, 37) if _dk else QColor(243, 243, 243))
+        pal.setColor(QPalette.Base, QColor(45, 45, 45) if _dk else QColor(255, 255, 255))
+        pal.setColor(QPalette.AlternateBase, QColor(53, 53, 53) if _dk else QColor(244, 244, 244))
+        pal.setColor(QPalette.Button, QColor(53, 53, 53) if _dk else QColor(244, 244, 244))
+        pal.setColor(QPalette.ToolTipBase, QColor(60, 60, 60) if _dk else QColor(255, 255, 255))
         pal.setColor(QPalette.Highlight, QColor(46, 204, 113))
         pal.setColor(QPalette.HighlightedText, QColor(255, 255, 255))
         for _role in (QPalette.WindowText, QPalette.Text, QPalette.ButtonText, QPalette.ToolTipText):
-            pal.setColor(_role, QColor(222, 222, 222))
+            pal.setColor(_role, QColor(222, 222, 222) if _dk else QColor(28, 28, 28))
         app.setPalette(pal)
         app.setStyleSheet(MOBILE_QSS if IS_ANDROID else "")
 
@@ -776,7 +797,20 @@ class MainWindow(QMainWindow):
         _s("monitor_log", f"background-color: {T['monitor_bg']}; color: {T['monitor_fg']};")
         _s("btn_erase", f"background-color: transparent; color: {T['muted']}; border: 1px solid {T['border']}; padding: 6px 12px; border-radius: 6px; font-size: 12px;")
 
+    def eventFilter(self, obj, event):
+        if IS_ANDROID and event.type() == QEvent.Type.KeyPress and event.key() == Qt.Key_Back:
+            page = getattr(self, "_nav_page", "main")
+            if page != "main":
+                self.mobile_nav("main")
+                return True
+        return super().eventFilter(obj, event)
+
     def closeEvent(self, event):
+        try:
+            self.settings["lang"] = getattr(self, "lang", "ru")
+            self.save_settings()
+        except Exception:
+            pass
         # Останавливаем монитор
         self.stop_monitor()
         self.stop_custom_monitor()
@@ -835,10 +869,6 @@ class MainWindow(QMainWindow):
         self.form_filter.addItems(["Все", "Обычная", "SuperMini"])
         self.form_filter.currentTextChanged.connect(self.on_filter_changed)
         self.form_filter.setMinimumWidth(60)
-        self.psram_filter = QComboBox()
-        self.psram_filter.addItems(["Все", "Без PSRAM", "2MB", "8MB"])
-        self.psram_filter.currentTextChanged.connect(self.on_filter_changed)
-        self.psram_filter.setMinimumWidth(60)
         self.search_edit = QLineEdit()
         self.search_edit.setPlaceholderText("Поиск по названию...")
         self.search_edit.setClearButtonEnabled(True)
@@ -852,9 +882,7 @@ class MainWindow(QMainWindow):
         grid.addWidget(self.chip_filter, 0, 5)
         grid.addWidget(rlabel("Форма:"), 1, 0)
         grid.addWidget(self.form_filter, 1, 1)
-        grid.addWidget(rlabel("PSRAM:"), 1, 2)
-        grid.addWidget(self.psram_filter, 1, 3)
-        grid.addWidget(self.search_edit, 1, 4, 1, 2)
+        grid.addWidget(self.search_edit, 1, 2, 1, 4)
         grid.setColumnStretch(5, 1)
         if IS_ANDROID:
             from PySide6.QtWidgets import QScrollArea, QFrame, QRadioButton
@@ -870,14 +898,26 @@ class MainWindow(QMainWindow):
             _fil.setContentsMargins(14, 8, 14, 8)
             _fil.setSpacing(4)
 
+            from PySide6.QtWidgets import QToolButton
+
             def _sec(title):
-                _h = QLabel(title)
-                _h.setStyleSheet("font-size: 15px; font-weight: bold; margin-top: 10px;")
-                _fil.addWidget(_h)
+                _hdr = QToolButton()
+                _hdr.setText("▸ " + title)
+                _hdr.setCheckable(True)
+                _hdr.setChecked(False)
+                _hdr.setStyleSheet("QToolButton { font-size: 15px; font-weight: bold; border: none; padding: 8px 2px; text-align: left; }")
+                _hdr.toggled.connect(lambda _c, t=title, b=_hdr: b.setText(("▾ " if _c else "▸ ") + t))
+                _fil.addWidget(_hdr)
+                _cont = QWidget()
+                _cont_l = QVBoxLayout(_cont)
+                _cont_l.setContentsMargins(0, 0, 0, 0)
+                _cont_l.setSpacing(2)
+                _cont.hide()
+                _hdr.toggled.connect(_cont.setVisible)
+                _fil.addWidget(_cont)
+                return _cont_l
 
-
-
-            def _radio_group(combo):
+            def _radio_group(combo, lay):
                 for _i in range(combo.count()):
                     _rb = QRadioButton(combo.itemText(_i))
                     _rb.setChecked(_i == combo.currentIndex())
@@ -885,18 +925,12 @@ class MainWindow(QMainWindow):
                     _rb.toggled.connect(
                         lambda _c, idx=_i, cb=combo: cb.setCurrentIndex(idx) if _c else None
                     )
-                    _fil.addWidget(_rb)
+                    lay.addWidget(_rb)
 
-            _sec("Раздел")
-            _radio_group(self.section_filter)
-            _sec("Тип")
-            _radio_group(self.type_filter)
-            _sec("Чип")
-            _radio_group(self.chip_filter)
-            _sec("Форма")
-            _radio_group(self.form_filter)
-            _sec("PSRAM")
-            _radio_group(self.psram_filter)
+            _radio_group(self.section_filter, _sec("Раздел"))
+            _radio_group(self.type_filter, _sec("Тип"))
+            _radio_group(self.chip_filter, _sec("Чип"))
+            _radio_group(self.form_filter, _sec("Форма"))
             _fil.addStretch(1)
             _scf.setWidget(_finner)
             _fl.addWidget(_scf, 1)
@@ -915,10 +949,11 @@ class MainWindow(QMainWindow):
             self.search_edit.setParent(None)
             self.search_edit.setPlaceholderText("Поиск прошивки...")
             _crow.addWidget(self.search_edit, 1)
-            _btn_filter = QPushButton("☰ Фильтр")
+            _btn_filter = QPushButton("Фильтр")
             _btn_filter.setCursor(Qt.PointingHandCursor)
             _btn_filter.setStyleSheet("QPushButton { border-radius: 16px; padding: 8px 14px; font-weight: bold; }")
             _btn_filter.clicked.connect(lambda: self.mobile_nav("filters"))
+            self._filter_btn = _btn_filter
             _crow.addWidget(_btn_filter)
             _cl.addLayout(_crow)
             self.catalog_caption = QLabel("Все прошивки:")
@@ -1140,7 +1175,7 @@ class MainWindow(QMainWindow):
 
     def mobile_nav(self, page):
         _names = {"main": "Прошивки", "catalog": "Каталог", "filters": "Фильтры", "settings": "Настройки"}
-        _titles = {"main": "", "catalog": "Все прошивки", "filters": "Фильтры поиска", "settings": "Настройки"}
+        _titles = getattr(self, "_titles_map", {"main": "", "catalog": "Все прошивки", "filters": "Фильтры поиска", "settings": "Настройки"})
         _topbar = getattr(self, "_topbar", None)
         if _topbar is not None:
             _topbar.setVisible(page != "main")
@@ -1228,6 +1263,7 @@ class MainWindow(QMainWindow):
         self._topbar = _topbar
         _topbar.hide()
         self.mobile_nav("main")
+        self.apply_language()
 
     def create_admin_tab(self):
         tab = QWidget()
@@ -1239,28 +1275,28 @@ class MainWindow(QMainWindow):
         btn_add.clicked.connect(self.open_add_dialog)
         btn_row.addWidget(btn_add)
 
-        self.btn_publish = QPushButton("✅ Опубликовать выбранный")
+        self.btn_publish = QPushButton("Опубликовать выбранный")
         self.btn_publish.setStyleSheet("background-color: #2980b9; color: white; font-weight: bold; padding: 5px;")
         self.btn_publish.setEnabled(False)
         self.btn_publish.clicked.connect(self.publish_draft)
         btn_row.addWidget(self.btn_publish)
 
-        self.btn_test_draft = QPushButton("🔥 Прошить черновик")
+        self.btn_test_draft = QPushButton(" Прошить черновик")
         self.btn_test_draft.setStyleSheet("background-color: #d35400; color: white; font-weight: bold; padding: 5px;")
         self.btn_test_draft.setEnabled(False)
         self.btn_test_draft.clicked.connect(self.test_draft)
         btn_row.addWidget(self.btn_test_draft)
 
-        self.btn_del_draft = QPushButton("🗑️ Удалить черновик")
+        self.btn_del_draft = QPushButton(" Удалить черновик")
         self.btn_del_draft.setStyleSheet("background-color: #c0392b; color: white; font-weight: bold; padding: 5px;")
         self.btn_del_draft.setEnabled(False)
         self.btn_del_draft.clicked.connect(self.delete_draft)
         btn_row.addWidget(self.btn_del_draft)
 
-        btn_export = QPushButton("📤 Экспорт каталога")
+        btn_export = QPushButton(" Экспорт каталога")
         btn_export.clicked.connect(self.export_catalog)
         btn_row.addWidget(btn_export)
-        btn_import = QPushButton("📥 Импорт каталога")
+        btn_import = QPushButton(" Импорт каталога")
         btn_import.clicked.connect(self.import_catalog)
         btn_row.addWidget(btn_import)
         btn_row.addStretch()
@@ -1378,7 +1414,7 @@ class MainWindow(QMainWindow):
         tree.itemClicked.connect(self.on_custom_item_clicked)
         tree.itemPressed.connect(self.on_custom_item_pressed)
 
-        self.btn_custom_build = QPushButton("🛠 Собрать прошивку")
+        self.btn_custom_build = QPushButton(" Собрать прошивку")
         self.btn_custom_build.setStyleSheet("background-color: #6a4fbb; color: white; font-size: 15px; font-weight: bold; padding: 10px; border-radius: 6px;")
         self.btn_custom_build.clicked.connect(self.build_custom_firmware)
         layout.addWidget(self.btn_custom_build)
@@ -2693,16 +2729,31 @@ class MainWindow(QMainWindow):
         title.setStyleSheet("font-size: 18px; font-weight: bold; padding: 6px;")
         layout.addWidget(title)
 
-        layout.addWidget(QLabel("Тема оформления:"))
+        self._lbl_theme = QLabel("Тема оформления:")
+        layout.addWidget(self._lbl_theme)
         row = QHBoxLayout()
-        b_dark = QPushButton("🌙 Тёмная")
-        b_dark.clicked.connect(lambda: self.set_theme("dark"))
-        b_light = QPushButton("☀️ Светлая")
-        b_light.clicked.connect(lambda: self.set_theme("light"))
+        self._b_dark = QPushButton(" Тёмная")
+        self._b_dark.clicked.connect(lambda: self.set_theme("dark"))
+        self._b_light = QPushButton("☀ Светлая")
+        self._b_light.clicked.connect(lambda: self.set_theme("light"))
+        b_dark = self._b_dark
+        b_light = self._b_light
         row.addWidget(b_dark)
         row.addWidget(b_light)
         row.addStretch()
         layout.addLayout(row)
+
+        self._lbl_lang = QLabel("Язык / Language:")
+        layout.addWidget(self._lbl_lang)
+        lrow = QHBoxLayout()
+        self._btn_ru = QPushButton("Русский")
+        self._btn_ru.clicked.connect(lambda: self.set_language("ru"))
+        self._btn_en = QPushButton("English")
+        self._btn_en.clicked.connect(lambda: self.set_language("en"))
+        lrow.addWidget(self._btn_ru)
+        lrow.addWidget(self._btn_en)
+        lrow.addStretch()
+        layout.addLayout(lrow)
 
         layout.addSpacing(20)
         if self.is_dev:
@@ -2721,7 +2772,7 @@ class MainWindow(QMainWindow):
             self.inp_catalog.setPlaceholderText("URL catalog.json (raw.githubusercontent.com/...)")
             layout.addWidget(self.inp_catalog)
 
-            btn_save = QPushButton("💾 Сохранить и обновить каталог")
+            btn_save = QPushButton(" Сохранить и обновить каталог")
             btn_save.clicked.connect(self.save_github_settings)
             layout.addWidget(btn_save)
         else:
@@ -2731,6 +2782,7 @@ class MainWindow(QMainWindow):
         layout.addStretch()
 
         self.tabs.addTab(tab, "Настройки")
+        self.apply_language()
 
     def board_cfg_path(self):
         return os.path.join(FIRMWARE_DIR, "board_config.json")
@@ -2791,6 +2843,47 @@ class MainWindow(QMainWindow):
         except Exception as e:
             QMessageBox.warning(self, "Кастом", f"Ошибка сети: {e}")
 
+    def set_language(self, lang):
+        self.lang = lang if lang in ("ru", "en") else "ru"
+        self.settings["lang"] = self.lang
+        self.save_settings()
+        self.apply_language()
+
+    def apply_language(self):
+        L = self.lang if self.lang in ("ru", "en") else "ru"
+        if L == "en":
+            titles = {"main": "", "catalog": "All firmwares", "filters": "Search filters", "settings": "Settings", "admin": "Admin (Drafts)"}
+            nav = {"catalog": "All firmwares", "filters": "Filters", "settings": "Settings"}
+            search_ph, filter_txt = "Search firmware...", "Filter"
+            cap, cap_all = "All firmwares:", "Available firmwares:"
+            theme_lbl, dark_txt, light_txt = "Theme:", " Dark", "☀ Light"
+            lang_lbl = "Language:"
+        else:
+            titles = {"main": "", "catalog": "Все прошивки", "filters": "Фильтры поиска", "settings": "Настройки", "admin": "Админ (Черновики)"}
+            nav = {"catalog": "Все прошивки", "filters": "Фильтры", "settings": "Настройки"}
+            search_ph, filter_txt = "Поиск прошивки...", "Фильтр"
+            cap, cap_all = "Все прошивки:", "Доступные прошивки:"
+            theme_lbl, dark_txt, light_txt = "Тема оформления:", " Тёмная", "☀ Светлая"
+            lang_lbl = "Язык / Language:"
+        self._titles_map = titles
+        for page, w in getattr(self, "_nav_btns", {}).items():
+            if page in nav and w is not None:
+                w.setText(nav[page])
+        if hasattr(self, "search_edit"):
+            self.search_edit.setPlaceholderText(search_ph)
+        if hasattr(self, "_filter_btn"):
+            self._filter_btn.setText(filter_txt)
+        if hasattr(self, "catalog_caption"):
+            self.catalog_caption.setText(cap if IS_ANDROID else cap_all)
+        if hasattr(self, "_lbl_theme"):
+            self._lbl_theme.setText(theme_lbl)
+        if hasattr(self, "_b_dark"):
+            self._b_dark.setText(dark_txt)
+        if hasattr(self, "_b_light"):
+            self._b_light.setText(light_txt)
+        if hasattr(self, "_lbl_lang"):
+            self._lbl_lang.setText(lang_lbl)
+
     def load_settings(self):
         if os.path.exists(SETTINGS_FILE):
             try:
@@ -2806,6 +2899,7 @@ class MainWindow(QMainWindow):
             self.settings["catalog_url"] = getattr(self, "catalog_url", "")
             self.settings["github_token"] = getattr(self, "github_token", "")
         self.settings["theme"] = getattr(self, "theme_name", "dark")
+        self.settings["lang"] = getattr(self, "lang", "ru")
         self.settings["private_repo"] = getattr(self, "private_repo", "")
         self.settings["public_repo"] = getattr(self, "public_repo", "")
         self.settings["favorites"] = getattr(self, "favorites", [])
@@ -2914,7 +3008,7 @@ class MainWindow(QMainWindow):
 
     def on_flash_done_draft(self, success):
         self.progress_bar.hide()
-        self.btn_test_draft.setText("🔥 Прошить черновик")
+        self.btn_test_draft.setText(" Прошить черновик")
         self.btn_test_draft.setEnabled(True)
 
         if success:
@@ -3168,7 +3262,7 @@ class MainWindow(QMainWindow):
 
         filter_chip = self.chip_filter.currentText()
         filter_form = self.form_filter.currentText()
-        filter_psram = self.psram_filter.currentText()
+        filter_psram = "Все"  # PSRAM-фильтр убран из интерфейса
 
         detected = self.detected_chips.get(self.selected_port, "") if self.selected_port else ""
 
@@ -3179,6 +3273,8 @@ class MainWindow(QMainWindow):
         saved_item = None
         for fw in entries:
             status = fw.get("status", "published")
+            if fw.get("stub"):
+                continue
             fw_chip = fw.get("chip", "ESP32-S3")
             fw_form = fw.get("form_factor", "Обычная")
             fw_psram = fw.get("psram", "Без PSRAM")
@@ -3235,7 +3331,7 @@ class MainWindow(QMainWindow):
                 board_psram = self._board_has_psram()
                 psram_warn = bool(fits_board and psram_req and not board_psram)
                 if dev_colors and fits_board and not psram_warn:
-                    item_text += "  ✔"
+                    item_text += ""
                 item = QListWidgetItem(item_text + ((" ⚠" if mismatch else (" ~" if psram_warn and not board_exact else "")) if dev_colors else ""))
                 item.setData(Qt.UserRole, fw)
                 if mismatch:
@@ -3397,11 +3493,9 @@ class MainWindow(QMainWindow):
         if fid in self.favorites:
             self.favorites.remove(fid)
             self.status_label.setText(f"«{name}» убрана из избранного")
-            QMessageBox.information(self, "Избранное", f"«{name}» удалена из избранного.")
         else:
             self.favorites.append(fid)
-            self.status_label.setText(f"«{name}» добавлена в избранное")
-            QMessageBox.information(self, "Избранное", f"«{name}» добавлена в избранное. Найдёшь её в разделе «Избранное».")
+            self.status_label.setText(f"«{name}» добавлена в избранное — раздел «Избранное»")
         self.save_settings()
         self.load_catalog()
 

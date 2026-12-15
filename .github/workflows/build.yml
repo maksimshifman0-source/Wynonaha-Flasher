@@ -222,7 +222,7 @@ jobs:
           test -n "$PS_WHEEL" && test -n "$SB_WHEEL"
           pyside6-android-deploy --name WynonahaFlasher -f --verbose \
             --wheel-pyside "$PS_WHEEL" --wheel-shiboken "$SB_WHEEL" \
-            --ndk-path "$NDK_DIR" --sdk-path "$SDK_DIR" 2>&1 | tee build_apk.log
+            --ndk-path "$NDK_DIR" --sdk-path "$SDK_DIR" --add-asset firmware/catalog.json 2>&1 | tee build_apk.log
 
       - name: Collect APK
         if: always()
