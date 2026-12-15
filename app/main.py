@@ -1,7 +1,7 @@
 import sys
 
 # --- WYNONAHA_TOUCH_SCROLL_PATCH ---
-from PySide6.QtCore import QScroller as _QScroller
+from PySide6.QtWidgets import QScroller as _QScroller
 from PySide6.QtWidgets import (
     QScrollArea as _QScrollArea,
     QListWidget as _QListWidget,
