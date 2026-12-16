@@ -1,16 +1,38 @@
 import sys
+import os
 
 # --- WYNONAHA_TOUCH_SCROLL_PATCH ---
+# На Android включаем именно сенсорный Flick/Drag-жест. Режим мыши
+# оставляем только для настольной версии и предпросмотра на ПК.
 from PySide6.QtWidgets import QScroller as _QScroller
 from PySide6.QtWidgets import (
     QScrollArea as _QScrollArea,
     QListWidget as _QListWidget,
+    QTreeWidget as _QTreeWidget,
     QAbstractItemView as _QAIV,
+)
+
+_ANDROID_TOUCH_SCROLL = bool(
+    os.environ.get("ANDROID_ARGUMENT")
+    or os.environ.get("WYNONAHA_PHONE_PREVIEW") == "1"
 )
 
 def _grab_touch_scroll(w):
     try:
-        _QScroller.grabGesture(w.viewport(), _QScroller.LeftMouseButtonGesture)
+        gesture = (
+            _QScroller.TouchGesture
+            if _ANDROID_TOUCH_SCROLL
+            else _QScroller.LeftMouseButtonGesture
+        )
+        _QScroller.grabGesture(w.viewport(), gesture)
+    except Exception:
+        # Если конкретный Qt-платформенный backend не поддерживает QScroller,
+        # не мешаем штатной прокрутке Qt.
+        pass
+
+def _set_pixel_scroll(w):
+    try:
+        w.setVerticalScrollMode(_QAIV.ScrollPerPixel)
     except Exception:
         pass
 
@@ -23,14 +45,17 @@ _QScrollArea.__init__ = _sa_init
 _orig_lw_init = _QListWidget.__init__
 def _lw_init(self, *a, **k):
     _orig_lw_init(self, *a, **k)
-    try:
-        self.setVerticalScrollMode(_QAIV.ScrollPerPixel)
-    except Exception:
-        pass
+    _set_pixel_scroll(self)
     _grab_touch_scroll(self)
 _QListWidget.__init__ = _lw_init
+
+_orig_tw_init = _QTreeWidget.__init__
+def _tw_init(self, *a, **k):
+    _orig_tw_init(self, *a, **k)
+    _set_pixel_scroll(self)
+    _grab_touch_scroll(self)
+_QTreeWidget.__init__ = _tw_init
 # --- END PATCH ---
-import os
 import json
 import math
 import re
@@ -46,7 +71,7 @@ from PySide6.QtWidgets import (
     QApplication, QGridLayout, QMainWindow, QWidget, QVBoxLayout,
     QHBoxLayout, QPushButton, QListWidget, QLabel, QListWidgetItem,
     QSplitter, QTextEdit, QMessageBox, QProgressBar,
-    QDialog, QScrollArea, QToolButton, QTabWidget, QComboBox,
+    QDialog, QScrollArea, QFrame, QToolButton, QTabWidget, QComboBox,
     QFileDialog, QInputDialog, QLineEdit, QTreeWidget, QTreeWidgetItem,
     QCheckBox,
 )
@@ -58,46 +83,22 @@ from PySide6.QtGui import QPixmap, QFont, QIcon, QShortcut, QKeySequence, QColor
 from PySide6.QtCore import QObject as _QObject, QEvent as _QEvent, Qt as _Qt
 
 class _BackFilter(_QObject):
-    @staticmethod
-    def _android():
-        try:
-            from PySide6.QtCore import QNativeInterface
-            if QNativeInterface.QAndroidApplication.isAndroidPlatform():
-                return QNativeInterface.QAndroidApplication
-        except Exception:
-            pass
-        return None
-
+    """Единая точка обработки системного Back на Android."""
     def eventFilter(self, obj, ev):
         if ev.type() == _QEvent.KeyPress and ev.key() == _Qt.Key_Back:
             try:
-                # Открытое модальное окно: «назад» штатно закроет его, не сворачивая приложение
+                # Диалоги и другие модальные окна закрываются штатно.
                 if QApplication.activeModalWidget() is not None:
                     return False
                 for w in QApplication.topLevelWidgets():
-                    if isinstance(w, MainWindow) and hasattr(w, "handle_back_key"):
-                        if w.handle_back_key():
-                            ev.accept()
-                            return True
+                    if isinstance(w, MainWindow) and w.handle_back_key():
+                        ev.accept()
+                        return True
             except Exception:
-                pass
-            ev.accept()
-            try:
-                android = self._android()
-                if android is not None:
-                    android.context().callMethod("moveTaskToBack", "(Z)Z", True)
-            except Exception:
-                pass
-            return True
-        if ev.type() == _QEvent.Close:
-            try:
-                android = self._android()
-                if android is not None:
-                    ev.ignore()
-                    android.context().callMethod("moveTaskToBack", "(Z)Z", True)
-                    return True
-            except Exception:
-                pass
+                # Не блокируем системное поведение, если обработчик недоступен.
+                return False
+        # Не перехватываем QEvent.Close: иначе глобальный фильтр мешает
+        # закрываться диалогам и штатному завершению приложения.
         return False
 
 _back_filter = _BackFilter()
@@ -153,65 +154,69 @@ else:
 # --- ТЕМЫ ---
 THEMES = {
     "dark": {
-        "card_bg": "#1e1e1e", "card_text": "#ccc", "title_fg": "#4caf50",
-        "monitor_bg": "#111", "monitor_fg": "#0f0",
-        "flashlog_bg": "#111", "flashlog_fg": "#aaa",
-        "border": "#444", "muted": "#888",
+        "window_bg": "#111318", "panel_bg": "#191d24", "card_bg": "#202630",
+        "card_text": "#e7eaf0", "text": "#edf0f5", "title_fg": "#55d68b",
+        "muted": "#9aa4b2", "border": "#343c49", "input_bg": "#171b22",
+        "button_bg": "#29313d", "button_hover": "#354153", "nav_bg": "#171c24",
+        "nav_active_bg": "#214b39", "nav_active_fg": "#a5f3c5",
+        "accent": "#36c982", "selection": "#246b4a",
+        "monitor_bg": "#0d1117", "monitor_fg": "#8ee6a8",
+        "flashlog_bg": "#111720", "flashlog_fg": "#cbd5e1",
+        "tooltip_bg": "#252d39",
     },
     "light": {
-        "card_bg": "#ffffff", "card_text": "#222", "title_fg": "#2e7d32",
-        "monitor_bg": "#111", "monitor_fg": "#0f0",
-        "flashlog_bg": "#f2f2f2", "flashlog_fg": "#333",
-        "border": "#bbb", "muted": "#666",
+        "window_bg": "#f3f6fa", "panel_bg": "#ffffff", "card_bg": "#ffffff",
+        "card_text": "#202938", "text": "#202938", "title_fg": "#18794e",
+        "muted": "#687386", "border": "#d8e0ea", "input_bg": "#ffffff",
+        "button_bg": "#eaf0f6", "button_hover": "#dce7f1", "nav_bg": "#ffffff",
+        "nav_active_bg": "#dff5e9", "nav_active_fg": "#12633d",
+        "accent": "#168653", "selection": "#ccebd9",
+        "monitor_bg": "#17212b", "monitor_fg": "#a8f0bc",
+        "flashlog_bg": "#eef2f7", "flashlog_fg": "#253247",
+        "tooltip_bg": "#ffffff",
     },
 }
 
-MOBILE_QSS = """
-* { outline: none; }
-QWidget { color: #e8e8ea; font-size: 15px; }
-QLabel { background: transparent; }
-QLineEdit, QComboBox {
-    background-color: #1f2127;
-    border: 1px solid #353945;
-    border-radius: 12px;
-    padding: 10px 12px;
-    selection-background-color: #2ecc71;
-}
-QLineEdit:focus, QComboBox:focus { border-color: #2ecc71; }
-QListWidget {
-    background-color: #262930;
-    border: 1px solid #353945;
-    border-radius: 12px;
-    padding: 6px;
-}
-QListWidget::item { padding: 12px 8px; border-radius: 8px; }
-QListWidget::item:selected { background-color: #2ecc71; color: #101410; }
-QPushButton {
-    background-color: #2e323b;
-    color: #e8e8ea;
-    border: none;
-    border-radius: 12px;
-    padding: 10px 14px;
-    font-weight: 600;
-}
-QPushButton:pressed { background-color: #3a3f4a; }
-QPushButton:disabled { color: #6b707a; }
-QPlainTextEdit, QTextEdit { border-radius: 12px; padding: 8px; }
-QRadioButton { padding: 10px 4px; spacing: 10px; background: transparent; }
-QRadioButton::indicator { width: 20px; height: 20px; border-radius: 10px; border: 2px solid #3a3f4a; background: #1f2127; }
-QRadioButton::indicator:checked { border: 6px solid #2ecc71; background: #ffffff; }
-QCheckBox { padding: 8px 4px; spacing: 10px; }
-QTabWidget::pane { border: none; }
-QScrollArea { border: none; background: transparent; }
-QScrollBar:vertical { background: transparent; width: 4px; margin: 0; }
-QScrollBar::handle:vertical { background: #3a3f4a; border-radius: 2px; min-height: 30px; }
-QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical, QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { height: 0; background: transparent; }
-QScrollBar:horizontal { background: transparent; height: 4px; }
-QScrollBar::handle:horizontal { background: #3a3f4a; border-radius: 2px; min-width: 30px; }
-QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal, QScrollBar::add-page:horizontal, QScrollBar::sub-page:horizontal { width: 0; background: transparent; }
-QMessageBox { background-color: #262930; }
-"""
 
+def _build_theme_qss(theme):
+    """Единый стиль для desktop и Android; цвета берутся только из активной темы."""
+    t = theme
+    return f"""
+* {{ outline: none; }}
+QWidget {{ color: {t['text']}; font-size: 14px; }}
+QMainWindow, QDialog, QWidget#qt_scrollarea_viewport {{ background: {t['window_bg']}; }}
+QLabel {{ background: transparent; }}
+QFrame, QGroupBox {{ border-color: {t['border']}; }}
+QGroupBox {{ border: 1px solid {t['border']}; border-radius: 12px; margin-top: 12px; padding: 12px 8px 8px; font-weight: 600; }}
+QGroupBox::title {{ subcontrol-origin: margin; left: 12px; padding: 0 5px; }}
+QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QDateEdit, QTimeEdit {{ background: {t['input_bg']}; color: {t['text']}; border: 1px solid {t['border']}; border-radius: 10px; padding: 8px 10px; selection-background-color: {t['accent']}; }}
+QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus {{ border: 1px solid {t['accent']}; }}
+QComboBox QAbstractItemView {{ background: {t['panel_bg']}; color: {t['text']}; selection-background-color: {t['selection']}; border: 1px solid {t['border']}; }}
+QPushButton, QToolButton {{ background: {t['button_bg']}; color: {t['text']}; border: 1px solid {t['border']}; border-radius: 10px; padding: 8px 12px; font-weight: 600; }}
+QPushButton:hover, QToolButton:hover {{ background: {t['button_hover']}; }}
+QPushButton:pressed, QToolButton:pressed {{ background: {t['selection']}; }}
+QPushButton:checked {{ background: {t['nav_active_bg']}; color: {t['nav_active_fg']}; border-color: {t['accent']}; }}
+QPushButton:disabled {{ color: {t['muted']}; background: {t['panel_bg']}; border-color: {t['border']}; }}
+QListWidget, QTreeWidget, QTableWidget, QTableView {{ background: {t['panel_bg']}; alternate-background-color: {t['window_bg']}; color: {t['text']}; border: 1px solid {t['border']}; border-radius: 12px; padding: 5px; gridline-color: {t['border']}; }}
+QListWidget::item, QTreeWidget::item {{ padding: 7px; border-radius: 6px; }}
+QListWidget::item:selected, QTreeWidget::item:selected, QTableView::item:selected {{ background: {t['selection']}; color: {t['text']}; }}
+QHeaderView::section {{ background: {t['panel_bg']}; color: {t['text']}; border: 0; border-bottom: 1px solid {t['border']}; padding: 7px; font-weight: 600; }}
+QPlainTextEdit, QTextEdit {{ background: {t['input_bg']}; color: {t['text']}; border: 1px solid {t['border']}; border-radius: 10px; padding: 8px; selection-background-color: {t['accent']}; }}
+QCheckBox, QRadioButton {{ spacing: 8px; padding: 4px; }}
+QTabWidget::pane {{ border: 1px solid {t['border']}; border-radius: 10px; background: {t['panel_bg']}; }}
+QTabBar::tab {{ background: {t['button_bg']}; color: {t['muted']}; border: 1px solid {t['border']}; padding: 9px 14px; margin: 2px; border-radius: 8px; }}
+QTabBar::tab:selected {{ color: {t['text']}; background: {t['nav_active_bg']}; border-color: {t['accent']}; }}
+QScrollArea {{ border: none; background: transparent; }}
+QScrollBar:vertical {{ background: transparent; width: 7px; margin: 2px; }}
+QScrollBar::handle:vertical {{ background: {t['border']}; border-radius: 3px; min-height: 28px; }}
+QScrollBar:horizontal {{ background: transparent; height: 7px; margin: 2px; }}
+QScrollBar::handle:horizontal {{ background: {t['border']}; border-radius: 3px; min-width: 28px; }}
+QScrollBar::add-line, QScrollBar::sub-line, QScrollBar::add-page, QScrollBar::sub-page {{ background: transparent; border: none; }}
+QProgressBar {{ background: {t['button_bg']}; color: {t['text']}; border: 1px solid {t['border']}; border-radius: 7px; text-align: center; min-height: 12px; }}
+QProgressBar::chunk {{ background: {t['accent']}; border-radius: 6px; }}
+QToolTip {{ background: {t['tooltip_bg']}; color: {t['text']}; border: 1px solid {t['border']}; padding: 5px; }}
+QMessageBox, QInputDialog {{ background: {t['panel_bg']}; }}
+"""
 
 CUSTOM_SCREENS = {
     "Без экрана": None,
@@ -655,7 +660,7 @@ class ImageViewer(QDialog):
 
         self.scroll = QScrollArea()
         self.scroll.setWidgetResizable(False)
-        self.scroll.setStyleSheet("background-color: #222; border: none;")
+        self.scroll.setStyleSheet("border: none; background: transparent;")
         self.scroll.setWidget(self.label)
         self.scroll.viewport().installEventFilter(self)
         layout.addWidget(self.scroll)
@@ -850,28 +855,47 @@ class MainWindow(QMainWindow):
 
     def apply_theme(self, name):
         self.theme_name = name if name in THEMES else "dark"
-        self.T = dict(THEMES.get(self.theme_name) or THEMES.get("dark", {}))
+        self.T = dict(THEMES[self.theme_name])
         app = QApplication.instance()
         app.setStyle("Fusion")
+        t = self.T
         pal = app.palette()
-        _dk = self.theme_name == "dark"
-        pal.setColor(QPalette.Window, QColor(37, 37, 37) if _dk else QColor(243, 243, 243))
-        pal.setColor(QPalette.Base, QColor(45, 45, 45) if _dk else QColor(255, 255, 255))
-        pal.setColor(QPalette.AlternateBase, QColor(53, 53, 53) if _dk else QColor(244, 244, 244))
-        pal.setColor(QPalette.Button, QColor(53, 53, 53) if _dk else QColor(244, 244, 244))
-        pal.setColor(QPalette.ToolTipBase, QColor(60, 60, 60) if _dk else QColor(255, 255, 255))
-        pal.setColor(QPalette.Highlight, QColor(46, 204, 113))
-        pal.setColor(QPalette.HighlightedText, QColor(255, 255, 255))
-        for _role in (QPalette.WindowText, QPalette.Text, QPalette.ButtonText, QPalette.ToolTipText):
-            pal.setColor(_role, QColor(222, 222, 222) if _dk else QColor(28, 28, 28))
+        pal.setColor(QPalette.Window, QColor(t["window_bg"]))
+        pal.setColor(QPalette.WindowText, QColor(t["text"]))
+        pal.setColor(QPalette.Base, QColor(t["input_bg"]))
+        pal.setColor(QPalette.AlternateBase, QColor(t["panel_bg"]))
+        pal.setColor(QPalette.ToolTipBase, QColor(t["tooltip_bg"]))
+        pal.setColor(QPalette.ToolTipText, QColor(t["text"]))
+        pal.setColor(QPalette.Text, QColor(t["text"]))
+        pal.setColor(QPalette.Button, QColor(t["button_bg"]))
+        pal.setColor(QPalette.ButtonText, QColor(t["text"]))
+        pal.setColor(QPalette.Highlight, QColor(t["accent"]))
+        pal.setColor(QPalette.HighlightedText, QColor("#ffffff" if self.theme_name == "dark" else "#10251a"))
         app.setPalette(pal)
-        app.setStyleSheet(MOBILE_QSS if IS_ANDROID else "")
+        app.setStyleSheet(_build_theme_qss(t))
+        if hasattr(self, "_mobile_nav_bar"):
+            self._mobile_nav_bar.setStyleSheet(
+                f"background: {t['nav_bg']}; border-top: 1px solid {t['border']};"
+            )
+        if hasattr(self, "_quick_guide"):
+            self._quick_guide.setStyleSheet(
+                f"background: {t['nav_active_bg']}; color: {t['text']}; "
+                f"border: 1px solid {t['border']}; border-left: 4px solid {t['accent']}; "
+                "border-radius: 10px; padding: 10px 12px; font-size: 13px;"
+            )
 
     def set_theme(self, name):
         self.settings["theme"] = name
         self.save_settings()
         self.apply_theme(name)
         self._retheme_widgets()
+        self._update_theme_buttons()
+
+    def _update_theme_buttons(self):
+        if hasattr(self, "_b_dark"):
+            self._b_dark.setChecked(self.theme_name == "dark")
+        if hasattr(self, "_b_light"):
+            self._b_light.setChecked(self.theme_name == "light")
 
     def _retheme_widgets(self):
         T = self.T
@@ -882,27 +906,72 @@ class MainWindow(QMainWindow):
         cw = getattr(self, "_card_widget", None)
         if cw is not None:
             cw.setStyleSheet(f"background-color: {T['card_bg']}; border-radius: 8px; padding: 10px;")
-        _s("card_title", "font-size: 17px; font-weight: bold; color: #2ecc71;")
+        _s("card_title", f"font-size: 17px; font-weight: bold; color: {T['title_fg']};")
         _s("card_desc", f"background-color: {T['card_bg']}; color: {T['card_text']}; border: none;")
-        _s("flash_log", f"background-color: {T['flashlog_bg']}; color: {T['flashlog_fg']};")
         _s("chip_label", f"color: {T['muted']}; font-size: 11px;")
-        _s("monitor_log", f"background-color: {T['monitor_bg']}; color: {T['monitor_fg']};")
-        _s("btn_erase", f"background-color: transparent; color: {T['muted']}; border: 1px solid {T['border']}; padding: 6px 12px; border-radius: 6px; font-size: 12px;")
+        _s("monitor_log", f"background-color: {T['monitor_bg']}; color: {T['monitor_fg']}; border: 1px solid {T['border']}; border-radius: 10px;")
+        _s("custom_log", f"background-color: {T['monitor_bg']}; color: {T['monitor_fg']}; border: 1px solid {T['border']}; border-radius: 10px;")
+        _s("flash_log", f"background-color: {T['flashlog_bg']}; color: {T['flashlog_fg']}; border: 1px solid {T['border']};")
+        _s("btn_erase", f"background-color: transparent; color: {T['muted']}; border: 1px solid {T['border']}; padding: 6px 12px; border-radius: 8px; font-size: 12px;")
+        if hasattr(self, "_mobile_nav_bar"):
+            self._mobile_nav_bar.setStyleSheet(f"background: {T['nav_bg']}; border-top: 1px solid {T['border']};")
+        if hasattr(self, "_nav_btns"):
+            self._refresh_mobile_nav_buttons()
 
     def handle_back_key(self):
-        """«Назад» на Android: вложенная страница — вернуться на главную. True — событие поглощено."""
+        """Android Back: пройти назад по мобильной истории; на главной — двойное нажатие для выхода."""
         if not IS_ANDROID:
             return False
+        if QApplication.activeModalWidget() is not None:
+            return False
+
+        history = getattr(self, "_nav_history", [])
+        available_pages = set(self._mobile_nav_pages())
+        while history:
+            previous_page = history.pop()
+            if previous_page in available_pages:
+                self.mobile_nav(previous_page, _record_history=False)
+                return True
+
         page = getattr(self, "_nav_page", "main")
         if page != "main":
-            self.mobile_nav("main")
+            self.mobile_nav("main", _record_history=False)
             return True
-        return False
+
+        # На главной не отправляем Activity в фон через moveTaskToBack.
+        # Первое нажатие показывает подсказку, второе за 2 секунды закрывает приложение.
+        if getattr(self, "_back_exit_pending", False):
+            self._back_exit_pending = False
+            self.close()
+            return True
+
+        self._back_exit_pending = True
+        prompt = "Нажмите «Назад» ещё раз, чтобы выйти"
+        status = getattr(self, "status_label", None)
+        if status is not None:
+            self._back_exit_previous_status = status.text()
+            status.setText(prompt)
+        QTimer.singleShot(2000, self._reset_back_exit_prompt)
+        return True
+
+    def _reset_back_exit_prompt(self):
+        self._back_exit_pending = False
+        status = getattr(self, "status_label", None)
+        if status is not None and status.text() == "Нажмите «Назад» ещё раз, чтобы выйти":
+            status.setText(getattr(self, "_back_exit_previous_status", "Готово."))
 
     def eventFilter(self, obj, event):
-        if IS_ANDROID and event.type() == QEvent.Type.KeyPress and event.key() == Qt.Key_Back:
-            if self.handle_back_key():
-                return True
+        ci = getattr(self, "custom_input", None)
+        if ci is not None and obj is ci and event.type() == event.Type.KeyPress \
+                and event.key() in (Qt.Key_Return, Qt.Key_Enter):
+            self.send_custom_command()
+            return True
+        inp = getattr(self, "input_field", None)
+        if inp is not None and obj is inp and event.type() == event.Type.KeyPress \
+                and event.key() in (Qt.Key_Return, Qt.Key_Enter) \
+                and not (event.modifiers() & Qt.ShiftModifier):
+            self.send_command()
+            return True
         return super().eventFilter(obj, event)
 
     def closeEvent(self, event):
@@ -1094,7 +1163,7 @@ class MainWindow(QMainWindow):
         header_layout.setSpacing(4)
         self.card_title = QLabel("Выбери прошивку")
         self.card_title.setWordWrap(True)
-        self.card_title.setStyleSheet("font-size: 17px; font-weight: bold; color: #2ecc71;")
+        self.card_title.setStyleSheet(f"font-size: 17px; font-weight: bold; color: {self.T['title_fg']};")
         header_layout.addWidget(self.card_title)
         self.btn_edit_selected = QPushButton("Изменить")
         self.btn_edit_selected.setStyleSheet("background-color: #d35400; color: white; font-weight: bold; padding: 6px 10px;")
@@ -1253,15 +1322,28 @@ class MainWindow(QMainWindow):
             _sc.setFrameShape(QFrame.NoFrame)
             _inner = QWidget()
             _il = QVBoxLayout(_inner)
-            _il.setContentsMargins(0, 0, 0, 0)
-            _il.setSpacing(6)
+            _il.setContentsMargins(12, 8, 12, 12)
+            _il.setSpacing(10)
+            self._quick_guide = QLabel(
+                "Быстрый старт\n1. Подключи ESP32 кабелем USB.\n"
+                "2. Открой каталог и выбери прошивку для своей платы.\n"
+                "3. Вернись сюда и нажми «Прошить». Не отключай кабель до завершения."
+            )
+            self._quick_guide.setWordWrap(True)
+            self._quick_guide.setStyleSheet(
+                f"background: {self.T['nav_active_bg']}; color: {self.T['text']}; "
+                f"border: 1px solid {self.T['border']}; border-left: 4px solid {self.T['accent']}; "
+                "border-radius: 10px; padding: 10px 12px; font-size: 13px;"
+            )
+            _il.addWidget(self._quick_guide)
             _il.addWidget(right_panel)
-            _fw_bar = QPushButton("Все прошивки")
+            _fw_bar = QPushButton("Выбрать прошивку →")
             _fw_bar.setCursor(Qt.PointingHandCursor)
             _fw_bar.setStyleSheet(
                 "QPushButton { border-radius: 14px; padding: 10px; font-size: 14px; font-weight: bold; }"
             )
             _fw_bar.clicked.connect(lambda: self.mobile_nav("catalog"))
+            self._fw_bar = _fw_bar
             _il.addWidget(_fw_bar)
             _il.addWidget(card_widget, 1)
             _il.addStretch(1)
@@ -1290,9 +1372,97 @@ class MainWindow(QMainWindow):
 
 
 
-    def mobile_nav(self, page):
-        _names = {"main": "Прошивки", "catalog": "Каталог", "filters": "Фильтры", "settings": "Настройки"}
-        _titles = getattr(self, "_titles_map", {"main": "", "catalog": "Все прошивки", "filters": "Фильтры поиска", "settings": "Настройки"})
+    def _mobile_nav_pages(self):
+        pages = ["main", "catalog", "filters", "settings"]
+        if getattr(self, "is_dev", False):
+            if getattr(self, "admin_tab_index", -1) >= 0:
+                pages.append("admin")
+            if getattr(self, "custom_tab_index", -1) >= 0:
+                pages.append("custom")
+        return pages
+
+    def _refresh_mobile_nav_buttons(self):
+        if not IS_ANDROID or not hasattr(self, "_mobile_nav_layout"):
+            return
+        labels = {
+            "main": ("Прошивки" if self.lang == "ru" else "Flash"),
+            "catalog": ("Каталог" if self.lang == "ru" else "Catalog"),
+            "filters": ("Фильтры" if self.lang == "ru" else "Filters"),
+            "settings": ("Настройки" if self.lang == "ru" else "Settings"),
+            "admin": ("Черновики" if self.lang == "ru" else "Drafts"),
+            "custom": ("Конструктор" if self.lang == "ru" else "Builder"),
+        }
+        # Полностью очищаем layout, включая stretch, чтобы при смене темы/языка
+        # не накапливались пустые элементы.
+        while self._mobile_nav_layout.count():
+            item = self._mobile_nav_layout.takeAt(0)
+            widget = item.widget()
+            if widget is not None:
+                widget.deleteLater()
+        self._nav_btns = {}
+        t = self.T
+        for page in self._mobile_nav_pages():
+            b = QPushButton(labels[page])
+            b.setCheckable(True)
+            b.setMinimumHeight(42)
+            b.setMinimumWidth(88 if page not in ("settings", "custom") else 96)
+            b.setCursor(Qt.PointingHandCursor)
+            b.setStyleSheet(
+                f"QPushButton {{ background: {t['nav_bg']}; color: {t['muted']}; border: none; "
+                f"border-radius: 9px; padding: 7px 10px; font-size: 12px; font-weight: 600; }}"
+                f"QPushButton:checked {{ background: {t['nav_active_bg']}; color: {t['nav_active_fg']}; "
+                f"border: 1px solid {t['accent']}; }}"
+            )
+            b.clicked.connect(lambda checked=False, p=page: self.mobile_nav(p))
+            self._mobile_nav_layout.addWidget(b)
+            self._nav_btns[page] = b
+        self._mobile_nav_layout.addStretch(1)
+        active = getattr(self, "_nav_page", "main")
+        if active in self._nav_btns:
+            self._nav_btns[active].setChecked(True)
+
+    def mobile_nav(self, page, _record_history=True):
+        _names = {
+            "main": "Прошивки",
+            "catalog": "Каталог",
+            "filters": "Фильтры",
+            "settings": "Настройки",
+            "admin": "Админ (Черновики)",
+            "custom": "Кастом",
+        }
+        _titles = getattr(self, "_titles_map", {
+            "main": "", "catalog": "Все прошивки",
+            "filters": "Фильтры поиска", "settings": "Настройки",
+            "admin": "Администрирование · Черновики", "custom": "Конструктор прошивки",
+        })
+        _target = _names.get(page)
+        if _target is None:
+            return
+        _idx = next((
+            i for i in range(self.tabs.count())
+            if self.tabs.tabText(i) == _target or self.tabs.tabText(i).startswith(_target)
+        ), None)
+        if _idx is None:
+            return
+
+        current_page = getattr(self, "_nav_page", None)
+        if page != "main" and getattr(self, "_back_exit_pending", False):
+            self._reset_back_exit_prompt()
+        if current_page == page and _idx == self.tabs.currentIndex():
+            return
+
+        if _record_history and current_page and current_page != page:
+            history = getattr(self, "_nav_history", None)
+            if history is None:
+                history = []
+                self._nav_history = history
+            # Не складываем подряд одинаковые страницы.
+            if not history or history[-1] != current_page:
+                history.append(current_page)
+
+        self._nav_page = page
+        for _p, _b in getattr(self, "_nav_btns", {}).items():
+            _b.setChecked(_p == page)
         _topbar = getattr(self, "_topbar", None)
         if _topbar is not None:
             _topbar.setVisible(page != "main")
@@ -1302,13 +1472,7 @@ class MainWindow(QMainWindow):
         _pt = getattr(self, "_page_title", None)
         if _pt is not None:
             _pt.setText(_titles.get(page, ""))
-        self._nav_page = page
-        _target = _names.get(page)
-        if _target is None:
-            return
-        _idx = next((i for i in range(self.tabs.count()) if self.tabs.tabText(i) == _target or self.tabs.tabText(i).startswith(_target)), None)
-        if _idx is None or _idx == self.tabs.currentIndex():
-            return
+
         try:
             from PySide6.QtWidgets import QGraphicsOpacityEffect
             from PySide6.QtCore import QPropertyAnimation, QEasingCurve
@@ -1338,18 +1502,36 @@ class MainWindow(QMainWindow):
         self._nav_built = True
         _topbar = QWidget()
         _tl = QHBoxLayout(_topbar)
-        _tl.setContentsMargins(8, 4, 8, 4)
+        _tl.setContentsMargins(12, 8, 12, 8)
         _back = QPushButton("←")
-        _back.setFixedSize(44, 36)
+        _back.setFixedSize(42, 42)
         _back.setCursor(Qt.PointingHandCursor)
-        _back.setStyleSheet("QPushButton { border-radius: 18px; font-size: 16px; font-weight: bold; padding: 4px; }")
-        _back.clicked.connect(lambda: self.mobile_nav("main"))
+        _back.clicked.connect(lambda: self.handle_back_key())
         self._back_btn = _back
         _tl.addWidget(_back)
-        _tl.addSpacing(10)
+        _tl.addSpacing(8)
         self._page_title = QLabel("")
-        self._page_title.setStyleSheet("font-size: 17px; font-weight: bold;")
+        self._page_title.setStyleSheet("font-size: 17px; font-weight: 700;")
         _tl.addWidget(self._page_title, 1)
+
+        _nav_bar = QWidget()
+        _nav_bar.setObjectName("mobileNavBar")
+        _nav_bar.setStyleSheet(f"background: {self.T['nav_bg']}; border-top: 1px solid {self.T['border']};")
+        _nav_outer = QHBoxLayout(_nav_bar)
+        _nav_outer.setContentsMargins(8, 5, 8, 5)
+        _nav_outer.setSpacing(0)
+        _nav_scroll = QScrollArea()
+        _nav_scroll.setWidgetResizable(True)
+        _nav_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+        _nav_scroll.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        _nav_scroll.setFrameShape(QFrame.NoFrame)
+        _nav_inner = QWidget()
+        self._mobile_nav_layout = QHBoxLayout(_nav_inner)
+        self._mobile_nav_layout.setContentsMargins(0, 0, 0, 0)
+        self._mobile_nav_layout.setSpacing(6)
+        _nav_scroll.setWidget(_nav_inner)
+        _nav_outer.addWidget(_nav_scroll)
+        self._mobile_nav_bar = _nav_bar
 
         _central = QWidget()
         _cl = QVBoxLayout(_central)
@@ -1357,10 +1539,12 @@ class MainWindow(QMainWindow):
         _cl.setSpacing(0)
         _cl.addWidget(_topbar)
         _cl.addWidget(self.tabs, 1)
+        _cl.addWidget(_nav_bar)
         self.setCentralWidget(_central)
         self.tabs.tabBar().hide()
         self._topbar = _topbar
         _topbar.hide()
+        self._refresh_mobile_nav_buttons()
         self.mobile_nav("main")
         self.apply_language()
 
@@ -1368,41 +1552,60 @@ class MainWindow(QMainWindow):
         tab = QWidget()
         layout = QVBoxLayout(tab)
 
-        btn_row = QHBoxLayout()
-        btn_add = QPushButton("+ Добавить новый черновик")
+        btn_row = QGridLayout() if IS_ANDROID else QHBoxLayout()
+        def _add_admin_action(widget, position):
+            if IS_ANDROID:
+                widget.setMinimumHeight(44)
+                btn_row.addWidget(widget, position // 2, position % 2)
+            else:
+                btn_row.addWidget(widget)
+        btn_add = QPushButton("＋ Черновик" if IS_ANDROID else "+ Добавить новый черновик")
+        btn_add.setToolTip("Создать новую прошивку в черновиках")
         btn_add.setStyleSheet("background-color: #2b5c2b; color: white; font-weight: bold; padding: 5px;")
         btn_add.clicked.connect(self.open_add_dialog)
-        btn_row.addWidget(btn_add)
+        _add_admin_action(btn_add, 0)
 
-        self.btn_publish = QPushButton("Опубликовать выбранный")
+        self.btn_publish = QPushButton("Опубликовать" if IS_ANDROID else "Опубликовать выбранный")
+        self.btn_publish.setToolTip("Опубликовать выбранный черновик в общем каталоге")
         self.btn_publish.setStyleSheet("background-color: #2980b9; color: white; font-weight: bold; padding: 5px;")
         self.btn_publish.setEnabled(False)
         self.btn_publish.clicked.connect(self.publish_draft)
-        btn_row.addWidget(self.btn_publish)
+        _add_admin_action(self.btn_publish, 1)
 
-        self.btn_test_draft = QPushButton("Прошить черновик")
+        self.btn_test_draft = QPushButton("Прошить" if IS_ANDROID else "Прошить черновик")
+        self.btn_test_draft.setToolTip("Проверить выбранный черновик на подключённой ESP32")
         self.btn_test_draft.setStyleSheet("background-color: #d35400; color: white; font-weight: bold; padding: 5px;")
         self.btn_test_draft.setEnabled(False)
         self.btn_test_draft.clicked.connect(self.test_draft)
-        btn_row.addWidget(self.btn_test_draft)
+        _add_admin_action(self.btn_test_draft, 2)
 
-        self.btn_del_draft = QPushButton("Удалить черновик")
+        self.btn_del_draft = QPushButton("Удалить" if IS_ANDROID else "Удалить черновик")
+        self.btn_del_draft.setToolTip("Удалить выбранный черновик")
         self.btn_del_draft.setStyleSheet("background-color: #c0392b; color: white; font-weight: bold; padding: 5px;")
         self.btn_del_draft.setEnabled(False)
         self.btn_del_draft.clicked.connect(self.delete_draft)
-        btn_row.addWidget(self.btn_del_draft)
+        _add_admin_action(self.btn_del_draft, 3)
 
-        btn_export = QPushButton("Экспорт каталога")
+        btn_export = QPushButton("Экспорт" if IS_ANDROID else "Экспорт каталога")
+        btn_export.setToolTip("Сохранить каталог в файл")
         btn_export.clicked.connect(self.export_catalog)
-        btn_row.addWidget(btn_export)
-        btn_import = QPushButton("Импорт каталога")
+        _add_admin_action(btn_export, 4)
+        btn_import = QPushButton("Импорт" if IS_ANDROID else "Импорт каталога")
+        btn_import.setToolTip("Загрузить каталог из файла")
         btn_import.clicked.connect(self.import_catalog)
-        btn_row.addWidget(btn_import)
-        btn_row.addStretch()
+        _add_admin_action(btn_import, 5)
+        if not IS_ANDROID:
+            btn_row.addStretch()
         layout.addLayout(btn_row)
+        if IS_ANDROID:
+            admin_hint = QLabel("Админ-процесс: создай черновик → выбери его и проверь на ESP32 → опубликуй. Импорт и экспорт позволяют переносить каталог между сборками.")
+            admin_hint.setWordWrap(True)
+            admin_hint.setStyleSheet(f"color: {self.T['muted']}; padding: 6px 2px;")
+            layout.addWidget(admin_hint)
 
         psram_row = QHBoxLayout()
-        self.chk_psram = QCheckBox("Плата: есть PSRAM (влияет на подсветку совместимости прошивок)")
+        self.chk_psram = QCheckBox("Есть PSRAM" if IS_ANDROID else "Плата: есть PSRAM (влияет на подсветку совместимости прошивок)")
+        self.chk_psram.setToolTip("Укажи, есть ли на плате PSRAM: это влияет на подсветку совместимости прошивок.")
         self.chk_psram.setChecked(self._board_has_psram())
         self.chk_psram.toggled.connect(self.on_psram_toggled)
         psram_row.addWidget(self.chk_psram)
@@ -1413,20 +1616,38 @@ class MainWindow(QMainWindow):
         self.draft_list.currentItemChanged.connect(self.on_draft_selected)
         layout.addWidget(self.draft_list)
 
-        self.tabs.addTab(tab, "Админ (Черновики)")
+        self.admin_tab_index = self.tabs.addTab(tab, "Админ (Черновики)")
+        self._refresh_mobile_nav_buttons()
 
     def create_custom_tab(self):
         if not getattr(self, "is_dev", False):
             self.custom_tab_index = -1
             return
         tab = QWidget()
-        layout = QVBoxLayout(tab)
+        if IS_ANDROID:
+            outer_layout = QVBoxLayout(tab)
+            outer_layout.setContentsMargins(0, 0, 0, 0)
+            custom_scroll = QScrollArea()
+            custom_scroll.setWidgetResizable(True)
+            custom_scroll.setFrameShape(QFrame.NoFrame)
+            custom_content = QWidget()
+            layout = QVBoxLayout(custom_content)
+            layout.setContentsMargins(12, 8, 12, 12)
+            custom_scroll.setWidget(custom_content)
+            outer_layout.addWidget(custom_scroll)
+        else:
+            layout = QVBoxLayout(tab)
 
-        title = QLabel("Конструктор: собери своего компаньона")
+        title = QLabel("Конструктор прошивки")
         title.setStyleSheet("font-size: 18px; font-weight: bold; padding: 6px;")
         layout.addWidget(title)
+        if IS_ANDROID:
+            builder_hint = QLabel("Выбирай тип платы, экран и функции в списке. Предпросмотр обновляется автоматически. Внизу — сборка готовой прошивки.")
+            builder_hint.setWordWrap(True)
+            builder_hint.setStyleSheet(f"color: {self.T['muted']}; padding: 4px 2px;")
+            layout.addWidget(builder_hint)
 
-        splitter = QSplitter(Qt.Horizontal)
+        splitter = QSplitter(Qt.Vertical if IS_ANDROID else Qt.Horizontal)
 
         self.custom_tree = QTreeWidget()
         self.custom_tree.setHeaderLabel("Компоненты")
@@ -1436,7 +1657,7 @@ class MainWindow(QMainWindow):
         right_layout = QVBoxLayout(right)
         self.preview_label = QLabel("Загрузка...")
         self.preview_label.setAlignment(Qt.AlignCenter)
-        self.preview_label.setMinimumHeight(260)
+        self.preview_label.setMinimumHeight(150 if IS_ANDROID else 260)
         self.preview_tick = 0
         self.preview_mode = None
         self.preview_key = None
@@ -1448,7 +1669,9 @@ class MainWindow(QMainWindow):
         self.custom_info.setWordWrap(True)
         right_layout.addWidget(self.custom_info)
         splitter.addWidget(right)
-        splitter.setSizes([320, 760])
+        splitter.setSizes([300, 240] if IS_ANDROID else [320, 760])
+        if IS_ANDROID:
+            splitter.setMinimumHeight(420)
         layout.addWidget(splitter, 1)
 
         self.custom_choice = {"chip": "ESP32-S3", "flash": "8MB", "psram": "Нет",
@@ -1527,7 +1750,7 @@ class MainWindow(QMainWindow):
         self.custom_log.setReadOnly(True)
         self.custom_log.setMinimumHeight(140)
         self.custom_log.setFont(QFont("Consolas", 9))
-        self.custom_log.setStyleSheet("background-color: #111; color: #0f0;")
+        self.custom_log.setStyleSheet(f"background-color: {self.T['monitor_bg']}; color: {self.T['monitor_fg']}; border: 1px solid {self.T['border']}; border-radius: 10px;")
         layout.addWidget(self.custom_log)
         in_row = QHBoxLayout()
         self.custom_input = QTextEdit()
@@ -1543,6 +1766,7 @@ class MainWindow(QMainWindow):
 
         self.custom_tab_index = self.tabs.addTab(tab, "Кастом")
         self.custom_tab_built = True
+        self._refresh_mobile_nav_buttons()
         self.update_preview()
 
     def on_custom_item_changed(self, item, col):
@@ -2832,8 +3056,10 @@ class MainWindow(QMainWindow):
         layout.addWidget(self._lbl_theme)
         row = QHBoxLayout()
         self._b_dark = QPushButton("Тёмная")
+        self._b_dark.setCheckable(True)
         self._b_dark.clicked.connect(lambda: self.set_theme("dark"))
         self._b_light = QPushButton("Светлая")
+        self._b_light.setCheckable(True)
         self._b_light.clicked.connect(lambda: self.set_theme("light"))
         b_dark = self._b_dark
         b_light = self._b_light
@@ -2841,6 +3067,7 @@ class MainWindow(QMainWindow):
         row.addWidget(b_light)
         row.addStretch()
         layout.addLayout(row)
+        self._update_theme_buttons()
 
         self._lbl_lang = QLabel("Язык / Language:")
         layout.addWidget(self._lbl_lang)
@@ -2951,20 +3178,29 @@ class MainWindow(QMainWindow):
     def apply_language(self):
         L = self.lang if self.lang in ("ru", "en") else "ru"
         if L == "en":
-            titles = {"main": "", "catalog": "All firmwares", "filters": "Search filters", "settings": "Settings", "admin": "Admin (Drafts)"}
+            titles = {"main": "", "catalog": "All firmwares", "filters": "Search filters", "settings": "Settings", "admin": "Administration · Drafts", "custom": "Firmware builder"}
             nav = {"catalog": "All firmwares", "filters": "Filters", "settings": "Settings"}
             search_ph, filter_txt = "Search firmware...", "Filter"
             cap, cap_all = "All firmwares:", "Available firmwares:"
+            guide_text = "Quick start\n1. Connect your ESP32 with a USB cable.\n2. Open the catalog and choose firmware for your board.\n3. Return here and tap Flash. Keep the cable connected until it finishes."
+            fw_bar_text = "Choose firmware →"
             theme_lbl, dark_txt, light_txt = "Theme:", " Dark", " Light"
             lang_lbl = "Language:"
         else:
-            titles = {"main": "", "catalog": "Все прошивки", "filters": "Фильтры поиска", "settings": "Настройки", "admin": "Админ (Черновики)"}
+            titles = {"main": "", "catalog": "Все прошивки", "filters": "Фильтры поиска", "settings": "Настройки", "admin": "Администрирование · Черновики", "custom": "Конструктор прошивки"}
             nav = {"catalog": "Все прошивки", "filters": "Фильтры", "settings": "Настройки"}
             search_ph, filter_txt = "Поиск прошивки...", "Фильтр"
             cap, cap_all = "Все прошивки:", "Доступные прошивки:"
+            guide_text = "Быстрый старт\n1. Подключи ESP32 кабелем USB.\n2. Открой каталог и выбери прошивку для своей платы.\n3. Вернись сюда и нажми «Прошить». Не отключай кабель до завершения."
+            fw_bar_text = "Выбрать прошивку →"
             theme_lbl, dark_txt, light_txt = "Тема оформления:", "Тёмная", "Светлая"
             lang_lbl = "Язык / Language:"
         self._titles_map = titles
+        if hasattr(self, "_quick_guide"):
+            self._quick_guide.setText(guide_text)
+        if hasattr(self, "_fw_bar"):
+            self._fw_bar.setText(fw_bar_text)
+        self._refresh_mobile_nav_buttons()
         for page, w in getattr(self, "_nav_btns", {}).items():
             if page in nav and w is not None:
                 w.setText(nav[page])
@@ -3194,6 +3430,8 @@ class MainWindow(QMainWindow):
                     f.write("admin")
             except Exception:
                 pass
+            self.admin_tab_index = -1
+            self.custom_tab_index = -1
             self.create_admin_tab()
             self.create_custom_tab()
             self.tabs.setTabText(0, "Прошивки (Все)")
@@ -3209,8 +3447,11 @@ class MainWindow(QMainWindow):
                     if self.tabs.tabText(i) == name:
                         self.tabs.removeTab(i)
                         break
+            self.admin_tab_index = -1
+            self.custom_tab_index = -1
             self.tabs.setTabText(0, "Прошивки")
             self.status_label.setText("Админ-режим выключен")
+            self._refresh_mobile_nav_buttons()
         self.load_catalog()
 
     def auto_scan_ports(self):
