@@ -73,7 +73,7 @@ from PySide6.QtWidgets import (
     QSplitter, QTextEdit, QMessageBox, QProgressBar,
     QDialog, QScrollArea, QFrame, QToolButton, QTabWidget, QComboBox,
     QFileDialog, QInputDialog, QLineEdit, QTreeWidget, QTreeWidgetItem,
-    QCheckBox,
+    QCheckBox, QSizePolicy,
 )
 from PySide6.QtCore import QObject, QEvent, Qt, QThread, Signal, QSize, QByteArray, QTimer, QPointF, QRectF, QSettings, QEvent
 from PySide6.QtCore import QSettings
@@ -376,19 +376,37 @@ ANDROID_REAL = bool(os.environ.get("ANDROID_ARGUMENT"))
 IS_ANDROID = ANDROID_REAL or os.environ.get("WYNONAHA_PHONE_PREVIEW") == "1"
 PHONE_PREVIEW = IS_ANDROID and not ANDROID_REAL
 
-# Android: каталог прошивок вшит в код (catalog_data.py) — распаковываем в домашнюю папку
-if IS_ANDROID and not os.path.isfile(os.path.join(FIRMWARE_DIR, "catalog.json")):
+# Android: persistent writable catalog. Keep any existing local edits/drafts.
+if ANDROID_REAL:
     try:
-        from catalog_data import CATALOG_JSON
+        import shutil
+        _bundled_fw = FIRMWARE_DIR
         _home_fw = os.path.join(os.path.expanduser("~"), "firmware")
         os.makedirs(_home_fw, exist_ok=True)
         _out = os.path.join(_home_fw, "catalog.json")
-        with open(_out, "w", encoding="utf-8") as f:
-            f.write(CATALOG_JSON)
+        if not os.path.isfile(_out):
+            _source = os.path.join(_bundled_fw, "catalog.json")
+            if os.path.isfile(_source) and os.path.abspath(_source) != os.path.abspath(_out):
+                shutil.copytree(_bundled_fw, _home_fw, dirs_exist_ok=True)
+            else:
+                from app.catalog_data import CATALOG_JSON
+                with open(_out, "w", encoding="utf-8") as f:
+                    f.write(CATALOG_JSON)
         FIRMWARE_DIR = _home_fw
-        print("Каталог прошивок восстановлен из вшитых данных:", _out)
     except Exception as _e:
-        print("Не удалось восстановить каталог из catalog_data:", _e)
+        print("Не удалось подготовить каталог:", _e)
+elif IS_ANDROID and not os.path.isfile(os.path.join(FIRMWARE_DIR, "catalog.json")):
+    try:
+        from app.catalog_data import CATALOG_JSON
+        _home_fw = os.path.join(os.path.expanduser("~"), "firmware")
+        os.makedirs(_home_fw, exist_ok=True)
+        _out = os.path.join(_home_fw, "catalog.json")
+        if not os.path.isfile(_out):
+            with open(_out, "w", encoding="utf-8") as f:
+                f.write(CATALOG_JSON)
+        FIRMWARE_DIR = _home_fw
+    except Exception as _e:
+        print("Не удалось восстановить каталог:", _e)
 
 
 class ChipDetector(QThread):
@@ -744,7 +762,7 @@ class MainWindow(QMainWindow):
             self.resize(1289, 800)
             self.setMinimumWidth(1289)
         else:
-            self.setMinimumSize(360, 480)
+            self.setMinimumSize(320, 420)
         if PHONE_PREVIEW:
             _scr = QApplication.primaryScreen().availableGeometry()
             self.resize(450, min(1010, _scr.height() - 40))
@@ -787,6 +805,8 @@ class MainWindow(QMainWindow):
         layout.addLayout(header)
 
         self.tabs = QTabWidget()
+        if IS_ANDROID:
+            self.tabs.setStyleSheet("QTabWidget::pane { border: 0; background: transparent; }")
         layout.addWidget(self.tabs)
         self.tabs.currentChanged.connect(self.on_tab_changed)
 
@@ -905,10 +925,12 @@ class MainWindow(QMainWindow):
                 w.setStyleSheet(style)
         cw = getattr(self, "_card_widget", None)
         if cw is not None:
-            cw.setStyleSheet(f"background-color: {T['card_bg']}; border-radius: 8px; padding: 10px;")
+            cw.setStyleSheet(f"QWidget#firmwareCard {{ background-color: {T['card_bg']}; border: 1px solid {T['border']}; border-radius: 14px; }}")
         _s("card_title", f"font-size: 17px; font-weight: bold; color: {T['title_fg']};")
         _s("card_desc", f"background-color: {T['card_bg']}; color: {T['card_text']}; border: none;")
         _s("chip_label", f"color: {T['muted']}; font-size: 11px;")
+        if IS_ANDROID:
+            _s("status_label", f"color: {T['muted']}; font-size: 11px;")
         _s("monitor_log", f"background-color: {T['monitor_bg']}; color: {T['monitor_fg']}; border: 1px solid {T['border']}; border-radius: 10px;")
         _s("custom_log", f"background-color: {T['monitor_bg']}; color: {T['monitor_fg']}; border: 1px solid {T['border']}; border-radius: 10px;")
         _s("flash_log", f"background-color: {T['flashlog_bg']}; color: {T['flashlog_fg']}; border: 1px solid {T['border']};")
@@ -1057,7 +1079,7 @@ class MainWindow(QMainWindow):
             from PySide6.QtWidgets import QScrollArea, QFrame, QRadioButton
             self.page_filters = QWidget()
             _fl = QVBoxLayout(self.page_filters)
-            _fl.setContentsMargins(0, 0, 0, 0)
+            _fl.setContentsMargins(12, 4, 12, 12)
             _fl.setSpacing(0)
             _scf = QScrollArea()
             _scf.setWidgetResizable(True)
@@ -1065,41 +1087,27 @@ class MainWindow(QMainWindow):
             _finner = QWidget()
             _fil = QVBoxLayout(_finner)
             _fil.setContentsMargins(14, 8, 14, 8)
-            _fil.setSpacing(4)
+            _fil.setSpacing(10)
 
-            from PySide6.QtWidgets import QToolButton
-
-            def _sec(title):
-                _hdr = QToolButton()
-                _hdr.setText("> " + title)
-                _hdr.setCheckable(True)
-                _hdr.setChecked(False)
-                _hdr.setStyleSheet("QToolButton { font-size: 15px; font-weight: bold; border: none; padding: 8px 2px; text-align: left; }")
-                _hdr.toggled.connect(lambda _c, t=title, b=_hdr: b.setText(("v " if _c else "> ") + t))
-                _fil.addWidget(_hdr)
-                _cont = QWidget()
-                _cont_l = QVBoxLayout(_cont)
-                _cont_l.setContentsMargins(0, 0, 0, 0)
-                _cont_l.setSpacing(2)
-                _cont.hide()
-                _hdr.toggled.connect(_cont.setVisible)
-                _fil.addWidget(_cont)
-                return _cont_l
-
-            def _radio_group(combo, lay):
-                for _i in range(combo.count()):
-                    _rb = QRadioButton(combo.itemText(_i))
-                    _rb.setChecked(_i == combo.currentIndex())
-                    _rb.setStyleSheet("QRadioButton { padding: 6px 2px; }")
-                    _rb.toggled.connect(
-                        lambda _c, idx=_i, cb=combo: cb.setCurrentIndex(idx) if _c else None
-                    )
-                    lay.addWidget(_rb)
-
-            _radio_group(self.section_filter, _sec("Раздел"))
-            _radio_group(self.type_filter, _sec("Тип"))
-            _radio_group(self.chip_filter, _sec("Чип"))
-            _radio_group(self.form_filter, _sec("Форма"))
+            for title, combo in (
+                ("Раздел", self.section_filter),
+                ("Тип прошивки", self.type_filter),
+                ("Чип", self.chip_filter),
+                ("Форм-фактор", self.form_filter),
+            ):
+                grid.removeWidget(combo)
+                label = QLabel(title)
+                label.setStyleSheet("font-weight: 600; padding-top: 8px;")
+                _fil.addWidget(label)
+                combo.setMinimumHeight(44)
+                _fil.addWidget(combo)
+            reset = QPushButton("Сбросить фильтры")
+            def _reset():
+                for combo in (self.section_filter, self.type_filter, self.chip_filter, self.form_filter):
+                    combo.setCurrentIndex(0)
+                self.search_edit.clear()
+            reset.clicked.connect(_reset)
+            _fil.addWidget(reset)
             _fil.addStretch(1)
             _scf.setWidget(_finner)
             _fl.addWidget(_scf, 1)
@@ -1112,7 +1120,8 @@ class MainWindow(QMainWindow):
 
             self.page_catalog = QWidget()
             _cl = QVBoxLayout(self.page_catalog)
-            _cl.setContentsMargins(0, 0, 0, 0)
+            _cl.setContentsMargins(12, 8, 12, 12)
+            _cl.setSpacing(8)
             _crow = QHBoxLayout()
             _crow.setContentsMargins(8, 6, 8, 4)
             self.search_edit.setParent(None)
@@ -1128,21 +1137,10 @@ class MainWindow(QMainWindow):
             self.catalog_caption = QLabel("Все прошивки:")
             _cl.addWidget(self.catalog_caption)
             self.catalog_list = QListWidget()
-            _num_state = {"n": 0}
-            _orig_add = self.catalog_list.addItem
-            def _num_add(item):
-                _num_state["n"] += 1
-                if hasattr(item, "setText"):
-                    item.setText(f"{_num_state['n']}. {item.text()}")
-                    _orig_add(item)
-                else:
-                    _orig_add(f"{_num_state['n']}. {item}")
-            self.catalog_list.addItem = _num_add
-            _orig_clear = self.catalog_list.clear
-            def _num_clear():
-                _num_state["n"] = 0
-                _orig_clear()
-            self.catalog_list.clear = _num_clear
+            self.catalog_list.setWordWrap(True)
+            self.catalog_list.setTextElideMode(Qt.ElideNone)
+            self.catalog_list.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+            self.catalog_list.setSpacing(3)
             self.catalog_list.currentItemChanged.connect(self.on_firmware_selected)
             self.catalog_list.itemClicked.connect(lambda _i: self.mobile_nav("main"))
             _cl.addWidget(self.catalog_list, 1)
@@ -1157,7 +1155,10 @@ class MainWindow(QMainWindow):
         # КАРТОЧКА: описание, кнопки, лог
         card_widget = QWidget()
         card_layout = QVBoxLayout(card_widget)
-        card_widget.setStyleSheet(f"background-color: {self.T['card_bg']}; border-radius: 8px; padding: 10px;")
+        card_widget.setObjectName("firmwareCard")
+        card_widget.setStyleSheet(f"QWidget#firmwareCard {{ background-color: {self.T['card_bg']}; border: 1px solid {self.T['border']}; border-radius: 14px; }}")
+        card_layout.setContentsMargins(12, 12, 12, 12)
+        card_layout.setSpacing(8)
         self._card_widget = card_widget
         header_layout = QVBoxLayout()
         header_layout.setSpacing(4)
@@ -1216,6 +1217,9 @@ class MainWindow(QMainWindow):
         self.card_desc = QTextEdit()
         self.card_desc.setReadOnly(True)
         self.card_desc.setMaximumHeight(110)
+        if IS_ANDROID:
+            self.card_desc.setMinimumHeight(52)
+            self.card_desc.setMaximumHeight(88)
         self.card_desc.setStyleSheet(f"background-color: {self.T['card_bg']}; color: {self.T['card_text']}; border: none;")
         card_layout.addWidget(self.card_desc)
         self.image_gallery = QWidget()
@@ -1291,7 +1295,18 @@ class MainWindow(QMainWindow):
         self.chip_label.setStyleSheet(f"color: {self.T['muted']}; font-size: 11px;")
         rl.addWidget(self.chip_label)
         self.monitor_status = QLabel("Монитор выключен")
-        rl.addWidget(self.monitor_status)
+        if IS_ANDROID:
+            monitor_toggle = QPushButton("Монитор порта ▾")
+            monitor_toggle.setCheckable(True)
+            rl.addWidget(monitor_toggle)
+            monitor_content = QWidget()
+            monitor_layout = QVBoxLayout(monitor_content)
+            monitor_layout.setContentsMargins(0, 0, 0, 0)
+            monitor_layout.setSpacing(5)
+            monitor_layout.addWidget(self.monitor_status)
+        else:
+            monitor_layout = rl
+            rl.addWidget(self.monitor_status)
         self.monitor_log = QTextEdit()
         self.monitor_log.setReadOnly(True)
         self.monitor_log.setFont(QFont("Consolas", 9))
@@ -1299,7 +1314,7 @@ class MainWindow(QMainWindow):
         if not IS_ANDROID:
             self.monitor_log.setMinimumWidth(380)
         self.monitor_log.setMinimumHeight(220)
-        rl.addWidget(self.monitor_log, 1)
+        monitor_layout.addWidget(self.monitor_log, 1)
         self.input_field = QTextEdit()
         self.input_field.setMaximumHeight(56)
         self.input_field.setPlaceholderText("Команда для монитора (Enter — отправить)...")
@@ -1308,11 +1323,23 @@ class MainWindow(QMainWindow):
         self.btn_send.clicked.connect(self.send_command)
         send_row.addWidget(self.input_field, 1)
         send_row.addWidget(self.btn_send)
-        rl.addLayout(send_row)
+        monitor_layout.addLayout(send_row)
+        if IS_ANDROID:
+            monitor_toggle.toggled.connect(monitor_content.setVisible)
+            monitor_toggle.toggled.connect(lambda checked: monitor_toggle.setText("Монитор порта ▴" if checked else "Монитор порта ▾"))
+            rl.addWidget(monitor_content)
+            monitor_content.hide()
         h_split.setChildrenCollapsible(False)
         if IS_ANDROID:
+            layout.setContentsMargins(0, 0, 0, 0)
+            log_toggle = QPushButton("Журнал прошивки ▾")
+            log_toggle.setCheckable(True)
+            card_layout.insertWidget(card_layout.indexOf(_log_label), log_toggle)
             _log_label.hide()
             self.flash_log.hide()
+            log_toggle.toggled.connect(self.flash_log.setVisible)
+            log_toggle.toggled.connect(lambda checked: log_toggle.setText("Журнал прошивки ▴" if checked else "Журнал прошивки ▾"))
+            self._log_toggle = log_toggle
             self.monitor_log.setMinimumHeight(60)
             self.monitor_log.setMaximumHeight(120)
             self.input_field.setMaximumHeight(40)
@@ -1335,7 +1362,12 @@ class MainWindow(QMainWindow):
                 f"border: 1px solid {self.T['border']}; border-left: 4px solid {self.T['accent']}; "
                 "border-radius: 10px; padding: 10px 12px; font-size: 13px;"
             )
+            guide_toggle = QPushButton("Быстрый старт ▾")
+            guide_toggle.setCheckable(True)
+            guide_toggle.toggled.connect(self._quick_guide.setVisible)
+            _il.addWidget(guide_toggle)
             _il.addWidget(self._quick_guide)
+            self._quick_guide.hide()
             _il.addWidget(right_panel)
             _fw_bar = QPushButton("Выбрать прошивку →")
             _fw_bar.setCursor(Qt.PointingHandCursor)
@@ -1345,7 +1377,7 @@ class MainWindow(QMainWindow):
             _fw_bar.clicked.connect(lambda: self.mobile_nav("catalog"))
             self._fw_bar = _fw_bar
             _il.addWidget(_fw_bar)
-            _il.addWidget(card_widget, 1)
+            _il.addWidget(card_widget)
             _il.addStretch(1)
             _sc.setWidget(_inner)
             layout.addWidget(_sc, 1)
@@ -1399,24 +1431,28 @@ class MainWindow(QMainWindow):
             widget = item.widget()
             if widget is not None:
                 widget.deleteLater()
+        for col in range(4):
+            self._mobile_nav_layout.setColumnStretch(col, 0)
         self._nav_btns = {}
         t = self.T
-        for page in self._mobile_nav_pages():
+        for i, page in enumerate(self._mobile_nav_pages()):
             b = QPushButton(labels[page])
             b.setCheckable(True)
             b.setMinimumHeight(42)
-            b.setMinimumWidth(88 if page not in ("settings", "custom") else 96)
+            b.setMinimumWidth(0)
+            b.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
             b.setCursor(Qt.PointingHandCursor)
             b.setStyleSheet(
                 f"QPushButton {{ background: {t['nav_bg']}; color: {t['muted']}; border: none; "
-                f"border-radius: 9px; padding: 7px 10px; font-size: 12px; font-weight: 600; }}"
+                f"border-radius: 9px; padding: 7px 3px; font-size: 12px; font-weight: 600; }}"
                 f"QPushButton:checked {{ background: {t['nav_active_bg']}; color: {t['nav_active_fg']}; "
                 f"border: 1px solid {t['accent']}; }}"
             )
             b.clicked.connect(lambda checked=False, p=page: self.mobile_nav(p))
-            self._mobile_nav_layout.addWidget(b)
+            row, col = (divmod(i, 3) if self.is_dev else (0, i))
+            self._mobile_nav_layout.addWidget(b, row, col)
+            self._mobile_nav_layout.setColumnStretch(col, 1)
             self._nav_btns[page] = b
-        self._mobile_nav_layout.addStretch(1)
         active = getattr(self, "_nav_page", "main")
         if active in self._nav_btns:
             self._nav_btns[active].setChecked(True)
@@ -1431,7 +1467,7 @@ class MainWindow(QMainWindow):
             "custom": "Кастом",
         }
         _titles = getattr(self, "_titles_map", {
-            "main": "", "catalog": "Все прошивки",
+            "main": "Wynonaha Flasher", "catalog": "Все прошивки",
             "filters": "Фильтры поиска", "settings": "Настройки",
             "admin": "Администрирование · Черновики", "custom": "Конструктор прошивки",
         })
@@ -1465,7 +1501,7 @@ class MainWindow(QMainWindow):
             _b.setChecked(_p == page)
         _topbar = getattr(self, "_topbar", None)
         if _topbar is not None:
-            _topbar.setVisible(page != "main")
+            _topbar.show()
         _back = getattr(self, "_back_btn", None)
         if _back is not None:
             _back.setVisible(page != "main")
@@ -1473,28 +1509,7 @@ class MainWindow(QMainWindow):
         if _pt is not None:
             _pt.setText(_titles.get(page, ""))
 
-        try:
-            from PySide6.QtWidgets import QGraphicsOpacityEffect
-            from PySide6.QtCore import QPropertyAnimation, QEasingCurve
-            _eff = QGraphicsOpacityEffect(self.tabs)
-            self.tabs.setGraphicsEffect(_eff)
-            _out = QPropertyAnimation(_eff, b"opacity", self.tabs)
-            _out.setDuration(110)
-            _out.setStartValue(1.0)
-            _out.setEndValue(0.0)
-            def _swap():
-                self.tabs.setCurrentIndex(_idx)
-                _in = QPropertyAnimation(_eff, b"opacity", self.tabs)
-                _in.setDuration(170)
-                _in.setStartValue(0.0)
-                _in.setEndValue(1.0)
-                _in.setEasingCurve(QEasingCurve.OutCubic)
-                _in.finished.connect(lambda: self.tabs.setGraphicsEffect(None))
-                _in.start()
-            _out.finished.connect(_swap)
-            _out.start()
-        except Exception:
-            self.tabs.setCurrentIndex(_idx)
+        self.tabs.setCurrentIndex(_idx)
 
     def _build_mobile_nav(self):
         if not IS_ANDROID or getattr(self, "_nav_built", False):
@@ -1520,17 +1535,11 @@ class MainWindow(QMainWindow):
         _nav_outer = QHBoxLayout(_nav_bar)
         _nav_outer.setContentsMargins(8, 5, 8, 5)
         _nav_outer.setSpacing(0)
-        _nav_scroll = QScrollArea()
-        _nav_scroll.setWidgetResizable(True)
-        _nav_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
-        _nav_scroll.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        _nav_scroll.setFrameShape(QFrame.NoFrame)
         _nav_inner = QWidget()
-        self._mobile_nav_layout = QHBoxLayout(_nav_inner)
+        self._mobile_nav_layout = QGridLayout(_nav_inner)
         self._mobile_nav_layout.setContentsMargins(0, 0, 0, 0)
-        self._mobile_nav_layout.setSpacing(6)
-        _nav_scroll.setWidget(_nav_inner)
-        _nav_outer.addWidget(_nav_scroll)
+        self._mobile_nav_layout.setSpacing(5)
+        _nav_outer.addWidget(_nav_inner)
         self._mobile_nav_bar = _nav_bar
 
         _central = QWidget()
@@ -1539,11 +1548,20 @@ class MainWindow(QMainWindow):
         _cl.setSpacing(0)
         _cl.addWidget(_topbar)
         _cl.addWidget(self.tabs, 1)
+        # Reparent before replacing the old central widget; status is shared across pages.
+        status_strip = QWidget()
+        status_layout = QVBoxLayout(status_strip)
+        status_layout.setContentsMargins(12, 3, 12, 5)
+        status_layout.setSpacing(4)
+        self.status_label.setStyleSheet(f"color: {self.T['muted']}; font-size: 11px;")
+        status_layout.addWidget(self.status_label)
+        status_layout.addWidget(self.progress_bar)
+        _cl.addWidget(status_strip)
         _cl.addWidget(_nav_bar)
         self.setCentralWidget(_central)
         self.tabs.tabBar().hide()
         self._topbar = _topbar
-        _topbar.hide()
+        _topbar.show()
         self._refresh_mobile_nav_buttons()
         self.mobile_nav("main")
         self.apply_language()
@@ -1552,10 +1570,17 @@ class MainWindow(QMainWindow):
         tab = QWidget()
         layout = QVBoxLayout(tab)
 
+        if IS_ANDROID:
+            layout.setContentsMargins(12, 10, 12, 12)
+            layout.setSpacing(10)
+            heading = QLabel("Черновики прошивок")
+            heading.setStyleSheet("font-size: 19px; font-weight: 700;")
+            layout.addWidget(heading)
         btn_row = QGridLayout() if IS_ANDROID else QHBoxLayout()
         def _add_admin_action(widget, position):
             if IS_ANDROID:
                 widget.setMinimumHeight(44)
+                widget.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
                 btn_row.addWidget(widget, position // 2, position % 2)
             else:
                 btn_row.addWidget(widget)
@@ -1613,6 +1638,12 @@ class MainWindow(QMainWindow):
         layout.addLayout(psram_row)
 
         self.draft_list = QListWidget()
+        if IS_ANDROID:
+            self._draft_count = QLabel("Черновики: 0")
+            layout.addWidget(self._draft_count)
+            self.draft_list.setWordWrap(True)
+            self.draft_list.setTextElideMode(Qt.ElideNone)
+            self.draft_list.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.draft_list.currentItemChanged.connect(self.on_draft_selected)
         layout.addWidget(self.draft_list)
 
@@ -3046,7 +3077,18 @@ class MainWindow(QMainWindow):
 
     def create_settings_tab(self):
         tab = QWidget()
-        layout = QVBoxLayout(tab)
+        if IS_ANDROID:
+            outer = QVBoxLayout(tab)
+            outer.setContentsMargins(0, 0, 0, 0)
+            scroll = QScrollArea()
+            scroll.setWidgetResizable(True)
+            body = QWidget()
+            layout = QVBoxLayout(body)
+            layout.setContentsMargins(12, 8, 12, 12)
+            scroll.setWidget(body)
+            outer.addWidget(scroll)
+        else:
+            layout = QVBoxLayout(tab)
 
         title = QLabel("Настройки")
         title.setStyleSheet("font-size: 18px; font-weight: bold; padding: 6px;")
@@ -3108,6 +3150,7 @@ class MainWindow(QMainWindow):
         layout.addStretch()
 
         self.tabs.addTab(tab, "Настройки")
+        self._settings_tab = tab
         self.apply_language()
 
     def board_cfg_path(self):
@@ -3178,8 +3221,8 @@ class MainWindow(QMainWindow):
     def apply_language(self):
         L = self.lang if self.lang in ("ru", "en") else "ru"
         if L == "en":
-            titles = {"main": "", "catalog": "All firmwares", "filters": "Search filters", "settings": "Settings", "admin": "Administration · Drafts", "custom": "Firmware builder"}
-            nav = {"catalog": "All firmwares", "filters": "Filters", "settings": "Settings"}
+            titles = {"main": "Wynonaha Flasher", "catalog": "All firmwares", "filters": "Search filters", "settings": "Settings", "admin": "Administration · Drafts", "custom": "Firmware builder"}
+            nav = {"catalog": "Catalog", "filters": "Filters", "settings": "Settings"}
             search_ph, filter_txt = "Search firmware...", "Filter"
             cap, cap_all = "All firmwares:", "Available firmwares:"
             guide_text = "Quick start\n1. Connect your ESP32 with a USB cable.\n2. Open the catalog and choose firmware for your board.\n3. Return here and tap Flash. Keep the cable connected until it finishes."
@@ -3187,8 +3230,8 @@ class MainWindow(QMainWindow):
             theme_lbl, dark_txt, light_txt = "Theme:", " Dark", " Light"
             lang_lbl = "Language:"
         else:
-            titles = {"main": "", "catalog": "Все прошивки", "filters": "Фильтры поиска", "settings": "Настройки", "admin": "Администрирование · Черновики", "custom": "Конструктор прошивки"}
-            nav = {"catalog": "Все прошивки", "filters": "Фильтры", "settings": "Настройки"}
+            titles = {"main": "Wynonaha Flasher", "catalog": "Все прошивки", "filters": "Фильтры поиска", "settings": "Настройки", "admin": "Администрирование · Черновики", "custom": "Конструктор прошивки"}
+            nav = {"catalog": "Каталог", "filters": "Фильтры", "settings": "Настройки"}
             search_ph, filter_txt = "Поиск прошивки...", "Фильтр"
             cap, cap_all = "Все прошивки:", "Доступные прошивки:"
             guide_text = "Быстрый старт\n1. Подключи ESP32 кабелем USB.\n2. Открой каталог и выбери прошивку для своей платы.\n3. Вернись сюда и нажми «Прошить». Не отключай кабель до завершения."
@@ -3196,6 +3239,8 @@ class MainWindow(QMainWindow):
             theme_lbl, dark_txt, light_txt = "Тема оформления:", "Тёмная", "Светлая"
             lang_lbl = "Язык / Language:"
         self._titles_map = titles
+        if hasattr(self, "_page_title"):
+            self._page_title.setText(titles.get(getattr(self, "_nav_page", "main"), ""))
         if hasattr(self, "_quick_guide"):
             self._quick_guide.setText(guide_text)
         if hasattr(self, "_fw_bar"):
@@ -3321,6 +3366,9 @@ class MainWindow(QMainWindow):
             return
 
         bin_name = fw.get("bin")
+        if not bin_name:
+            QMessageBox.warning(self, "Ошибка", "У черновика не указан локальный файл прошивки.")
+            return
         bin_path = os.path.join(FIRMWARE_DIR, bin_name)
         if not os.path.exists(bin_path):
             QMessageBox.warning(self, "Ошибка", f"Файл {bin_name} не найден")
@@ -3452,6 +3500,19 @@ class MainWindow(QMainWindow):
             self.tabs.setTabText(0, "Прошивки")
             self.status_label.setText("Админ-режим выключен")
             self._refresh_mobile_nav_buttons()
+        if IS_ANDROID:
+            # Settings were constructed for the previous role. Recreate them and
+            # recalculate indices after tab removal, instead of keeping stale pages.
+            old = getattr(self, "_settings_tab", None)
+            if old is not None:
+                self.tabs.removeTab(self.tabs.indexOf(old))
+                old.deleteLater()
+            self.create_settings_tab()
+            for attr, title in (("admin_tab_index", "Админ (Черновики)"), ("custom_tab_index", "Кастом")):
+                setattr(self, attr, next((i for i in range(self.tabs.count()) if self.tabs.tabText(i) == title), -1))
+            self._refresh_mobile_nav_buttons()
+            if getattr(self, "_nav_page", "main") not in self._mobile_nav_pages():
+                self.mobile_nav("main", _record_history=False)
         self.load_catalog()
 
     def auto_scan_ports(self):
@@ -3633,7 +3694,7 @@ class MainWindow(QMainWindow):
             item_text = f"[{chip_disp} · {fw.get('flash', '4MB')} · {ps_disp}] {fw.get('name', '?')} v{fw.get('version', '?')}"
 
             bin_path = os.path.join(FIRMWARE_DIR, fw.get("bin", ""))
-            if os.path.exists(bin_path):
+            if os.path.isfile(bin_path):
                 item_text += f" · {os.path.getsize(bin_path) / (1024 * 1024):.1f} МБ"
             elif fw.get("size"):
                 try:
@@ -3653,6 +3714,11 @@ class MainWindow(QMainWindow):
 
             is_custom = bool(fw.get("custom"))
             fid = fw.get("id")
+            if status != "published" and self.is_dev and hasattr(self, "draft_list"):
+                draft_item = QListWidgetItem(item_text)
+                draft_item.setData(Qt.UserRole, fw)
+                self.draft_list.addItem(draft_item)
+                continue
             if section == "Базовые" and is_custom:
                 continue
             if section == "Мои прошивки" and not is_custom:
@@ -3722,6 +3788,8 @@ class MainWindow(QMainWindow):
             for _it in marked + plain:
                 self.catalog_list.addItem(_it)
 
+        if self.is_dev and hasattr(self, "_draft_count"):
+            self._draft_count.setText(f"Черновики: {self.draft_list.count()}")
         total_entries = len(entries)
         self.catalog_caption.setText(f"Прошивки — {section}: показано {self.catalog_list.count()} из {total_entries}")
         if saved_item:
@@ -3799,10 +3867,9 @@ class MainWindow(QMainWindow):
                 self.card_desc.setOpenExternalLinks(True)
         self.card_desc.setHtml(html_text)
 
-        if self.is_dev:
-            self.btn_edit_selected.show()
-            self.btn_del_selected.show()
-            self.btn_to_draft.show()
+        self.btn_edit_selected.setVisible(self.is_dev)
+        self.btn_del_selected.setVisible(self.is_dev)
+        self.btn_to_draft.setVisible(self.is_dev)
 
         fid = fw.get("id")
         self.btn_fav.setText("★ В избранном" if fid in self.favorites else "☆ В избранное")
@@ -4032,6 +4099,7 @@ class MainWindow(QMainWindow):
         self.flash_worker = FlashWorker(self.selected_port, bin_path, fw.get("chip"), remote_token=self.github_token)
         self.flash_worker.progress.connect(self.on_flash_progress)
         self.flash_worker.bin_url = bin_url
+        self.flash_worker.log_line.connect(self.flash_log.append)
         self.flash_worker.finished.connect(self.on_flash_done)
         self.flash_log.clear()
         self.flash_worker.start()
@@ -4050,6 +4118,8 @@ class MainWindow(QMainWindow):
     def on_flash_progress(self, text, pct):
         self.status_label.setText(text)
         self.progress_bar.setValue(pct)
+        if IS_ANDROID and hasattr(self, "_log_toggle") and not self._log_toggle.isChecked():
+            self._log_toggle.setChecked(True)
 
     def on_flash_done(self, success):
         self.update_flash_button()

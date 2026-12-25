@@ -1,5 +1,5 @@
-[application]
-entry_point = main.py
+[app]
+input_file = main.py
 title = Wynonaha Flasher
 icon = app/icon.png
 
@@ -8,3 +8,4 @@ package_name = org.wynonahaflasher.wynonahaflasher
 
 [buildozer]
 mode = debug
+

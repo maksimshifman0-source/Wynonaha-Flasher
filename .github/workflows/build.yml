@@ -2,14 +2,14 @@ name: Build
 
 on:
   push:
-    branches: [main, android-port]
+    branches: [main, android-port, android-ui-refresh]
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: build-and-release
+  group: build-and-release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -150,7 +150,7 @@ jobs:
 
 
   android:
-    if: github.ref == 'refs/heads/android-port'
+    if: github.ref == 'refs/heads/android-port' || github.ref == 'refs/heads/android-ui-refresh'
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
@@ -171,6 +171,9 @@ jobs:
           ANDROID_REQ="$(python -c "import PySide6, os; print(os.path.join(os.path.dirname(PySide6.__file__), 'scripts', 'requirements-android.txt'))")"
           echo "Устанавливаю $ANDROID_REQ"
           pip install -r "$ANDROID_REQ"
+
+      - name: Check Python source
+        run: python -m py_compile app/main.py
 
       - name: Cache NDK and SDK
         uses: actions/cache@v4
@@ -222,10 +225,15 @@ jobs:
           new = ("        _stable = [v for v in available_v_build_tools if v.pre is None and v.dev is None]\n"
                  "        latest_v_build_tools = sorted(_stable)[-1] if _stable else sorted(available_v_build_tools)[-1]")
           if old in src:
-              f.write_text(src.replace(old, new, 1))
+              src = src.replace(old, new, 1)
               print("buildozer: pre-release build-tools отфильтрованы")
           else:
               raise SystemExit("ОШИБКА: паттерн не найден")
+          marker = "    def build_package(self):"
+          if marker not in src:
+              raise SystemExit("Cannot set Android launcher icon: build_package not found")
+          src = src.replace(marker, marker + "\n        self.buildozer.config.set('app', 'icon.filename', 'app/icon.png')", 1)
+          f.write_text(src)
           EOF
           set -o pipefail
           NDK_DIR=$(ls -d ~/.pyside6_android_deploy/android-ndk/android-ndk-* | head -1)
@@ -249,6 +257,7 @@ jobs:
           # на всякий случай покажем, что где лежит
           find . -maxdepth 3 -type d -not -path "./.git*" | sort
           ls -la dist/ || true
+          test -n "$(find dist -maxdepth 1 -name '*.apk' -print -quit)"
 
       - name: Upload APK artifact
         if: always()
@@ -258,3 +267,4 @@ jobs:
           path: |
             dist/*.apk
             dist/build_apk.log
+
