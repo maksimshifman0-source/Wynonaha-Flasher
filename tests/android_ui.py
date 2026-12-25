@@ -1,5 +1,6 @@
 """Run with python tests/android_ui.py [screenshot directory]. No serial I/O."""
 
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -10,8 +11,9 @@ from unittest.mock import patch
 os.environ["WYNONAHA_PHONE_PREVIEW"] = "1"
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from PySide6.QtCore import Qt, QPoint
-from PySide6.QtWidgets import QApplication
+from PySide6.QtCore import Qt, QPoint, QTimer
+from PySide6.QtGui import QInputDevice
+from PySide6.QtWidgets import QApplication, QInputDialog
 from PySide6.QtTest import QTest
 from app import main
 
@@ -58,6 +60,38 @@ with tempfile.TemporaryDirectory() as tmp, patch.object(
     w.on_remote_loaded(None)
     assert w.network_note.isVisible() and catalog.count() == 122
     w.network_note.hide()
+    # Exercise touch delivery, including a stop during momentum.
+    viewport = catalog.viewport()
+    device = QTest.createTouchDevice(QInputDevice.DeviceType.TouchScreen)
+
+    def touch():
+        return QTest.touchEvent(viewport, device)
+
+    touch().press(0, QPoint(80, 202), viewport).commit()
+    for y in range(190, 64, -15):
+        touch().move(0, QPoint(80, y), viewport).commit()
+        QTest.qWait(25)
+    touch().release(0, QPoint(80, 64), viewport).commit()
+    QTest.qWait(30)
+    assert w.tabs.currentIndex() == 0 and catalog.verticalScrollBar().value() > 0
+    touch().press(0, QPoint(75, 42), viewport).commit()
+    touch().release(0, QPoint(75, 42), viewport).commit()
+    assert w.tabs.currentIndex() == 0
+    catalog.scroller.stop()
+    catalog.scrollToTop()
+    QTest.qWait(60)
+    touch().press(0, QPoint(80, 42), viewport).commit()
+    touch().release(0, QPoint(80, 42), viewport).commit()
+    assert w.tabs.currentIndex() == 1
+    w.back.click()
+    w.filters.click()
+    w.local_only.setChecked(True)
+    w.apply.click()
+    assert catalog.count() == 40
+    assert all(catalog.item(i).data(Qt.UserRole + 2) for i in range(catalog.count()))
+    w.filters.click()
+    w.reset.click()
+    w.apply.click()
     w.search_edit.setText("not-a-match")
     assert catalog.count() == 0 and w.empty.isVisible()
     w.search_edit.setText("bruce")
@@ -109,8 +143,52 @@ with tempfile.TemporaryDirectory() as tmp, patch.object(
         w.go(1)
         capture("detail")
         w.back.click()
+    w.go(3)
+    w._btn_ur.click()
+    assert w.lang == "ur" and w.isRightToLeft()
+    assert json.loads(Path(main.SETTINGS_FILE).read_text())["lang"] == "ur"
+    capture("urdu-settings")
+    w.go(0)
+    assert catalog.count() == 122
+    capture("urdu-catalog")
+    w.go(3)
+    w._btn_en.click()
+    w.go(0)
+    assert catalog.count() == 122 and not w.isRightToLeft()
+    w.go(3)
+    w._btn_ru.click()
+    w.go(0)
     w.resize(320, 568)
-    w.toggle_admin_mode()
+    with patch.object(
+        main.QInputDialog, "getText", return_value=("invalid-test-value", True)
+    ), patch.object(main.QMessageBox, "warning") as notice:
+        w.request_admin()
+        notice.assert_called_once()
+        assert not w.is_dev
+
+    def fill_dialog():
+        d = app.activeModalWidget()
+        if isinstance(d, QInputDialog):
+            d.setTextValue("test-only-value")
+            d.accept()
+
+    with patch.object(
+        main, "ADMIN_PASSWORD_HASH", hashlib.sha256(b"test-only-value").hexdigest()
+    ):
+        QTimer.singleShot(1100, fill_dialog)
+        QTest.mousePress(w.brand, Qt.LeftButton)
+        QTest.qWait(1300)
+        QTest.mouseRelease(w.brand, Qt.LeftButton)
+        assert w.is_dev and w.tabs.currentIndex() == w.admin_tab_index
+        w.go(3)
+        w.sign_out.click()
+        assert not w.is_dev
+    with patch.object(
+        w, "ADMIN_SECRET_HASH", hashlib.sha256(b"legacy-test").hexdigest()
+    ):
+        w.search_edit.setText("legacy-test")
+        assert w.is_dev and not w.search_edit.text()
+
     assert w.is_dev and w.tabs.count() == 6
     w.go(w.admin_tab_index)
     app.processEvents()

@@ -1,5 +1,12 @@
 """Touch interface. Catalog data, workers, editor and authorization live in main."""
 
+from functools import lru_cache
+from PySide6.QtWidgets import QInputDialog
+from PySide6.QtGui import QImageReader
+from app import catalog_info
+from app.touch_list import TouchList
+from app.urdu import UR
+
 from PySide6.QtCore import (
     Qt,
     QSize,
@@ -100,6 +107,20 @@ def icon(key, color, solid=False):
     return QIcon(pix)
 
 
+@lru_cache(maxsize=12)
+def board_image(file):
+    reader = QImageReader(str(catalog_info.MEDIA / file))
+    size = reader.size()
+    if size.isValid():
+        reader.setScaledSize(size.scaled(760, 440, Qt.KeepAspectRatio))
+    return QPixmap.fromImage(reader.read())
+
+
+def version(fw):
+    value = str(fw.get("version") or "").strip()
+    return "v" + value.lstrip("vV") if value else ""
+
+
 class CatalogRow(QStyledItemDelegate):
     def sizeHint(self, option, index):
         return QSize(100, 68)
@@ -121,17 +142,36 @@ class CatalogRow(QStyledItemDelegate):
             .replace("ESP32 (CYD)", "CYD")
             .replace("ESP32", "32")
         )
+        rtl = w.isRightToLeft()
         x, y = r.left(), r.top()
+        dark = w.theme_name == "dark"
+        hue = {
+            "S3": ("#342d56", "#d0c0ff", "#f0eafe", "#6844ab"),
+            "C3": ("#133e3b", "#79efd6", "#def7ef", "#006c56"),
+            "C5": ("#493425", "#ffc895", "#ffefd9", "#8b4310"),
+            "CYD": ("#453047", "#f5b5e3", "#fde9f5", "#963775"),
+        }.get(tag, ("#203653", "#a6d0ff", "#e5f1ff", "#205490"))
+        fill, ink = hue[:2] if dark else hue[2:]
+        if rtl:
+            x = r.right() - 42
         box = QRect(x, y + 14, 40, 40)
         p.setPen(Qt.NoPen)
-        p.setBrush(QColor(t["nav_active_bg"]))
+        p.setBrush(QColor(fill))
         p.drawRoundedRect(box, 10, 10)
         font = QFont(o.font)
         font.setPixelSize(13)
         font.setBold(True)
         p.setFont(font)
-        p.setPen(QColor(t["nav_active_fg"]))
+        p.setPen(QColor(ink))
         p.drawText(box, Qt.AlignCenter, tag[:4])
+        if index.data(Qt.UserRole + 2):
+            availability = w.text_for("Локально", "On device")
+        elif catalog_info.image_source(fw) or fw.get("bin_url"):
+            availability = w.text_for("Сеть", "Online")
+        elif catalog_info.remote_host(fw):
+            availability = w.text_for("Ссылка", "Link")
+        else:
+            availability = w.text_for("Нет BIN", "No BIN")
         for top, size, bold, text, col in [
             (10, 15, True, fw.get("name", ""), "text"),
             (
@@ -143,8 +183,8 @@ class CatalogRow(QStyledItemDelegate):
                         None,
                         [
                             chip,
-                            "v" + str(fw["version"]) if fw.get("version") else "",
-                            fw.get("flash_size") or fw.get("flash"),
+                            version(fw),
+                            availability,
                         ],
                     )
                 ),
@@ -155,20 +195,51 @@ class CatalogRow(QStyledItemDelegate):
             font.setBold(bold)
             p.setFont(font)
             p.setPen(QColor(t[col]))
-            area = QRect(x + 52, y + top, r.width() - 98, 22)
+            area = QRect(47 if rtl else 54, y + top, r.width() - 102, 22)
             p.drawText(
                 area,
-                Qt.AlignVCenter,
+                Qt.AlignVCenter | (Qt.AlignRight if rtl else Qt.AlignLeft),
                 p.fontMetrics().elidedText(text, Qt.ElideRight, area.width()),
             )
         fav = fw.get("id") in w.favorites
-        w.stars[fav].paint(p, QRect(r.right() - 34, y + 23, 22, 22))
+        w.stars[fav].paint(p, QRect(11 if rtl else r.right() - 34, y + 23, 22, 22))
         p.restore()
 
 
 class Phone:
     def text_for(self, ru, en):
+        if self.lang == "ur":
+            if isinstance(en, list):
+                return [UR.get(value, value) for value in en]
+            return UR.get(en, en)
         return en if self.lang == "en" else ru
+
+    def request_admin(self):
+        if self.busy or self.is_dev or not self.brand.isVisible():
+            return
+        tr = self.text_for
+        password, confirmed = QInputDialog.getText(
+            self,
+            tr("Администратор", "Administrator"),
+            tr("Пароль", "Password"),
+            QLineEdit.Password,
+            "",
+            Qt.Dialog,
+            Qt.ImhHiddenText
+            | Qt.ImhSensitiveData
+            | Qt.ImhNoPredictiveText
+            | Qt.ImhNoAutoUppercase,
+        )
+        if not confirmed:
+            return
+        if not self.admin_password_matches(password):
+            QMessageBox.warning(
+                self,
+                tr("Администратор", "Administrator"),
+                tr("Неверный пароль", "Incorrect password"),
+            )
+            return
+        self.toggle_admin_mode()
 
     def label(self, text="", style=""):
         l = QLabel(text)
@@ -257,9 +328,15 @@ class Phone:
     def build_catalog(self):
         l = self.page()
         self.brand = self.label()
-        self.brand.setFixedSize(30, 30)
+        self.brand.setFixedSize(44, 44)
+        self.brand.setObjectName("brand")
+        self.brand.setAlignment(Qt.AlignCenter)
+        self.admin_hold = QTimer(self)
+        self.admin_hold.setSingleShot(True)
+        self.admin_hold.setInterval(850)
+        self.admin_hold.timeout.connect(self.request_admin)
         self.heading = self.label("", "title")
-        self.catalog_caption = self.label("", "sub")
+        self.catalog_caption = self.label("", "count")
         self.catalog_caption.setWordWrap(False)
         self.row(l, self.brand, self.heading, self.catalog_caption).setStretch(1, 1)
         self.network_note = self.label("", "sub")
@@ -288,12 +365,12 @@ class Phone:
         self.segments[0].setChecked(True)
         self.empty = self.label("", "sub")
         l.addWidget(self.empty)
-        self.catalog_list = QListWidget()
+        self.catalog_list = TouchList()
         self.catalog_list.setUniformItemSizes(True)
         self.catalog_list.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.catalog_list.setItemDelegate(CatalogRow(self.catalog_list))
         self.catalog_list.currentItemChanged.connect(self.on_firmware_selected)
-        self.catalog_list.itemClicked.connect(self.pick)
+        self.catalog_list.tapped.connect(self.pick)
         l.addWidget(self.catalog_list, 1)
         self.overlay = QFrame(self.central)
         self.overlay.setObjectName("shade")
@@ -335,6 +412,9 @@ class Phone:
             self.field_names.append(name)
             g.addWidget(name, i, 0)
             g.addWidget(b, i, 1)
+        self.local_only = QCheckBox()
+        self.local_only.setMinimumHeight(44)
+        g.addWidget(self.local_only, len(self.fields), 0, 1, 2)
         g.setColumnStretch(1, 1)
         scroll.setWidget(body)
         v.addWidget(scroll, 1)
@@ -354,10 +434,14 @@ class Phone:
         self.section_filter.setCurrentIndex(n)
         self.load_catalog()
 
-    def pick(self, item):
+    def pick(self, item, star):
         QApplication.inputMethod().hide()
-        if getattr(self, "star_hit", False):
+        if star:
+            bar = self.catalog_list.verticalScrollBar()
+            current = bar.value()
             self.toggle_favorite()
+            self.catalog_list.doItemsLayout()
+            bar.setValue(current)
         else:
             self.go(1)
 
@@ -365,6 +449,7 @@ class Phone:
         self.search_edit.clearFocus()
         QApplication.inputMethod().hide()
         self.before = [b.currentText() for b in self.fields]
+        self.was_local = self.local_only.isChecked()
         self.overlay.show()
         self.overlay.raise_()
         self.fit_sheet()
@@ -377,7 +462,7 @@ class Phone:
 
     def fit_sheet(self):
         self.overlay.setGeometry(self.central.rect())
-        h = min(382, self.overlay.height())
+        h = min(438, self.overlay.height())
         self.panel.setGeometry(0, self.overlay.height() - h, self.overlay.width(), h)
 
     def resizeEvent(self, event):
@@ -388,14 +473,19 @@ class Phone:
             self.fit_sheet()
 
     def reset_filters(self):
+        self.local_only.setChecked(False)
         for b in self.fields:
             b.setCurrentIndex(0)
 
     def cancel_filters(self):
+        self.local_only.setChecked(self.was_local)
         for b, value in zip(self.fields, self.before):
             b.setCurrentText(value)
         self.overlay.hide()
-        self.filters.setChecked(any(b.currentIndex() > 0 for b in self.fields))
+        self.filters.setChecked(
+            self.local_only.isChecked()
+            or any(b.currentIndex() > 0 for b in self.fields)
+        )
 
     def apply_filters(self):
         self.overlay.hide()
@@ -417,6 +507,11 @@ class Phone:
         v.setSpacing(12)
         self.card_title = self.label("", "title")
         self.card_author = self.label("", "accent")
+        self.photo = self.label("", "photo")
+        self.photo.setAlignment(Qt.AlignCenter)
+        self.photo.setFixedHeight(152)
+        self.photo_caption = self.label("", "caption")
+        self.photo_caption.setAlignment(Qt.AlignCenter)
         self.card_desc = self.label()
         self.card_modules = self.label("", "sub")
         self.info = self.label("", "info")
@@ -424,6 +519,8 @@ class Phone:
         for b in [
             self.card_title,
             self.card_author,
+            self.photo,
+            self.photo_caption,
             self.card_desc,
             self.card_modules,
             self.info,
@@ -502,7 +599,7 @@ class Phone:
         self.row(l, self.follow, self.copy_log, self.clear_log)
         self.input_field = QTextEdit()
         self.input_field.setAcceptRichText(False)
-        self.input_field.setFixedHeight(48)
+        self.input_field.setFixedHeight(54)
         self.btn_send = self.button("", self.send_command, "primary")
         self.btn_send.setFixedWidth(50)
         self.row(l, self.input_field, self.btn_send)
@@ -522,20 +619,19 @@ class Phone:
         l.addWidget(self._lbl_lang)
         self._btn_ru = self.button("Русский", lambda: self.set_language("ru"))
         self._btn_en = self.button("English", lambda: self.set_language("en"))
-        self.row(l, self._btn_ru, self._btn_en)
+        self._btn_ur = self.button("اردو", lambda: self.set_language("ur"))
+        self._btn_ur.setCheckable(True)
+        self.row(l, self._btn_ru, self._btn_en, self._btn_ur)
         for b in [self._b_dark, self._b_light, self._btn_ru, self._btn_en]:
             b.setCheckable(True)
         self.guide = self.label("", "info")
         l.addWidget(self.guide)
         if self.is_dev:
-            l.addWidget(
-                self.button(
-                    "Управление каталогом", lambda: self.go(self.admin_tab_index)
-                )
-            )
-            l.addWidget(
-                self.button("Конструктор", lambda: self.go(self.custom_tab_index))
-            )
+            self.drafts_link = self.button("", lambda: self.go(self.admin_tab_index))
+            self.builder_link = self.button("", lambda: self.go(self.custom_tab_index))
+            self.sign_out = self.button("", self.toggle_admin_mode, "danger")
+            for link in (self.drafts_link, self.builder_link, self.sign_out):
+                l.addWidget(link)
             for key, placeholder, val in [
                 ("private", "Private repository", self.private_repo),
                 ("public", "Public repository", self.public_repo),
@@ -569,10 +665,12 @@ class Phone:
         self.apply_language()
         self._update_theme_buttons()
         self.fit_controls()
+        if self.is_dev:
+            self.go(self.admin_tab_index)
 
     def apply_language(self):
         tr = self.text_for
-        self.heading.setText(tr("Прошивки", "Firmware"))
+        self.heading.setText("Wynonaha")
         self.search_edit.setPlaceholderText(tr("Поиск прошивки", "Search firmware"))
         self.filters.setAccessibleName(tr("Фильтры", "Filters"))
         for b, s in zip(
@@ -588,6 +686,7 @@ class Phone:
         ):
             b.setText(s)
         self.filter_title.setText(tr("Фильтры", "Filters"))
+        self.local_only.setText(tr("Только локальные BIN", "Local BIN files only"))
         for b, s in zip(
             self.field_names,
             tr(["Тип", "Чип", "Плата", "PSRAM"], ["Type", "Chip", "Board", "PSRAM"]),
@@ -615,6 +714,17 @@ class Phone:
         self._lbl_lang.setText(tr("Язык интерфейса", "Language"))
         self._btn_ru.setChecked(self.lang == "ru")
         self._btn_en.setChecked(self.lang == "en")
+        self._btn_ur.setChecked(self.lang == "ur")
+        self.input_field.setFixedHeight(60 if self.lang == "ur" else 48)
+        self.setLayoutDirection(Qt.RightToLeft if self.lang == "ur" else Qt.LeftToRight)
+        if self.is_dev:
+            self.drafts_link.setText(tr("Управление каталогом", "Drafts"))
+            self.builder_link.setText(tr("Конструктор", "Builder"))
+            self.sign_out.setText(tr("Выйти из админ-режима", "Sign out"))
+        self.localize_filters()
+        if hasattr(self, "detected_chips"):
+            self.load_catalog()
+
         self.guide.setText(
             tr(
                 "Подключите ESP32 кабелем USB OTG с передачей данных. Проверьте модель платы и объём памяти перед записью. Сохраните нужные данные заранее.",
@@ -622,6 +732,24 @@ class Phone:
             )
         )
         self.update_flash_button()
+        self.heading.setAlignment(
+            Qt.AlignVCenter | (Qt.AlignRight if self.lang == "ur" else Qt.AlignLeft)
+        )
+
+    def localize_filters(self):
+        choices = {
+            "Все": "All",
+            "Обычная": "Standard",
+            "Без PSRAM": "No PSRAM",
+            "Прочее": "Other",
+            "Компаньон": "Companion",
+            "Медиостанция": "Media station",
+        }
+        for combo in self.fields:
+            for i in range(combo.count()):
+                raw = combo.itemData(i) or combo.itemText(i)
+                combo.setItemData(i, raw)
+                combo.setItemText(i, self.text_for(raw, choices.get(raw, raw)))
 
     def set_theme(self, name):
         self.apply_theme(name)
@@ -630,11 +758,11 @@ class Phone:
         t = self.T
         dark = name == "dark"
         t.update(
-            window_bg="#10151c" if dark else "#ffffff",
-            button_bg="#202934" if dark else "#eff3f7",
+            window_bg="#10121b" if dark else "#fbfcff",
+            button_bg="#202536" if dark else "#edf1f8",
             muted="#a5b3c5" if dark else "#526476",
-            nav_active_bg="#153d39" if dark else "#dcf6ef",
-            nav_active_fg="#68e7c2" if dark else "#00694e",
+            nav_active_bg="#28395b" if dark else "#e2edff",
+            nav_active_fg="#a4ccff" if dark else "#2054a3",
         )
         QApplication.instance().setStyleSheet("""
         QWidget {font-size:15px;color:%(text)s;}
@@ -642,7 +770,12 @@ class Phone:
         QTabWidget::pane {top:0;}
         #bar,#sheet {background:%(nav_bg)s;border-top:1px solid %(border)s;}
         #shade {background:rgba(0,5,15,145);}
-        #title {font-size:23px;font-weight:700;}
+        #title {font-size:22px;font-weight:700;}
+        #brand {background:%(nav_active_bg)s;border-radius:13px;}
+        #count {color:%(nav_active_fg)s;background:%(nav_active_bg)s;border-radius:9px;padding:5px 11px;font-weight:600;}
+        #photo {background:#f8fafc;border-radius:12px;padding:6px;}
+        #caption {font-size:13px;color:%(muted)s;}
+        #segment {font-weight:500;}
         #sub {color:%(muted)s;font-size:14px;}
         #accent {color:%(nav_active_fg)s;font-weight:600;}
         #info {background:%(button_bg)s;padding:14px;border-radius:12px;}
@@ -655,7 +788,7 @@ class Phone:
          #bar QToolButton,#segment,#quiet {background:transparent;font-size:14px;padding:0 5px;}
         #bar QToolButton {font-size:13px;min-height:52px;}
         QPushButton:checked,#bar QToolButton:checked,#segment:checked {color:%(nav_active_fg)s;background:%(nav_active_bg)s;font-weight:600;}
-        #primary {background:#00795d;color:white;font-weight:600;}
+        #primary {background:#235ec9;color:white;font-weight:600;}
         #danger {color:%(error)s;}
         QPushButton:pressed,#primary:pressed,#quiet:pressed,#segment:pressed,#bar QToolButton:pressed {background:%(selection)s;}
         QPushButton:disabled,#primary:disabled,#danger:disabled {background:%(button_bg)s;color:%(muted)s;}
@@ -753,7 +886,7 @@ class Phone:
 
     def reset_exit(self):
         self.exit_pending = False
-        self.heading.setText(self.text_for("Прошивки", "Firmware"))
+        self.heading.setText("Wynonaha")
 
     def eventFilter(self, obj, e):
         if (
@@ -763,12 +896,16 @@ class Phone:
             and QApplication.activePopupWidget() is None
         ):
             return self.handle_back_key()
-        if (
-            e.type() == QEvent.MouseButtonRelease
-            and hasattr(self, "catalog_list")
-            and obj is self.catalog_list.viewport()
-        ):
-            self.star_hit = e.position().x() > obj.width() - 46
+        if obj is getattr(self, "brand", None) and hasattr(self, "admin_hold"):
+            if e.type() == QEvent.MouseButtonPress and e.button() == Qt.LeftButton:
+                self.admin_hold.start()
+            elif e.type() in (
+                QEvent.MouseButtonRelease,
+                QEvent.Leave,
+                QEvent.Hide,
+                QEvent.TouchCancel,
+            ):
+                self.admin_hold.stop()
         return super().eventFilter(obj, e)
 
     def on_remote_loaded(self, firmwares):
@@ -783,6 +920,7 @@ class Phone:
 
     def load_catalog(self):
         super().load_catalog()
+        self.localize_filters()
         n = self.catalog_list.count()
         self.catalog_caption.setText(str(n))
         self.empty.setText(
@@ -791,7 +929,10 @@ class Phone:
             else self.text_for("В разделе пока нет прошивок", "No firmware here yet")
         )
         self.empty.setVisible(not n)
-        self.filters.setChecked(any(b.currentIndex() > 0 for b in self.fields))
+        self.filters.setChecked(
+            self.local_only.isChecked()
+            or any(b.currentIndex() > 0 for b in self.fields)
+        )
         if not n and self.tabs.currentIndex() == 1:
             self.go(0)
 
@@ -808,11 +949,39 @@ class Phone:
                     None,
                     [
                         fw.get("chip"),
-                        "v" + str(fw["version"]) if fw.get("version") else "",
+                        version(fw),
                         fw.get("author"),
                     ],
                 )
             )
+        )
+        file, title, display, reference = catalog_info.board(fw)
+        self.photo.setVisible(bool(file))
+        self.photo_caption.setVisible(bool(file))
+        if file:
+            image = board_image(file)
+            if image.isNull():
+                self.photo.hide()
+                self.photo_caption.hide()
+            else:
+                self.photo.setPixmap(
+                    image.scaled(236, 136, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+                )
+                kind = (
+                    tr("Пример платы", "Reference board")
+                    if reference
+                    else tr("Плата", "Board")
+                )
+                self.photo_caption.setText(kind + " · " + title)
+        desc, modules = catalog_info.details(fw, self.lang)
+        self.card_desc.setText(desc.replace("\t", "   "))
+        self.card_desc.setLayoutDirection(
+            Qt.LeftToRight if desc.isascii() else self.layoutDirection()
+        )
+        self.card_modules.setText(
+            tr("Модули", "Modules")
+            + "   "
+            + (modules or tr("Не указаны", "Not specified"))
         )
         self.card_desc.setVisible(bool(self.card_desc.text()))
         self.card_modules.setVisible(bool(self.card_modules.text()))
@@ -822,8 +991,22 @@ class Phone:
                 for key, val in [
                     (tr("Плата", "Board"), fw.get("board") or fw.get("chip")),
                     ("Flash", fw.get("flash_size") or fw.get("flash")),
-                    ("PSRAM", fw.get("psram")),
-                    (tr("Формат", "Form"), fw.get("form_factor")),
+                    (
+                        "PSRAM",
+                        (
+                            self.text_for("Без PSRAM", "No PSRAM")
+                            if fw.get("psram") == "Без PSRAM"
+                            else fw.get("psram")
+                        ),
+                    ),
+                    (
+                        tr("Формат", "Form"),
+                        (
+                            tr("Обычная", "Standard")
+                            if fw.get("form_factor") == "Обычная"
+                            else fw.get("form_factor")
+                        ),
+                    ),
                 ]
                 if val
             )
@@ -864,6 +1047,10 @@ class Phone:
         )
         self.btn_send.setEnabled(bool(ready and getattr(self, "monitor_worker", None)))
         if not self.selected_port:
+            if self.port_combo.count() and self.port_combo.itemData(0) is None:
+                self.port_combo.setItemText(
+                    0, self.text_for("Нет порта USB", "No USB port")
+                )
             self.chip_label.setText(
                 self.text_for(
                     "Подключите ESP32 через USB OTG", "Connect ESP32 via USB OTG"
@@ -951,8 +1138,32 @@ class Phone:
         self._auto_scan_timer.stop()
         super().closeEvent(event)
 
+    def on_erase_done(self, success):
+        super().on_erase_done(success)
+        self.status_label.setText(
+            self.text_for("Память стёрта", "Memory erased")
+            if success
+            else self.text_for("Ошибка стирания", "Erase failed")
+        )
+
+    def on_flash_progress(self, text, pct):
+        if text.startswith("Скачивание"):
+            text = self.text_for(text, "Downloading…")
+        elif text.startswith("Стирание"):
+            text = self.text_for(text, "Erase in progress…")
+        elif text.startswith("Запись"):
+            text = text.replace("Запись", self.text_for("Запись", "Writing"))
+        super().on_flash_progress(text, pct)
+
     def on_flash_done(self, success):
         super().on_flash_done(success)
+        self.status_label.setText(
+            self.text_for("Готово!", "Done")
+            if success
+            else self.text_for(
+                "Ошибка прошивки. Откройте журнал операции.", "Flash failed. See log."
+            )
+        )
         if not success:
             self._log_toggle.setChecked(True)
             QTimer.singleShot(0, self.scroll_log)
@@ -987,7 +1198,7 @@ class Phone:
                 self.tabs.setCurrentIndex(1)
                 self.bar.hide()
                 self.status_label.show()
-                self.status_label.setText("Подготовка…")
+                self.status_label.setText(self.text_for("Подготовка…", "Preparing…"))
 
     def unlock(self):
         self.busy = False
@@ -1016,3 +1227,29 @@ class Phone:
     def test_draft(self):
         if self.is_dev:
             self.operation(super().test_draft)
+
+    def confirm_board_action(self, fw):
+        tr = self.text_for
+        title = (
+            tr("Стереть память и прошить?", "Erase memory and flash?")
+            if fw
+            else tr("Стереть все данные на плате?", "Erase all board data?")
+        )
+        target = f"{fw.get('name')} · {fw.get('chip')}\n" if fw else ""
+        message = (
+            target
+            + self.chip_label.text()
+            + "\n"
+            + tr("Все данные на плате будут удалены.", "All board data will be erased.")
+        )
+        if self.lang != "ur":
+            return QMessageBox.question(
+                self, title, message, QMessageBox.Yes | QMessageBox.No, QMessageBox.No
+            )
+        dialog = QMessageBox(
+            QMessageBox.Warning, title, message, QMessageBox.Yes | QMessageBox.No, self
+        )
+        dialog.setDefaultButton(QMessageBox.No)
+        dialog.button(QMessageBox.Yes).setText(UR["Yes"])
+        dialog.button(QMessageBox.No).setText(UR["No"])
+        return dialog.exec()

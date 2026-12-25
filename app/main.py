@@ -111,6 +111,7 @@ except AttributeError:
     if not os.path.isdir(RES_ROOT):
         RES_ROOT = os.path.join(os.path.dirname(_here), "res")
 from app.generator import AddFirmwareDialog
+from app import catalog_info
 
 os.environ["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
 import multiprocessing
@@ -469,6 +470,7 @@ class FlashWorker(QThread):
         self.erase_only = erase_only
         self.bin_url = bin_url
         self.remote_token = remote_token
+        self.expected_c3_size = None
 
     def run_esptool(self, args, baud=None):
         cmd = ESPTOOL_CMD + ["--port", self.port]
@@ -505,6 +507,21 @@ class FlashWorker(QThread):
                 self.finished.emit(rc == 0)
                 return
 
+            if self.expected_c3_size:
+                from pathlib import Path
+                path = Path(self.bin_path)
+                if path.is_file():
+                    catalog_info.validate_c3(path.read_bytes(), self.expected_c3_size)
+                else:
+                    self.progress.emit("Скачивание прошивки...", 2)
+                    with urllib.request.urlopen(self.bin_url, timeout=45) as response:
+                        if not response.geturl().startswith("https://"):
+                            raise ValueError("HTTPS required")
+                        data = response.read(self.expected_c3_size + 1)
+                    catalog_info.validate_c3(data, self.expected_c3_size)
+                    temp = path.with_suffix(".part")
+                    temp.write_bytes(data)
+                    temp.replace(path)
             if not os.path.exists(self.bin_path):
                 if self.bin_url:
                     self.progress.emit("Скачивание прошивки...", 2)
@@ -3247,7 +3264,7 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, "Кастом", f"Ошибка сети: {e}")
 
     def set_language(self, lang):
-        self.lang = lang if lang in ("ru", "en") else "ru"
+        self.lang = lang if lang in ("ru", "en", "ur") else "ru"
         self.settings["lang"] = self.lang
         self.save_settings()
         self.apply_language()
@@ -3498,9 +3515,15 @@ class MainWindow(QMainWindow):
 
     ADMIN_SECRET_HASH = "c5d725d56885d7fa583b03bd61d04542a44fd489aa27840b09038b90f2b211c0"
 
-    def on_filter_changed(self, text):
+    def admin_password_matches(self, password):
         import hashlib
-        if text and hashlib.sha256(text.encode()).hexdigest() == self.ADMIN_SECRET_HASH:
+        import hmac
+        digest = hashlib.sha256(password.encode("utf-8")).hexdigest()
+        return bool(password) and (hmac.compare_digest(digest, self.ADMIN_SECRET_HASH)
+                                   or hmac.compare_digest(digest, ADMIN_PASSWORD_HASH))
+
+    def on_filter_changed(self, text):
+        if self.sender() is self.search_edit and self.admin_password_matches(text):
             self.toggle_admin_mode()
             if hasattr(self, "search_edit"):
                 self.search_edit.clear()
@@ -3686,9 +3709,12 @@ class MainWindow(QMainWindow):
 
         # --- Типы строим из самого каталога: любая новая категория
         # (Flipper, TV-B-Gone и т.д.) появится в фильтре сама ---
+        def raw(combo):
+            return combo.currentData() or combo.currentText()
+
         if hasattr(self, "type_filter"):
             new_types = sorted({_fw_type(fw) for fw in entries})
-            cur_type = self.type_filter.currentText()
+            cur_type = raw(self.type_filter)
             self.type_filter.blockSignals(True)
             self.type_filter.clear()
             self.type_filter.addItems(["Все"] + new_types)
@@ -3696,9 +3722,9 @@ class MainWindow(QMainWindow):
                 self.type_filter.setCurrentText(cur_type)
             self.type_filter.blockSignals(False)
 
-        filter_chip = self.chip_filter.currentText()
-        filter_form = self.form_filter.currentText()
-        filter_psram = self.psram_filter.currentText() if IS_ANDROID else "Все"
+        filter_chip = raw(self.chip_filter)
+        filter_form = raw(self.form_filter)
+        filter_psram = raw(self.psram_filter) if IS_ANDROID else "Все"
 
         detected = self.detected_chips.get(self.selected_port, "") if self.selected_port else ""
 
@@ -3718,8 +3744,9 @@ class MainWindow(QMainWindow):
             ps_disp = "без PSRAM" if "Без" in fw_psram else fw_psram
             item_text = f"[{chip_disp} · {fw.get('flash', '4MB')} · {ps_disp}] {fw.get('name', '?')} v{fw.get('version', '?')}"
 
-            bin_path = os.path.join(FIRMWARE_DIR, fw.get("bin", ""))
-            if os.path.isfile(bin_path):
+            bin_path = os.path.join(FIRMWARE_DIR, catalog_info.local_name(fw))
+            local_file = not fw.get("stub") and os.path.isfile(bin_path)
+            if local_file:
                 item_text += f" · {os.path.getsize(bin_path) / (1024 * 1024):.1f} МБ"
             elif fw.get("size"):
                 try:
@@ -3744,6 +3771,8 @@ class MainWindow(QMainWindow):
                 draft_item.setData(Qt.UserRole, fw)
                 self.draft_list.addItem(draft_item)
                 continue
+            if IS_ANDROID and self.local_only.isChecked() and not local_file:
+                continue
             if section == "Базовые" and is_custom:
                 continue
             if section == "Мои прошивки" and not is_custom:
@@ -3755,7 +3784,7 @@ class MainWindow(QMainWindow):
                 if self.search_edit.text().strip().lower() not in fw.get("name", "").lower():
                     continue
             ftype = _fw_type(fw)
-            if getattr(self, "type_filter", None) and self.type_filter.currentText() != "Все" and ftype.lower() != self.type_filter.currentText().lower():
+            if getattr(self, "type_filter", None) and raw(self.type_filter) != "Все" and ftype.lower() != raw(self.type_filter).lower():
                 continue
             if status == "published":
                 if filter_chip != "Все" and filter_chip != fw_chip:
@@ -3775,6 +3804,7 @@ class MainWindow(QMainWindow):
                     item_text += ""
                 item = QListWidgetItem(item_text + (("!" if mismatch else (" ~" if psram_warn and not board_exact else "")) if dev_colors else ""))
                 item.setData(Qt.UserRole, fw)
+                item.setData(Qt.UserRole+2,local_file)
                 if mismatch:
                     item.setToolTip(f"Чип платы: {detected}, а прошивка для {fw_chip}")
                 elif board_exact:
@@ -4049,7 +4079,7 @@ class MainWindow(QMainWindow):
         if not self.selected_port:
             QMessageBox.warning(self, "Ошибка", "Сначала выбери порт")
             return
-        reply = QMessageBox.question(self, "Подтверждение", "Полностью стереть флеш на этой плате?", QMessageBox.Yes | QMessageBox.No)
+        reply = self.confirm_board_action(None) if IS_ANDROID else QMessageBox.question(self, "Подтверждение", "Полностью стереть флеш на этой плате?", QMessageBox.Yes | QMessageBox.No)
         if reply != QMessageBox.Yes: return
         self.btn_erase.setEnabled(False)
         self.btn_erase.setText("Стираю…")
@@ -4108,9 +4138,12 @@ class MainWindow(QMainWindow):
     def do_flash(self):
         if not self.selected_fw or not self.selected_port or self.selected_fw.get("stub"): return
         fw = self.selected_fw
-        bin_name = fw.get("bin") or (fw.get("id", "download") + ".bin")
-        bin_path = os.path.join(FIRMWARE_DIR, bin_name.removeprefix("firmware/"))
-        bin_url = fw.get("bin_url")
+        source = catalog_info.image_source(fw)
+        if catalog_info.remote_host(fw) and not source:
+            return
+        bin_name = catalog_info.local_name(fw)
+        bin_path = os.path.join(FIRMWARE_DIR, bin_name)
+        bin_url = source[0] if source else fw.get("bin_url")
         if not os.path.exists(bin_path) and bin_url is None:
             if self.catalog_url:
                 bin_url = self.catalog_url.rsplit("/", 1)[0] + "/" + bin_name
@@ -4118,7 +4151,7 @@ class MainWindow(QMainWindow):
                 QMessageBox.warning(self, "Ошибка", "Файл не найден")
                 return
 
-        reply = QMessageBox.question(self, "Стереть память и прошить?", f"{fw.get('name')} · {fw.get('chip')}\n{self.chip_label.text()}\nВсе данные на плате будут удалены.", QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
+        reply = self.confirm_board_action(fw) if IS_ANDROID else QMessageBox.question(self, "Стереть память и прошить?", f"{fw.get('name')} · {fw.get('chip')}\n{self.chip_label.text()}\nВсе данные на плате будут удалены.", QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
         if reply != QMessageBox.Yes: return
 
         self.btn_flash.setEnabled(False)
@@ -4133,6 +4166,9 @@ class MainWindow(QMainWindow):
         self.flash_worker = FlashWorker(self.selected_port, bin_path, fw.get("chip"), remote_token=self.github_token)
         self.flash_worker.progress.connect(self.on_flash_progress)
         self.flash_worker.bin_url = bin_url
+        if source:
+            self.flash_worker.expected_c3_size = source[1]
+            self.flash_worker.remote_token = None
         self.flash_worker.log_line.connect(self.flash_log.append)
         self.flash_worker.finished.connect(self.on_flash_done)
         self.flash_log.clear()
@@ -4224,8 +4260,15 @@ if IS_ANDROID:
             if fw.get("stub"):
                 self.available = False
                 return self.text_for("Тестовая запись · прошивка недоступна", "Test entry · flashing unavailable")
-            path = os.path.join(FIRMWARE_DIR, fw.get("bin", "").removeprefix("firmware/"))
-            self.available = bool(os.path.isfile(path) or fw.get("bin_url") or self.catalog_url)
+            source = catalog_info.image_source(fw)
+            host = catalog_info.remote_host(fw)
+            if host and not source:
+                self.available = False
+                return host + " · " + self.text_for("Запись недоступна", "Upload unavailable")
+            path = os.path.join(FIRMWARE_DIR, catalog_info.local_name(fw))
+            self.available = bool(source or os.path.isfile(path) or fw.get("bin_url") or self.catalog_url)
+            if source and not os.path.isfile(path):
+                return self.text_for("Сетевой источник", "Remote source") + f" · {host} · {source[1] / 1048576:.1f} MiB"
             if os.path.isfile(path):
                 return self.text_for("Локальный файл", "Local file") + "   ·   " + os.path.basename(path).replace("_", "_\u200b")
             if self.available:

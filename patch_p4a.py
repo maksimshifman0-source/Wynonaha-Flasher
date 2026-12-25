@@ -28,7 +28,7 @@ if "pyserial" not in src:
 # Include the tracked local binaries, without packing settings or private JSON.
 src = src.replace(
     'self.set_value("app", "source.include_exts", include_exts,',
-    'self.set_value("app", "source.include_exts", include_exts + ",bin",',
+    'self.set_value("app", "source.include_exts", include_exts + ",bin,webp,txt",',
 )
 src = src.replace(
     'self.set_value("app", "android.permissions", permissions)',
