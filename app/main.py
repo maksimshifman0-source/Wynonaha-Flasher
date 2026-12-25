@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (
 )
 
 _ANDROID_TOUCH_SCROLL = bool(
-    os.environ.get("ANDROID_ARGUMENT")
+    os.environ.get("ANDROID_ARGUMENT") or hasattr(sys, "getandroidapilevel")
     or os.environ.get("WYNONAHA_PHONE_PREVIEW") == "1"
 )
 
@@ -132,7 +132,7 @@ for _cand in _FIRMWARE_CANDIDATES:
         break
 
 
-if os.environ.get("ANDROID_ARGUMENT") or os.environ.get("WYNONAHA_PHONE_PREVIEW") == "1":
+if _ANDROID_TOUCH_SCROLL:
     # В APK папка приложения read-only — настройки и админ-флаг храним в домашней папке
     SETTINGS_FILE = os.path.join(os.path.expanduser("~"), "settings.json")
     ADMIN_FLAG_FILE = os.path.join(os.path.expanduser("~"), "admin_mode.txt")
@@ -372,7 +372,7 @@ CATALOG_URL_DEFAULT = ""
 GITHUB_TOKEN_DEFAULT = ""
 
 # --- 1. КЛАСС ДЛЯ ОПРЕДЕЛЕНИЯ ЧИПА ---
-ANDROID_REAL = bool(os.environ.get("ANDROID_ARGUMENT"))
+ANDROID_REAL = bool(os.environ.get("ANDROID_ARGUMENT") or hasattr(sys, "getandroidapilevel"))
 IS_ANDROID = ANDROID_REAL or os.environ.get("WYNONAHA_PHONE_PREVIEW") == "1"
 PHONE_PREVIEW = IS_ANDROID and not ANDROID_REAL
 
@@ -392,6 +392,16 @@ if ANDROID_REAL:
                 from app.catalog_data import CATALOG_JSON
                 with open(_out, "w", encoding="utf-8") as f:
                     f.write(CATALOG_JSON)
+        # Buildozer extracts packaged files under the application root.
+        # Preserve user edits when upgrading an existing installation.
+        _bins = os.path.join(os.path.dirname(_APP_DIR), "firmware", "bin", "merged")
+        _dest = os.path.join(_home_fw, "bin", "merged")
+        if os.path.isdir(_bins):
+            os.makedirs(_dest, exist_ok=True)
+            for _file in os.listdir(_bins):
+                _target = os.path.join(_dest, _file)
+                if _file.endswith(".bin") and not os.path.exists(_target):
+                    shutil.copyfile(os.path.join(_bins, _file), _target)
         FIRMWARE_DIR = _home_fw
     except Exception as _e:
         print("Не удалось подготовить каталог:", _e)
@@ -557,6 +567,10 @@ class FlashWorker(QThread):
             self.progress.emit("Стирание...", 5)
             rc = self.run_esptool(["erase-flash"])
             self.log_line.emit(f"Стирание: код {rc}")
+            if rc != 0:
+                self.progress.emit("Ошибка стирания", 0)
+                self.finished.emit(False)
+                return
             self.progress.emit("Запись (0%)...", 10)
             ok = False
             for baud in (460800, 115200):
@@ -612,8 +626,11 @@ class MonitorWorker(QThread):
             try:
                 self.ser = serial.Serial(self.port, self.baud, timeout=0.1)
                 opened = True
-            except Exception:
-                self.msleep(300)
+                self.new_line.emit(f"{self.port} · {self.baud}")
+            except Exception as exc:
+                self.new_line.emit(f"Не удалось открыть порт: {exc}")
+                self.running = False
+                return
         if not self.running:
             return
         errors_in_a_row = 0
@@ -786,63 +803,65 @@ class MainWindow(QMainWindow):
         self.catalog_url = self.settings.get("catalog_url", CATALOG_URL_DEFAULT)
         self.github_token = self.settings.get("github_token", GITHUB_TOKEN_DEFAULT)
 
-        central = QWidget(self)
-        layout = QVBoxLayout(central)
-
-        self.title_label = QLabel("Wynonaha Flasher")
-        self.title_label.setAlignment(Qt.AlignCenter)
-        self.title_label.setStyleSheet("font-size: 20px; font-weight: bold; padding: 10px;")
-
-        header = QHBoxLayout()
-        header.addStretch(1)
-        _logo_path = _logo
-        if os.path.exists(_logo_path):
-            self.logo_label = QLabel()
-            self.logo_label.setPixmap(QPixmap(_logo_path).scaledToHeight(36, Qt.SmoothTransformation))
-            header.addWidget(self.logo_label)
-        header.addWidget(self.title_label)
-        header.addStretch(1)
-        layout.addLayout(header)
-
-        self.tabs = QTabWidget()
         if IS_ANDROID:
-            self.tabs.setStyleSheet("QTabWidget::pane { border: 0; background: transparent; }")
-        layout.addWidget(self.tabs)
-        self.tabs.currentChanged.connect(self.on_tab_changed)
+            self.build_phone()
+        else:
+            central = QWidget(self)
+            layout = QVBoxLayout(central)
 
-        self.create_flash_tab()
+            self.title_label = QLabel("Wynonaha Flasher")
+            self.title_label.setAlignment(Qt.AlignCenter)
+            self.title_label.setStyleSheet("font-size: 20px; font-weight: bold; padding: 10px;")
 
-        if self.is_dev:
-            self.create_admin_tab()
-            self.tabs.setTabText(0, "Прошивки (Все)")
+            header = QHBoxLayout()
+            header.addStretch(1)
+            _logo_path = _logo
+            if os.path.exists(_logo_path):
+                self.logo_label = QLabel()
+                self.logo_label.setPixmap(QPixmap(_logo_path).scaledToHeight(36, Qt.SmoothTransformation))
+                header.addWidget(self.logo_label)
+            header.addWidget(self.title_label)
+            header.addStretch(1)
+            layout.addLayout(header)
 
-        self.create_custom_tab()
-        self.create_settings_tab()
-        if IS_ANDROID:
-            from PySide6.QtCore import QTimer as _QTimerNav
-            _QTimerNav.singleShot(0, self._build_mobile_nav)
-        for _l in self.findChildren(QLabel):
-            _l.setWordWrap(True)
+            self.tabs = QTabWidget()
+            if IS_ANDROID:
+                self.tabs.setStyleSheet("QTabWidget::pane { border: 0; background: transparent; }")
+            layout.addWidget(self.tabs)
+            self.tabs.currentChanged.connect(self.on_tab_changed)
 
-        status_layout = QHBoxLayout()
-        self.status_label = QLabel("Готово.")
-        self.progress_bar = QProgressBar()
-        self.progress_bar.setValue(0)
-        if not IS_ANDROID:
-            self.progress_bar.setFixedWidth(300)
-        self.progress_bar.hide()
-        status_layout.addWidget(self.status_label)
-        status_layout.addStretch()
-        reload_btn = QPushButton("Обновить (F5)")
-        reload_btn.setToolTip("Полный перезапуск приложения: перечитает код, каталог и настройки")
-        reload_btn.clicked.connect(self.full_reload)
-        status_layout.addWidget(reload_btn)
-        status_layout.addWidget(self.progress_bar)
-        from PySide6.QtGui import QShortcut, QKeySequence
-        QShortcut(QKeySequence("F5"), self, activated=self.full_reload)
-        layout.addLayout(status_layout)
+            self.create_flash_tab()
 
-        self.setCentralWidget(central)
+            if self.is_dev:
+                self.create_admin_tab()
+                self.tabs.setTabText(0, "Прошивки (Все)")
+
+            self.create_custom_tab()
+            self.create_settings_tab()
+            if IS_ANDROID:
+                from PySide6.QtCore import QTimer as _QTimerNav
+                _QTimerNav.singleShot(0, self._build_mobile_nav)
+            for _l in self.findChildren(QLabel):
+                _l.setWordWrap(True)
+
+            status_layout = QHBoxLayout()
+            self.status_label = QLabel("Готово.")
+            self.progress_bar = QProgressBar()
+            self.progress_bar.setValue(0)
+            if not IS_ANDROID:
+                self.progress_bar.setFixedWidth(300)
+            self.progress_bar.hide()
+            status_layout.addWidget(self.status_label)
+            status_layout.addStretch()
+            reload_btn = QPushButton("Обновить (F5)")
+            reload_btn.setToolTip("Полный перезапуск приложения: перечитает код, каталог и настройки")
+            reload_btn.clicked.connect(self.full_reload)
+            status_layout.addWidget(reload_btn)
+            status_layout.addWidget(self.progress_bar)
+            QShortcut(QKeySequence("F5"), self, activated=self.full_reload)
+            layout.addLayout(status_layout)
+
+            self.setCentralWidget(central)
         self.detectors = []
         self.monitor_worker = None
         self.custom_monitor = None
@@ -3369,12 +3388,12 @@ class MainWindow(QMainWindow):
         if not bin_name:
             QMessageBox.warning(self, "Ошибка", "У черновика не указан локальный файл прошивки.")
             return
-        bin_path = os.path.join(FIRMWARE_DIR, bin_name)
+        bin_path = os.path.join(FIRMWARE_DIR, bin_name.removeprefix("firmware/"))
         if not os.path.exists(bin_path):
             QMessageBox.warning(self, "Ошибка", f"Файл {bin_name} не найден")
             return
 
-        reply = QMessageBox.question(self, "Подтверждение", f"Прошить ЧЕРНОВИК {fw.get('name')} в плату на {self.selected_port}?", QMessageBox.Yes | QMessageBox.No)
+        reply = QMessageBox.question(self, "Подтверждение", f"Стереть все данные и прошить ЧЕРНОВИК {fw.get('name')} в плату на {self.selected_port}?", QMessageBox.Yes | QMessageBox.No)
         if reply != QMessageBox.Yes: return
 
         self.btn_test_draft.setEnabled(False)
@@ -3529,24 +3548,7 @@ class MainWindow(QMainWindow):
         new = [q for q in ports if q.device not in have]
         if not new:
             return
-        self.port_combo.blockSignals(True)
-        for i in range(self.port_combo.count() - 1, -1, -1):
-            if self.port_combo.itemData(i) is None:
-                self.port_combo.removeItem(i)
-        if self.port_combo.count() == 0:
-            self.port_combo.addItem("ESP32 не найден — F5", None)
-            self.port_combo.setEnabled(False)
-            self.port_combo.blockSignals(False)
-            return
-        for q in new:
-            self.port_combo.addItem(f"{q.device} — {q.description}", q.device)
-        self.port_combo.blockSignals(False)
-        self.port_combo.setEnabled(True)
-        if not self.selected_port:
-            idx = self.port_combo.findData(new[0].device)
-            if idx >= 0:
-                self.port_combo.setCurrentIndex(idx)
-                self.on_port_combo_changed(idx)
+        self.refresh_ports()
 
     def refresh_ports(self):
         self.stop_monitor()
@@ -3556,7 +3558,7 @@ class MainWindow(QMainWindow):
         known = ["CH340", "CH343", "CH9102", "CP210", "USB-SERIAL", "USB Enhanced", "USB JTAG", "USB Serial", "USB UART", "ESP32"]
         ports = [q for q in ports if any(k in (q.description or "") for k in known) and not q.device.startswith("/dev/ttyS")]
         if not ports:
-            self.port_combo.addItem("ESP32 не найден — F5", None)
+            self.port_combo.addItem("Нет порта USB", None)
             self.port_combo.setEnabled(False)
             self.selected_port = None
             self.chip_label.setText("Чип не определён")
@@ -3673,7 +3675,7 @@ class MainWindow(QMainWindow):
 
         filter_chip = self.chip_filter.currentText()
         filter_form = self.form_filter.currentText()
-        filter_psram = "Все"  # PSRAM-фильтр убран из интерфейса
+        filter_psram = self.psram_filter.currentText() if IS_ANDROID else "Все"
 
         detected = self.detected_chips.get(self.selected_port, "") if self.selected_port else ""
 
@@ -3684,11 +3686,11 @@ class MainWindow(QMainWindow):
         saved_item = None
         for fw in entries:
             status = fw.get("status", "published")
-            if fw.get("stub"):
+            if fw.get("stub") and not IS_ANDROID:
                 continue
             fw_chip = fw.get("chip", "ESP32-S3")
             fw_form = fw.get("form_factor", "Обычная")
-            fw_psram = fw.get("psram", "Без PSRAM")
+            fw_psram = fw.get("psram") or "Без PSRAM"
             chip_disp = fw_chip.replace(" (CYD)", "-CYD")
             ps_disp = "без PSRAM" if "Без" in fw_psram else fw_psram
             item_text = f"[{chip_disp} · {fw.get('flash', '4MB')} · {ps_disp}] {fw.get('name', '?')} v{fw.get('version', '?')}"
@@ -3733,7 +3735,7 @@ class MainWindow(QMainWindow):
             if getattr(self, "type_filter", None) and self.type_filter.currentText() != "Все" and ftype.lower() != self.type_filter.currentText().lower():
                 continue
             if status == "published":
-                if filter_chip != "Все" and filter_chip not in fw_chip:
+                if filter_chip != "Все" and filter_chip != fw_chip:
                     continue
                 if filter_form != "Все" and filter_form != fw_form and filter_form.lower() not in fw.get("name", "").lower():
                     continue
@@ -3865,7 +3867,10 @@ class MainWindow(QMainWindow):
                 self.card_desc.openExternalLinks(True)
             if hasattr(self.card_desc, 'setOpenExternalLinks'):
                 self.card_desc.setOpenExternalLinks(True)
-        self.card_desc.setHtml(html_text)
+        if IS_ANDROID:
+            self.card_desc.setText(desc_text or "")
+        else:
+            self.card_desc.setHtml(html_text)
 
         self.btn_edit_selected.setVisible(self.is_dev)
         self.btn_del_selected.setVisible(self.is_dev)
@@ -3897,7 +3902,8 @@ class MainWindow(QMainWindow):
                     btn.clicked.connect(lambda checked=False, p=img_path: self.open_image_viewer(p))
                     self.gallery_layout.addWidget(btn)
         else:
-            self.gallery_layout.addWidget(QLabel("Схемы не прикреплены"))
+            if not IS_ANDROID:
+                self.gallery_layout.addWidget(QLabel("Схемы не прикреплены"))
 
         self.update_flash_button()
 
@@ -4064,6 +4070,8 @@ class MainWindow(QMainWindow):
                 data = json.load(f)
             if not isinstance(data.get("firmwares"), list):
                 raise ValueError("нет ключа firmwares")
+            if QMessageBox.question(self, "Импорт", "Заменить текущий каталог и черновики?", QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
+                return
             with open(os.path.join(FIRMWARE_DIR, "catalog.json"), "w", encoding="utf-8") as f:
                 json.dump(data, f, ensure_ascii=False, indent=2)
             self.load_catalog()
@@ -4072,10 +4080,10 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, "Ошибка", f"Не удалось импортировать: {e}")
 
     def do_flash(self):
-        if not self.selected_fw or not self.selected_port: return
+        if not self.selected_fw or not self.selected_port or self.selected_fw.get("stub"): return
         fw = self.selected_fw
         bin_name = fw.get("bin") or (fw.get("id", "download") + ".bin")
-        bin_path = os.path.join(FIRMWARE_DIR, bin_name)
+        bin_path = os.path.join(FIRMWARE_DIR, bin_name.removeprefix("firmware/"))
         bin_url = fw.get("bin_url")
         if not os.path.exists(bin_path) and bin_url is None:
             if self.catalog_url:
@@ -4084,9 +4092,7 @@ class MainWindow(QMainWindow):
                 QMessageBox.warning(self, "Ошибка", "Файл не найден")
                 return
 
-        self.stop_monitor()
-
-        reply = QMessageBox.question(self, "Подтверждение", f"Прошить {fw.get('name')}?", QMessageBox.Yes | QMessageBox.No)
+        reply = QMessageBox.question(self, "Стереть память и прошить?", f"{fw.get('name')} · {fw.get('chip')}\n{self.chip_label.text()}\nВсе данные на плате будут удалены.", QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
         if reply != QMessageBox.Yes: return
 
         self.btn_flash.setEnabled(False)
@@ -4138,8 +4144,10 @@ class MainWindow(QMainWindow):
             return
         if self.monitor_worker is not None and self.monitor_worker.running:
             return
-        self.monitor_worker = MonitorWorker(self.selected_port, 115200)
-        self.monitor_worker.new_line.connect(self.monitor_log.append)
+        self.monitor_worker = MonitorWorker(self.selected_port, int(self.baud.currentText()) if IS_ANDROID else 115200)
+        self.monitor_worker.new_line.connect(self.append_line if IS_ANDROID else self.monitor_log.append)
+        if IS_ANDROID:
+            self.monitor_worker.finished.connect(self.monitor_finished)
         self.monitor_worker.start()
         self.monitor_status.setText(f"Монитор: {self.selected_port}")
 
@@ -4174,6 +4182,24 @@ class MainWindow(QMainWindow):
             return True
         return super().eventFilter(obj, event)
 
+
+
+if IS_ANDROID:
+    from app.mobile import Phone
+
+    class MainWindow(Phone, MainWindow):
+        def firmware_source(self, fw):
+            if fw.get("stub"):
+                self.available = False
+                return self.text_for("Тестовая запись · прошивка недоступна", "Test entry · flashing unavailable")
+            path = os.path.join(FIRMWARE_DIR, fw.get("bin", "").removeprefix("firmware/"))
+            self.available = bool(os.path.isfile(path) or fw.get("bin_url") or self.catalog_url)
+            if os.path.isfile(path):
+                return self.text_for("Локальный файл", "Local file") + "   ·   " + os.path.basename(path).replace("_", "_\u200b")
+            if self.available:
+                url = fw.get("bin_url") or self.catalog_url
+                return self.text_for("Загрузка", "Download") + "   ·   " + url.replace("/", "/\u200b")
+            return self.text_for("В каталоге нет файла и ссылки для загрузки.", "No file or download link in catalog.")
 
 
 ADMIN_PASSWORD_HASH = "a18a86375d35cead89e603348a5fed7f5bb3b8e25819629c56e42f5a297a46d7"

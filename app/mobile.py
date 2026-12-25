@@ -1,0 +1,932 @@
+"""Touch interface. Catalog data, workers, editor and authorization live in main."""
+
+from PySide6.QtCore import (
+    Qt,
+    QSize,
+    QRect,
+    QTimer,
+    QPropertyAnimation,
+    QEasingCurve,
+    QEvent,
+)
+from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPen, QPixmap
+from PySide6.QtWidgets import (
+    QApplication,
+    QWidget,
+    QLabel,
+    QLineEdit,
+    QComboBox,
+    QVBoxLayout,
+    QHBoxLayout,
+    QGridLayout,
+    QScrollArea,
+    QListWidget,
+    QStyledItemDelegate,
+    QStyle,
+    QPushButton,
+    QToolButton,
+    QTabWidget,
+    QFrame,
+    QProgressBar,
+    QTextEdit,
+    QCheckBox,
+    QSizePolicy,
+    QMessageBox,
+)
+
+
+def icon(key, color, solid=False):
+    pix = QPixmap(72, 72)
+    pix.fill(Qt.transparent)
+    p = QPainter(pix)
+    p.scale(3, 3)
+    p.setRenderHint(QPainter.Antialiasing)
+    p.setPen(QPen(QColor(color), 1.7, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+    if solid:
+        p.setBrush(QColor(color))
+    strokes = {
+        "star": [
+            [
+                (12, 2),
+                (15, 8.5),
+                (22, 9.5),
+                (17, 14.5),
+                (18, 22),
+                (12, 18.5),
+                (6, 22),
+                (7, 14.5),
+                (2, 9.5),
+                (9, 8.5),
+                (12, 2),
+            ]
+        ],
+        "terminal": [[(6, 8), (10, 12), (6, 16)], [(13, 16), (17, 16)]],
+        "layers": [
+            [(2, 7), (12, 2), (22, 7), (12, 12), (2, 7)],
+            [(2, 12), (12, 17), (22, 12)],
+            [(2, 17), (12, 22), (22, 17)],
+        ],
+        "back": [[(11, 5), (4, 12), (11, 19)], [(4, 12), (21, 12)]],
+        "filter": [
+            [(3, 6), (8, 6)],
+            [(12, 6), (21, 6)],
+            [(3, 17), (13, 17)],
+            [(17, 17), (21, 17)],
+        ],
+        "brand": [[(2, 5), (7, 19), (12, 8), (17, 19), (22, 5)]],
+        "search": [[(16, 16), (21, 21)]],
+        "bolt": [[(14, 2), (4, 14), (11, 14), (10, 22), (20, 10), (13, 10), (14, 2)]],
+        "send": [[(3, 3), (22, 12), (3, 21), (6, 12), (3, 3)], [(6, 12), (14, 12)]],
+    }
+    if key == "terminal":
+        p.drawRoundedRect(1, 3, 22, 18, 4, 4)
+    if key == "search":
+        p.drawEllipse(3, 3, 15, 15)
+    if key == "filter":
+        p.drawEllipse(8, 4, 4, 4)
+        p.drawEllipse(13, 15, 4, 4)
+    if key == "settings":
+        p.translate(12, 12)
+        p.drawEllipse(-8, -8, 16, 16)
+        p.drawEllipse(-3, -3, 6, 6)
+        for _ in range(8):
+            p.drawLine(0, 8, 0, 10)
+            p.rotate(45)
+    for points in strokes.get(key, []):
+        for a, b in zip(points, points[1:]):
+            p.drawLine(*map(int, a + b))
+    p.end()
+    pix.setDevicePixelRatio(3)
+    return QIcon(pix)
+
+
+class CatalogRow(QStyledItemDelegate):
+    def sizeHint(self, option, index):
+        return QSize(100, 68)
+
+    def paint(self, p, o, index):
+        w = self.parent().window()
+        t = w.T
+        fw = index.data(Qt.UserRole)
+        r = o.rect
+        p.save()
+        p.setRenderHint(QPainter.Antialiasing)
+        if o.state & QStyle.State_MouseOver:
+            p.fillRect(r, QColor(t["panel_bg"]))
+        p.setPen(QColor(t["border"]))
+        p.drawLine(r.bottomLeft(), r.bottomRight())
+        chip = fw.get("chip", "ESP32")
+        tag = (
+            chip.replace("ESP32-", "")
+            .replace("ESP32 (CYD)", "CYD")
+            .replace("ESP32", "32")
+        )
+        x, y = r.left(), r.top()
+        box = QRect(x, y + 14, 40, 40)
+        p.setPen(Qt.NoPen)
+        p.setBrush(QColor(t["nav_active_bg"]))
+        p.drawRoundedRect(box, 10, 10)
+        font = QFont(o.font)
+        font.setPixelSize(13)
+        font.setBold(True)
+        p.setFont(font)
+        p.setPen(QColor(t["nav_active_fg"]))
+        p.drawText(box, Qt.AlignCenter, tag[:4])
+        for top, size, bold, text, col in [
+            (10, 15, True, fw.get("name", ""), "text"),
+            (
+                35,
+                13,
+                False,
+                "   ·   ".join(
+                    filter(
+                        None,
+                        [
+                            chip,
+                            "v" + str(fw["version"]) if fw.get("version") else "",
+                            fw.get("flash_size") or fw.get("flash"),
+                        ],
+                    )
+                ),
+                "muted",
+            ),
+        ]:
+            font.setPixelSize(size)
+            font.setBold(bold)
+            p.setFont(font)
+            p.setPen(QColor(t[col]))
+            area = QRect(x + 52, y + top, r.width() - 98, 22)
+            p.drawText(
+                area,
+                Qt.AlignVCenter,
+                p.fontMetrics().elidedText(text, Qt.ElideRight, area.width()),
+            )
+        fav = fw.get("id") in w.favorites
+        w.stars[fav].paint(p, QRect(r.right() - 34, y + 23, 22, 22))
+        p.restore()
+
+
+class Phone:
+    def text_for(self, ru, en):
+        return en if self.lang == "en" else ru
+
+    def label(self, text="", style=""):
+        l = QLabel(text)
+        l.setTextFormat(Qt.PlainText)
+        l.setObjectName(style)
+        l.setWordWrap(True)
+        l.setMinimumWidth(0)
+        return l
+
+    def button(self, text, slot, style=""):
+        b = QPushButton(text)
+        b.setObjectName(style)
+        b.clicked.connect(slot)
+        return b
+
+    def row(self, layout, *items):
+        h = QHBoxLayout()
+        h.setSpacing(6)
+        for item in items:
+            h.addWidget(item)
+        layout.addLayout(h)
+        return h
+
+    def page(self, scroll=False):
+        page = QWidget()
+        self.tabs.addTab(page, "")
+        if scroll:
+            outer = QVBoxLayout(page)
+            outer.setContentsMargins(0, 0, 0, 0)
+            s = QScrollArea()
+            s.setWidgetResizable(True)
+            s.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+            outer.addWidget(s)
+            page = QWidget()
+            s.setWidget(page)
+        layout = QVBoxLayout(page)
+        layout.setContentsMargins(16, 12, 16, 8)
+        layout.setSpacing(10)
+        return layout
+
+    def build_phone(self):
+        self.busy = False
+        self.available = False
+        self.monitor_enabled = True
+        self.nav = []
+        self.central = QWidget()
+        self.setCentralWidget(self.central)
+        root = QVBoxLayout(self.central)
+        root.setContentsMargins(0, 0, 0, 0)
+        root.setSpacing(0)
+        self.tabs = QTabWidget()
+        self.tabs.tabBar().hide()
+        root.addWidget(self.tabs, 1)
+        self.build_catalog()
+        self.build_detail()
+        self.build_monitor()
+        self.create_settings_tab()
+        if self.is_dev:
+            self.create_admin_tab()
+            self.create_custom_tab()
+            self.custom_monitor_status.hide()
+        else:
+            self.custom_tab_index = -1
+        self.bar = QFrame()
+        self.bar.setObjectName("bar")
+        h = QHBoxLayout(self.bar)
+        h.setContentsMargins(8, 6, 8, 6)
+        for i in [0, 2, 3]:
+            b = QToolButton()
+            b.setCheckable(True)
+            b.setToolButtonStyle(Qt.ToolButtonTextUnderIcon)
+            b.setIconSize(QSize(22, 22))
+            b.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+            b.clicked.connect(lambda _, n=i: self.go(n))
+            h.addWidget(b)
+            self.nav.append(b)
+        root.addWidget(self.bar)
+        self.tabs.currentChanged.connect(self.on_tab_changed)
+        self.go(0)
+        self.set_theme(self.theme_name)
+        self.apply_language()
+        self.resize(390, 820)
+        self.setMinimumSize(280, 220)
+
+    def build_catalog(self):
+        l = self.page()
+        self.brand = self.label()
+        self.brand.setFixedSize(30, 30)
+        self.heading = self.label("", "title")
+        self.catalog_caption = self.label("", "sub")
+        self.catalog_caption.setWordWrap(False)
+        self.row(l, self.brand, self.heading, self.catalog_caption).setStretch(1, 1)
+        self.search_edit = QLineEdit()
+        self.search_edit.setClearButtonEnabled(True)
+        self.search_edit.setMinimumWidth(60)
+        self.search_edit.textChanged.connect(self.on_filter_changed)
+        self.search_icon = self.search_edit.addAction(
+            QIcon(), QLineEdit.LeadingPosition
+        )
+        self.filters = self.button("", self.open_filters)
+        self.filters.setFixedWidth(48)
+        self.filters.setCheckable(True)
+        self.row(l, self.search_edit, self.filters)
+        self.section_filter = QComboBox(self)
+        self.section_filter.hide()
+        self.section_filter.addItems(["Базовые", "Избранное", "Мои прошивки"])
+        self.segments = []
+        for i in range(3):
+            b = self.button("", lambda _, n=i: self.section(n), "segment")
+            b.setCheckable(True)
+            self.segments.append(b)
+        self.row(l, *self.segments)
+        self.segments[0].setChecked(True)
+        self.empty = self.label("", "sub")
+        l.addWidget(self.empty)
+        self.catalog_list = QListWidget()
+        self.catalog_list.setUniformItemSizes(True)
+        self.catalog_list.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.catalog_list.setItemDelegate(CatalogRow(self.catalog_list))
+        self.catalog_list.currentItemChanged.connect(self.on_firmware_selected)
+        self.catalog_list.itemClicked.connect(self.pick)
+        l.addWidget(self.catalog_list, 1)
+        self.overlay = QFrame(self.central)
+        self.overlay.setObjectName("shade")
+        self.overlay.hide()
+        self.panel = QFrame(self.overlay)
+        self.panel.setObjectName("sheet")
+        v = QVBoxLayout(self.panel)
+        v.setContentsMargins(16, 12, 16, 16)
+        self.filter_title = self.label("", "title")
+        self.dismiss = self.button("×", self.cancel_filters)
+        self.dismiss.setFixedWidth(48)
+        self.row(v, self.filter_title, self.dismiss)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        body = QWidget()
+        g = QGridLayout(body)
+        self.fields = []
+        self.field_names = []
+        for i, values in enumerate(
+            [
+                [],
+                [
+                    "ESP32",
+                    "ESP32 (CYD)",
+                    "ESP32-S3",
+                    "ESP32-C3",
+                    "ESP32-C5",
+                    "ESP32-P4",
+                ],
+                ["Обычная", "SuperMini"],
+                ["Без PSRAM", "2MB", "8MB"],
+            ]
+        ):
+            b = QComboBox()
+            b.addItems(["Все"] + values)
+            b.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+            self.fields.append(b)
+            name = self.label("", "sub")
+            self.field_names.append(name)
+            g.addWidget(name, i, 0)
+            g.addWidget(b, i, 1)
+        g.setColumnStretch(1, 1)
+        scroll.setWidget(body)
+        v.addWidget(scroll, 1)
+        self.type_filter, self.chip_filter, self.form_filter, self.psram_filter = (
+            self.fields
+        )
+        self.reset = self.button("", self.reset_filters)
+        self.apply = self.button("", self.apply_filters, "primary")
+        self.row(v, self.reset, self.apply)
+        self.overlay.mousePressEvent = lambda e: (
+            self.cancel_filters() if e.position().y() < self.panel.y() else None
+        )
+
+    def section(self, n):
+        for i, b in enumerate(self.segments):
+            b.setChecked(i == n)
+        self.section_filter.setCurrentIndex(n)
+        self.load_catalog()
+
+    def pick(self, item):
+        QApplication.inputMethod().hide()
+        if getattr(self, "star_hit", False):
+            self.toggle_favorite()
+        else:
+            self.go(1)
+
+    def open_filters(self):
+        self.search_edit.clearFocus()
+        QApplication.inputMethod().hide()
+        self.before = [b.currentText() for b in self.fields]
+        self.overlay.show()
+        self.overlay.raise_()
+        self.fit_sheet()
+        self.animation = QPropertyAnimation(self.panel, b"pos", self)
+        self.animation.setStartValue(self.overlay.rect().bottomLeft())
+        self.animation.setEndValue(self.panel.pos())
+        self.animation.setDuration(190)
+        self.animation.setEasingCurve(QEasingCurve.OutCubic)
+        self.animation.start(QPropertyAnimation.DeleteWhenStopped)
+
+    def fit_sheet(self):
+        self.overlay.setGeometry(self.central.rect())
+        h = min(382, self.overlay.height())
+        self.panel.setGeometry(0, self.overlay.height() - h, self.overlay.width(), h)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if hasattr(self, "overlay") and self.overlay.isVisible():
+            self.fit_sheet()
+
+    def reset_filters(self):
+        for b in self.fields:
+            b.setCurrentIndex(0)
+
+    def cancel_filters(self):
+        for b, value in zip(self.fields, self.before):
+            b.setCurrentText(value)
+        self.overlay.hide()
+        self.filters.setChecked(any(b.currentIndex() > 0 for b in self.fields))
+
+    def apply_filters(self):
+        self.overlay.hide()
+        self.load_catalog()
+
+    def build_detail(self):
+        l = self.page()
+        self.back = self.button("", lambda: self.go(0), "quiet")
+        self.btn_fav = self.button("", self.toggle_favorite, "quiet")
+        self.row(l, self.back, self.btn_fav)
+        self.detail_scroll = QScrollArea()
+        self.detail_scroll.setWidgetResizable(True)
+        self.detail_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        l.addWidget(self.detail_scroll, 1)
+        body = QWidget()
+        self.detail_scroll.setWidget(body)
+        v = QVBoxLayout(body)
+        v.setContentsMargins(0, 0, 0, 0)
+        v.setSpacing(12)
+        self.card_title = self.label("", "title")
+        self.card_author = self.label("", "accent")
+        self.card_desc = self.label()
+        self.card_modules = self.label("", "sub")
+        self.info = self.label("", "info")
+        self.source = self.label("", "sub")
+        for b in [
+            self.card_title,
+            self.card_author,
+            self.card_desc,
+            self.card_modules,
+            self.info,
+            self.source,
+        ]:
+            b.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+            v.addWidget(b)
+        self.gallery_layout = QVBoxLayout()
+        v.addLayout(self.gallery_layout)
+        for key, title, slot in [
+            ("edit_selected", "Изменить", self.edit_current_fw),
+            ("to_draft", "В черновики", self.to_draft_current),
+            ("del_selected", "Удалить", self.delete_current_fw),
+            ("del_user", "Удалить сборку", self.delete_user_fw),
+        ]:
+            b = self.button(title, slot)
+            b.hide()
+            v.addWidget(b)
+            setattr(self, "btn_" + key, b)
+        self._log_toggle = self.button(
+            "", lambda: self.flash_log.setVisible(self._log_toggle.isChecked())
+        )
+        self._log_toggle.setCheckable(True)
+        self._log_toggle.toggled.connect(
+            lambda checked: self.flash_log.setVisible(checked)
+        )
+        v.addWidget(self._log_toggle)
+        self.flash_log = QTextEdit()
+        self.flash_log.setReadOnly(True)
+        self.flash_log.hide()
+        v.addWidget(self.flash_log)
+        v.addStretch()
+        self.chip_label = self.label("", "sub")
+        self.status_label = self.label("", "accent")
+        self.status_label.setMaximumHeight(58)
+        self.status_label.hide()
+        self.progress_bar = QProgressBar()
+        self.progress_bar.hide()
+        for b in [self.chip_label, self.status_label, self.progress_bar]:
+            l.addWidget(b)
+        self.btn_flash = self.button("", self.do_flash, "primary")
+        self.btn_erase = self.button("", self.do_erase, "danger")
+        self.row(l, self.btn_flash, self.btn_erase).setStretch(0, 1)
+
+    def build_monitor(self):
+        l = self.page()
+        self.monitor_title = self.label("", "title")
+        l.addWidget(self.monitor_title)
+        self.port_combo = QComboBox()
+        self.port_combo.setSizeAdjustPolicy(
+            QComboBox.AdjustToMinimumContentsLengthWithIcon
+        )
+        self.port_combo.currentIndexChanged.connect(self.on_port_combo_changed)
+        self.baud = QComboBox()
+        self.baud.addItems(
+            ["9600", "19200", "38400", "57600", "115200", "230400", "460800", "921600"]
+        )
+        self.baud.setCurrentText(self.settings.get("baud", "115200"))
+        self.baud.currentTextChanged.connect(self.speed_changed)
+        self.row(l, self.port_combo, self.baud).setStretch(0, 1)
+        self.btn_refresh = self.button("", self.refresh_ports)
+        self.connect_button = self.button("", self.switch_monitor, "primary")
+        self.row(l, self.btn_refresh, self.connect_button)
+        self.monitor_status = self.label("", "sub")
+        l.addWidget(self.monitor_status)
+        self.monitor_log = QTextEdit()
+        self.monitor_log.setReadOnly(True)
+        self.monitor_log.setObjectName("console")
+        self.monitor_log.document().setMaximumBlockCount(4000)
+        self.monitor_log.setMinimumHeight(40)
+        l.addWidget(self.monitor_log, 1)
+        self.follow = QCheckBox()
+        self.follow.setChecked(True)
+        self.copy_log = self.button(
+            "",
+            lambda: QApplication.clipboard().setText(self.monitor_log.toPlainText()),
+            "quiet",
+        )
+        self.clear_log = self.button("", self.monitor_log.clear, "quiet")
+        self.row(l, self.follow, self.copy_log, self.clear_log)
+        self.input_field = QTextEdit()
+        self.input_field.setAcceptRichText(False)
+        self.input_field.setFixedHeight(48)
+        self.btn_send = self.button("", self.send_command, "primary")
+        self.btn_send.setFixedWidth(50)
+        self.row(l, self.input_field, self.btn_send)
+
+    def create_settings_tab(self):
+        l = self.page(True)
+        self._settings_tab = self.tabs.widget(self.tabs.count() - 1)
+        self.settings_title = self.label("", "title")
+        l.addWidget(self.settings_title)
+        l.addSpacing(12)
+        self._lbl_theme = self.label("", "sub")
+        l.addWidget(self._lbl_theme)
+        self._b_dark = self.button("", lambda: self.set_theme("dark"))
+        self._b_light = self.button("", lambda: self.set_theme("light"))
+        self.row(l, self._b_light, self._b_dark)
+        self._lbl_lang = self.label("", "sub")
+        l.addWidget(self._lbl_lang)
+        self._btn_ru = self.button("Русский", lambda: self.set_language("ru"))
+        self._btn_en = self.button("English", lambda: self.set_language("en"))
+        self.row(l, self._btn_ru, self._btn_en)
+        for b in [self._b_dark, self._b_light, self._btn_ru, self._btn_en]:
+            b.setCheckable(True)
+        self.guide = self.label("", "info")
+        l.addWidget(self.guide)
+        if self.is_dev:
+            l.addWidget(
+                self.button(
+                    "Управление каталогом", lambda: self.go(self.admin_tab_index)
+                )
+            )
+            l.addWidget(
+                self.button("Конструктор", lambda: self.go(self.custom_tab_index))
+            )
+            for key, placeholder, val in [
+                ("private", "Private repository", self.private_repo),
+                ("public", "Public repository", self.public_repo),
+                ("token", "GitHub token", self.github_token),
+                ("catalog", "URL catalog.json", self.catalog_url),
+            ]:
+                edit = QLineEdit(val)
+                edit.setPlaceholderText(placeholder)
+                if key == "token":
+                    edit.setEchoMode(QLineEdit.Password)
+                setattr(self, "inp_" + key, edit)
+                l.addWidget(edit)
+            l.addWidget(self.button("Сохранить и обновить", self.save_github_settings))
+        l.addStretch()
+        l.addWidget(self.label("Wynonaha Flasher   /   ESP32", "sub"))
+
+    def toggle_admin_mode(self):
+        if self.busy:
+            return
+        self.go(0)
+        super().toggle_admin_mode()
+        # The base class appends settings after the two privileged tabs.
+        self.tabs.tabBar().moveTab(self.tabs.indexOf(self._settings_tab), 3)
+        if self.is_dev:
+            self.admin_tab_index = 4
+            self.custom_tab_index = 5
+            self.custom_monitor_status.hide()
+        self.apply_language()
+        self._update_theme_buttons()
+
+    def apply_language(self):
+        tr = self.text_for
+        self.heading.setText(tr("Прошивки", "Firmware"))
+        self.search_edit.setPlaceholderText(tr("Поиск прошивки", "Search firmware"))
+        self.filters.setAccessibleName(tr("Фильтры", "Filters"))
+        for b, s in zip(
+            self.segments, tr(["Все", "Избранное", "Мои"], ["All", "Favorites", "Mine"])
+        ):
+            b.setText(s)
+        for b, s in zip(
+            self.nav,
+            tr(
+                ["Прошивки", "Монитор", "Настройки"],
+                ["Firmware", "Monitor", "Settings"],
+            ),
+        ):
+            b.setText(s)
+        self.filter_title.setText(tr("Фильтры", "Filters"))
+        for b, s in zip(
+            self.field_names,
+            tr(["Тип", "Чип", "Плата", "PSRAM"], ["Type", "Chip", "Board", "PSRAM"]),
+        ):
+            b.setText(s)
+        self.reset.setText(tr("Сбросить", "Reset"))
+        self.apply.setText(tr("Применить", "Apply"))
+        self.back.setText(tr("Каталог", "Catalog"))
+        self.btn_flash.setText(tr("Прошить", "Flash"))
+        self.btn_erase.setText(tr("Стереть", "Erase"))
+        self._log_toggle.setText(tr("Журнал операции", "Operation log"))
+        self.monitor_title.setText(tr("Монитор порта", "Serial monitor"))
+        self.btn_refresh.setText(tr("Обновить", "Refresh"))
+        self.follow.setText(tr("Авто", "Follow"))
+        self.copy_log.setText(tr("Копировать", "Copy"))
+        self.clear_log.setText(tr("Очистить", "Clear"))
+        self.input_field.setPlaceholderText(tr("Команда", "Command"))
+        self.btn_send.setAccessibleName(tr("Отправить", "Send"))
+        self.settings_title.setText(tr("Настройки", "Settings"))
+        self._lbl_theme.setText(tr("Оформление", "Appearance"))
+        self._b_dark.setText(tr("Тёмная", "Dark"))
+        self._b_light.setText(tr("Светлая", "Light"))
+        self._lbl_lang.setText(tr("Язык интерфейса", "Language"))
+        self._btn_ru.setChecked(self.lang == "ru")
+        self._btn_en.setChecked(self.lang == "en")
+        self.guide.setText(
+            tr(
+                "Подключите ESP32 кабелем USB OTG с передачей данных. Проверьте модель платы и объём памяти перед записью. Сохраните нужные данные заранее.",
+                "Connect your ESP32 via a USB OTG data cable. Check the board and memory before flashing. Back up your data first.",
+            )
+        )
+        self.update_flash_button()
+
+    def set_theme(self, name):
+        self.apply_theme(name)
+        self.save_settings()
+        self._update_theme_buttons()
+        t = self.T
+        dark = name == "dark"
+        t.update(
+            window_bg="#10151c" if dark else "#ffffff",
+            button_bg="#202934" if dark else "#eff3f7",
+            muted="#a5b3c5" if dark else "#526476",
+            nav_active_bg="#153d39" if dark else "#dcf6ef",
+            nav_active_fg="#68e7c2" if dark else "#00694e",
+        )
+        QApplication.instance().setStyleSheet("""
+        QWidget {font-size:15px;color:%(text)s;}
+        QMainWindow,QDialog,QTabWidget::pane,QScrollArea,QScrollArea>QWidget>QWidget {background:%(window_bg)s;border:0;}
+        QTabWidget::pane {top:0;}
+        #bar,#sheet {background:%(nav_bg)s;border-top:1px solid %(border)s;}
+        #shade {background:rgba(0,5,15,145);}
+        #title {font-size:23px;font-weight:700;}
+        #sub {color:%(muted)s;font-size:14px;}
+        #accent {color:%(nav_active_fg)s;font-weight:600;}
+        #info {background:%(button_bg)s;padding:14px;border-radius:12px;}
+        QPushButton,QLineEdit,QComboBox,QTextEdit,#bar QToolButton {background:%(button_bg)s;border:1px solid transparent;border-radius:10px;padding:0 9px;min-height:46px;}
+        QComboBox::drop-down {border:0;}
+        QComboBox QAbstractItemView::item {min-height:44px;}
+        QLineEdit:focus,QTextEdit:focus {border-color:%(nav_active_fg)s;}
+        QTextEdit {padding:6px;min-height:0;}
+        QListWidget {border:0;background:transparent;outline:0;}
+         #bar QToolButton,#segment,#quiet {background:transparent;font-size:14px;padding:0 5px;}
+        #bar QToolButton {font-size:13px;min-height:52px;}
+        QPushButton:checked,#bar QToolButton:checked,#segment:checked {color:%(nav_active_fg)s;background:%(nav_active_bg)s;font-weight:600;}
+        #primary {background:#00795d;color:white;font-weight:600;}
+        #danger {color:%(error)s;}
+        QPushButton:pressed,#primary:pressed,#quiet:pressed,#segment:pressed,#bar QToolButton:pressed {background:%(selection)s;}
+        QPushButton:disabled,#primary:disabled,#danger:disabled {background:%(button_bg)s;color:%(muted)s;}
+        #console {background:%(monitor_bg)s;color:%(monitor_fg)s;font-family:monospace;font-size:14px;}
+        QScrollBar:vertical {width:4px;background:transparent;}
+        QScrollBar::handle:vertical {background:%(border)s;border-radius:2px;}
+        QScrollBar::add-line:vertical,QScrollBar::sub-line:vertical {height:0;}
+        """ % dict(t, error="#ff9e97" if dark else "#a32728"))
+        self.brand.setPixmap(icon("brand", t["nav_active_fg"]).pixmap(28))
+        self.search_icon.setIcon(icon("search", t["muted"]))
+        self.filters.setIcon(icon("filter", t["text"]))
+        self.btn_send.setIcon(icon("send", "white"))
+        self.btn_flash.setIcon(icon("bolt", "white"))
+        self.back.setIcon(icon("back", t["text"]))
+        self.stars = [icon("star", t["muted"]), icon("star", "#dc9018")]
+        self.sync_nav()
+
+    def sync_nav(self):
+        for i, b, key in zip([0, 2, 3], self.nav, ["layers", "terminal", "settings"]):
+            active = min(self.tabs.currentIndex(), 3) == i or (
+                i == 0 and self.tabs.currentIndex() == 1
+            )
+            b.setChecked(active)
+            b.setIcon(icon(key, self.T["nav_active_fg" if active else "muted"]))
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        handle = self.windowHandle()
+        if (
+            handle
+            and hasattr(handle, "safeAreaMarginsChanged")
+            and not hasattr(self, "safe_handle")
+        ):
+            self.safe_handle = handle
+            handle.safeAreaMarginsChanged.connect(self.safe_insets)
+            self.safe_insets()
+
+    def safe_insets(self, *args):
+        self.setContentsMargins(self.safe_handle.safeAreaMargins())
+
+    def go(self, i):
+        if self.busy:
+            return
+        QApplication.inputMethod().hide()
+        self.tabs.setCurrentIndex(i)
+        self.bar.setVisible(i != 1)
+        self.sync_nav()
+        if i == 1:
+            self.detail_scroll.verticalScrollBar().setValue(0)
+
+    def handle_back_key(self):
+        if self.busy:
+            return True
+        if QApplication.inputMethod().isVisible():
+            QApplication.inputMethod().hide()
+        elif self.overlay.isVisible():
+            self.cancel_filters()
+        elif self.tabs.currentIndex():
+            self.go(3 if self.tabs.currentIndex() > 3 else 0)
+        elif self.search_edit.text():
+            self.search_edit.clear()
+        elif getattr(self, "exit_pending", False):
+            self.close()
+        else:
+            self.exit_pending = True
+            self.heading.setText(
+                self.text_for("Ещё раз для выхода", "Back again to exit")
+            )
+            QTimer.singleShot(2000, self.reset_exit)
+        return True
+
+    def reset_exit(self):
+        self.exit_pending = False
+        self.heading.setText(self.text_for("Прошивки", "Firmware"))
+
+    def eventFilter(self, obj, e):
+        if (
+            e.type() == QEvent.KeyPress
+            and e.key() == Qt.Key_Back
+            and QApplication.activeModalWidget() is None
+            and QApplication.activePopupWidget() is None
+        ):
+            return self.handle_back_key()
+        if (
+            e.type() == QEvent.MouseButtonRelease
+            and hasattr(self, "catalog_list")
+            and obj is self.catalog_list.viewport()
+        ):
+            self.star_hit = e.position().x() > obj.width() - 46
+        return super().eventFilter(obj, e)
+
+    def load_catalog(self):
+        super().load_catalog()
+        n = self.catalog_list.count()
+        self.catalog_caption.setText(str(n))
+        self.empty.setText(
+            self.text_for("Ничего не найдено", "No matches")
+            if self.search_edit.text()
+            else self.text_for("В разделе пока нет прошивок", "No firmware here yet")
+        )
+        self.empty.setVisible(not n)
+        self.filters.setCheckable(True)
+        self.filters.setChecked(any(b.currentIndex() > 0 for b in self.fields))
+        if not n and self.tabs.currentIndex() == 1:
+            self.go(0)
+
+    def on_firmware_selected(self, current, previous):
+        super().on_firmware_selected(current, previous)
+        if current is None:
+            return
+        fw = self.selected_fw
+        tr = self.text_for
+        self.card_title.setText(fw.get("name", ""))
+        self.card_author.setText(
+            "   ·   ".join(
+                filter(
+                    None,
+                    [
+                        fw.get("chip"),
+                        "v" + str(fw["version"]) if fw.get("version") else "",
+                        fw.get("author"),
+                    ],
+                )
+            )
+        )
+        self.card_desc.setVisible(bool(self.card_desc.text()))
+        self.card_modules.setVisible(bool(self.card_modules.text()))
+        self.info.setText(
+            "\n\n".join(
+                f"{key}    {val}"
+                for key, val in [
+                    (tr("Плата", "Board"), fw.get("board") or fw.get("chip")),
+                    ("Flash", fw.get("flash_size") or fw.get("flash")),
+                    ("PSRAM", fw.get("psram")),
+                    (tr("Формат", "Form"), fw.get("form_factor")),
+                ]
+                if val
+            )
+        )
+        self.btn_del_user.setVisible(self.is_dev and bool(fw.get("custom")))
+        self.btn_fav.setText(
+            tr("В избранном", "Saved")
+            if self.selected_fw_id in self.favorites
+            else tr("В избранное", "Save")
+        )
+        self.btn_fav.setIcon(self.stars[self.selected_fw_id in self.favorites])
+        self.source.setText(self.firmware_source(fw))
+        self.update_flash_button()
+
+    def update_flash_button(self):
+        ready = bool(
+            self.selected_port
+            and not self.busy
+            and not any(d.isRunning() for d in getattr(self, "detectors", []))
+        )
+        self.btn_flash.setEnabled(bool(ready and self.selected_fw and self.available))
+        self.btn_erase.setEnabled(ready)
+        self.btn_refresh.setEnabled(not self.busy)
+        self.connect_button.setEnabled(ready)
+        self.connect_button.setText(
+            self.text_for("Отключить", "Disconnect")
+            if getattr(self, "monitor_worker", None)
+            else self.text_for("Подключить", "Connect")
+        )
+        self.btn_send.setEnabled(bool(ready and getattr(self, "monitor_worker", None)))
+        if not self.selected_port:
+            self.chip_label.setText(
+                self.text_for(
+                    "Подключите ESP32 через USB OTG", "Connect ESP32 via USB OTG"
+                )
+            )
+            self.monitor_status.setText(self.chip_label.text())
+
+    def monitor_finished(self):
+        if self.sender() is self.monitor_worker:
+            self.monitor_worker = None
+            self.monitor_status.setText(
+                self.text_for(
+                    "Порт недоступен. Проверьте разрешения USB.",
+                    "Check USB permissions.",
+                )
+            )
+            self.update_flash_button()
+
+    def switch_monitor(self):
+        self.monitor_enabled = not bool(self.monitor_worker)
+        if self.monitor_enabled:
+            self.ensure_monitor()
+        else:
+            self.stop_monitor()
+        self.update_flash_button()
+
+    def speed_changed(self, speed):
+        self.settings["baud"] = speed
+        self.save_settings()
+        self.stop_monitor()
+        self.ensure_monitor()
+
+    def append_line(self, text):
+        bar = self.monitor_log.verticalScrollBar()
+        pos = bar.value()
+        cursor = self.monitor_log.textCursor()
+        cursor.movePosition(cursor.MoveOperation.End)
+        cursor.insertText(text + "\n")
+        bar.setValue(bar.maximum() if self.follow.isChecked() else pos)
+
+    def ensure_monitor(self):
+        if (
+            not self.busy
+            and self.monitor_enabled
+            and self.tabs.currentIndex() != self.custom_tab_index
+        ):
+            super().ensure_monitor()
+        self.update_flash_button()
+
+    def auto_scan_ports(self):
+        if not self.busy and not any(d.isRunning() for d in self.detectors):
+            super().auto_scan_ports()
+
+    def on_port_combo_changed(self, idx):
+        self.chip_label.setText(self.port_combo.currentText())
+        super().on_port_combo_changed(idx)
+        self.update_flash_button()
+
+    def start_chip_detect(self):
+        super().start_chip_detect()
+        self.detectors[-1].finished.connect(self.update_flash_button)
+
+    def closeEvent(self, event):
+        if (
+            self.busy
+            or any(d.isRunning() for d in self.detectors)
+            or (self.net_loader and self.net_loader.isRunning())
+        ):
+            event.ignore()
+            return
+        self._auto_scan_timer.stop()
+        super().closeEvent(event)
+
+    def operation(self, action):
+        if self.busy or any(d.isRunning() for d in self.detectors):
+            return
+        self.busy = True
+        self._auto_scan_timer.stop()
+        self.update_flash_button()
+        self.bar.setEnabled(False)
+        self.back.setEnabled(False)
+        self.detail_scroll.setEnabled(False)
+        self.btn_fav.setEnabled(False)
+        old = getattr(self, "flash_worker", None)
+        try:
+            action()
+        finally:
+            worker = getattr(self, "flash_worker", None)
+            if worker is old:
+                self.unlock()
+            else:
+                self.tabs.setCurrentIndex(1)
+                self.bar.hide()
+                self.status_label.show()
+                self.status_label.setText("Подготовка…")
+                worker.finished.connect(self.unlock)
+
+    def unlock(self):
+        self.busy = False
+        self.bar.setEnabled(True)
+        self.back.setEnabled(True)
+        self.detail_scroll.setEnabled(True)
+        self.btn_fav.setEnabled(True)
+        self.btn_flash.setStyleSheet("")
+        self.btn_erase.setText(self.text_for("Стереть", "Erase"))
+        self._auto_scan_timer.start()
+        self.update_flash_button()
+
+    def do_flash(self):
+        self.operation(super().do_flash)
+
+    def do_erase(self):
+        self.operation(super().do_erase)
+
+    def test_draft(self):
+        self.operation(super().test_draft)

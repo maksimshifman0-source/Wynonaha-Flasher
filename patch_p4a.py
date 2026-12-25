@@ -1,6 +1,12 @@
 import pathlib, PySide6
 
-base = pathlib.Path(PySide6.__file__).parent / "scripts" / "deploy_lib" / "android" / "buildozer.py"
+base = (
+    pathlib.Path(PySide6.__file__).parent
+    / "scripts"
+    / "deploy_lib"
+    / "android"
+    / "buildozer.py"
+)
 src = base.read_text()
 
 # 1) пин p4a на коммит с рецептом python 3.11
@@ -18,6 +24,16 @@ new_req = 'self.set_value("app", "requirements", "python3,shiboken6,PySide6,pyse
 if "pyserial" not in src:
     src = src.replace(req_anchor, new_req)
     print("patched: requirements += pyserial")
+
+# Include the tracked local binaries, without packing settings or private JSON.
+src = src.replace(
+    'self.set_value("app", "source.include_exts", include_exts,',
+    'self.set_value("app", "source.include_exts", include_exts + ",bin",',
+)
+src = src.replace(
+    'self.set_value("app", "android.permissions", permissions)',
+    'self.set_value("app", "android.permissions", ", ".join(filter(None, [permissions, "android.permission.INTERNET"])))',
+)
 
 base.write_text(src)
 print("patched:", base)
