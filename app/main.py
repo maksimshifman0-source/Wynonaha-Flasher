@@ -51,7 +51,11 @@ for _cand in _FIRMWARE_CANDIDATES:
         FIRMWARE_DIR = _cand
         break
 
-SETTINGS_FILE = os.path.join(BASE_DIR, "settings.json")
+# Per-user settings are writable for installed Windows and Linux builds.
+_legacy_settings = os.path.join(BASE_DIR, "settings.json")
+from PySide6.QtCore import QStandardPaths
+_settings_dir = os.path.join(QStandardPaths.writableLocation(QStandardPaths.GenericConfigLocation), "WynonahaFlasher")
+SETTINGS_FILE = os.path.join(_settings_dir, "settings.json")
 
 # --- GitHub ---
 # Значения по умолчанию; их можно менять на вкладке "Настройки"
@@ -74,7 +78,7 @@ THEMES = {
     },
     "light": {
         "card_bg": "#ffffff", "card_text": "#222", "title_fg": "#2e7d32",
-        "monitor_bg": "#111", "monitor_fg": "#0f0",
+        "monitor_bg": "#f6f9f7", "monitor_fg": "#185d37",
         "flashlog_bg": "#f2f2f2", "flashlog_fg": "#333",
         "border": "#bbb", "muted": "#666",
     },
@@ -700,13 +704,32 @@ class MainWindow(QMainWindow):
         app.setPalette(pal)
 
     def set_theme(self, name):
-        self.settings["theme"] = name
+        if name not in THEMES:
+            return
+        # Apply first: save_settings stores theme_name, not the incoming name.
+        self.apply_theme(name)
+        self._refresh_theme_widgets()
         self.save_settings()
-        # перезапуск приложения, чтобы тема применилась ко всем виджетам
-        try:
-            os.execl(sys.executable, sys.executable, *sys.argv)
-        except Exception as e:
-            print("Не удалось перезапустить:", e)
+
+    def _refresh_theme_widgets(self):
+        t = self.T
+        styles = {
+            "_card_widget": f"QWidget#firmwareCard {{ background-color: {t['card_bg']}; border-radius: 8px; }}",
+            "card_title": f"font-size: 16px; font-weight: bold; color: {t['title_fg']};",
+            "card_desc": f"background-color: {t['card_bg']}; color: {t['card_text']}; border: none;",
+            "flash_log": f"background-color: {t['flashlog_bg']}; color: {t['flashlog_fg']};",
+            "chip_label": f"color: {t['muted']}; font-size: 11px;",
+            "monitor_log": f"background-color: {t['monitor_bg']}; color: {t['monitor_fg']};",
+            "custom_log": f"background-color: {t['monitor_bg']}; color: {t['monitor_fg']};",
+            "btn_erase": f"background-color: transparent; color: {t['muted']}; border: 1px solid {t['border']}; padding: 6px 12px; border-radius: 6px; font-size: 12px;",
+        }
+        for attr, style in styles.items():
+            w = getattr(self, attr, None)
+            if w is not None:
+                w.setStyleSheet(style)
+        if hasattr(self, "_theme_dark"):
+            self._theme_dark.setChecked(self.theme_name == "dark")
+            self._theme_light.setChecked(self.theme_name == "light")
 
     def closeEvent(self, event):
         # Останавливаем монитор
@@ -798,7 +821,9 @@ class MainWindow(QMainWindow):
         # КАРТОЧКА: описание, кнопки, лог
         card_widget = QWidget()
         card_layout = QVBoxLayout(card_widget)
-        card_widget.setStyleSheet(f"background-color: {self.T['card_bg']}; border-radius: 8px; padding: 10px;")
+        self._card_widget = card_widget
+        card_widget.setObjectName("firmwareCard")
+        card_widget.setStyleSheet(f"QWidget#firmwareCard {{ background-color: {self.T['card_bg']}; border-radius: 8px; }}")
         header_layout = QHBoxLayout()
         self.card_title = QLabel("Выбери прошивку")
         self.card_title.setWordWrap(True)
@@ -1098,7 +1123,7 @@ class MainWindow(QMainWindow):
         self.custom_log.setReadOnly(True)
         self.custom_log.setMinimumHeight(140)
         self.custom_log.setFont(QFont("Consolas", 9))
-        self.custom_log.setStyleSheet("background-color: #111; color: #0f0;")
+        self.custom_log.setStyleSheet(f"background-color: {self.T['monitor_bg']}; color: {self.T['monitor_fg']};")
         layout.addWidget(self.custom_log)
         in_row = QHBoxLayout()
         self.custom_input = QTextEdit()
@@ -2402,11 +2427,16 @@ class MainWindow(QMainWindow):
         layout.addWidget(QLabel("Тема оформления:"))
         row = QHBoxLayout()
         b_dark = QPushButton("🌙 Тёмная")
+        b_dark.setCheckable(True)
+        self._theme_dark = b_dark
         b_dark.clicked.connect(lambda: self.set_theme("dark"))
         b_light = QPushButton("☀️ Светлая")
+        b_light.setCheckable(True)
+        self._theme_light = b_light
         b_light.clicked.connect(lambda: self.set_theme("light"))
         row.addWidget(b_dark)
         row.addWidget(b_light)
+        self._refresh_theme_widgets()
         row.addStretch()
         layout.addLayout(row)
 
@@ -2498,9 +2528,10 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, "Кастом", f"Ошибка сети: {e}")
 
     def load_settings(self):
-        if os.path.exists(SETTINGS_FILE):
+        path = SETTINGS_FILE if os.path.exists(SETTINGS_FILE) else _legacy_settings
+        if os.path.exists(path):
             try:
-                with open(SETTINGS_FILE, "r", encoding="utf-8") as f:
+                with open(path, "r", encoding="utf-8") as f:
                     return json.load(f)
             except: pass
         return {}
@@ -2516,9 +2547,11 @@ class MainWindow(QMainWindow):
         self.settings["public_repo"] = getattr(self, "public_repo", "")
         self.settings["favorites"] = getattr(self, "favorites", [])
         try:
+            os.makedirs(os.path.dirname(SETTINGS_FILE), exist_ok=True)
             with open(SETTINGS_FILE, "w", encoding="utf-8") as f:
                 json.dump(self.settings, f)
-        except: pass
+        except OSError as exc:
+            print("Не удалось сохранить настройки:", exc)
 
     def open_add_dialog(self):
         dialog = AddFirmwareDialog(self)
@@ -3392,3 +3425,4 @@ if __name__ == "__main__":
     from app.updater import schedule_update_check
     schedule_update_check(win)
     sys.exit(app.exec())
+

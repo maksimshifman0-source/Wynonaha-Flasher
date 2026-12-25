@@ -2,14 +2,14 @@ name: Build
 
 on:
   push:
-    branches: [main]
+    branches: [main, desktop-theme-fix, desktop-redesign-preview]
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: build-and-release
+  group: build-and-release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -24,6 +24,11 @@ jobs:
 
       - name: Install dependencies
         run: pip install -r requirements.txt pyinstaller pillow
+
+      - name: Test desktop theme switching
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python tests/desktop_ui_smoke.py
 
       - name: Build exe
         run: pyinstaller --onefile --windowed --name WynonahaFlasher --icon assets/icon.ico --add-data "assets;assets" --add-data "firmware;firmware" run.py
@@ -60,6 +65,14 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt pyinstaller pillow
 
+      - name: Install Qt runtime libraries
+        run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libxkbcommon0
+
+      - name: Test desktop theme switching
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python tests/desktop_ui_smoke.py
+
       - name: Build binary
         run: pyinstaller --onefile --windowed --name WynonahaFlasher --icon assets/icon.ico --add-data "assets:assets" --add-data "firmware:firmware" run.py
 
@@ -73,6 +86,7 @@ jobs:
           path: dist/WynonahaFlasher-linux
 
   release:
+    if: github.ref == 'refs/heads/main'
     needs: [windows, linux]
     runs-on: ubuntu-latest
     steps:
