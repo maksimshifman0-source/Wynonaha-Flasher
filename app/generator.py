@@ -10,13 +10,28 @@ from PySide6.QtGui import QPixmap
 from PySide6.QtCore import Qt
 
 class AddFirmwareDialog(QDialog):
-    def __init__(self, parent=None, fw_data=None):
+    def __init__(self, parent=None, fw_data=None, firmware_dir="firmware"):
         super().__init__(parent)
         self.setWindowTitle("Редактировать прошивку" if fw_data else "Добавить прошивку")
-        self.resize(600, 850)
+        self.firmware_dir = firmware_dir
+        mobile = hasattr(parent, "build_phone")
+        if mobile:
+            self.resize(parent.size())
+        else:
+            self.resize(600, 850)
         self.fw_data = fw_data
         
-        layout = QVBoxLayout(self)
+        outer = QVBoxLayout(self)
+        layout = outer
+        if mobile:
+            self.form = QScrollArea()
+            self.form.setWidgetResizable(True)
+            self.form.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+            content = QWidget()
+            layout = QVBoxLayout(content)
+            self.form.setWidget(content)
+            outer.addWidget(self.form)
+            layout.addWidget(QLabel(self.windowTitle()))
 
         layout.addWidget(QLabel("Название прошивки:"))
         self.name_edit = QLineEdit()
@@ -34,6 +49,8 @@ class AddFirmwareDialog(QDialog):
         layout.addWidget(QLabel("Чип:"))
         self.chip_combo = QComboBox()
         self.chip_combo.addItems(["ESP32-S3", "ESP32-C3"])
+        if mobile:
+            self.chip_combo.addItems(["ESP32", "ESP32 (CYD)", "ESP32-P4", "ESP32-C5"])
         layout.addWidget(self.chip_combo)
 
         layout.addWidget(QLabel("Форм-фактор:"))
@@ -76,6 +93,9 @@ class AddFirmwareDialog(QDialog):
 
         layout.addWidget(QLabel("Файл прошивки (.bin):"))
         self.bin_label = QLabel("Не выбран")
+        if mobile:
+            self.bin_label.setWordWrap(True)
+            self.bin_label.setMinimumWidth(0)
         btn_bin = QPushButton("Выбрать .bin")
         btn_bin.clicked.connect(self.select_bin)
         layout.addWidget(btn_bin)
@@ -84,7 +104,7 @@ class AddFirmwareDialog(QDialog):
         btn_ok = QPushButton("Сохранить")
         btn_ok.setStyleSheet("background-color: #2b5c2b; color: white; font-weight: bold; padding: 10px;")
         btn_ok.clicked.connect(self.accept)
-        layout.addWidget(btn_ok)
+        outer.addWidget(btn_ok)
 
         self.bin_path = None
         self.img_paths = []
@@ -116,7 +136,7 @@ class AddFirmwareDialog(QDialog):
                 widget_to_remove.setParent(None)
                 
         for img_name in self.current_img_names:
-            img_path = os.path.join("firmware", img_name)
+            img_path = os.path.join(self.firmware_dir, img_name)
             if os.path.exists(img_path):
                 self.add_preview_widget(img_path, is_new=False, img_name=img_name)
                 
@@ -172,16 +192,22 @@ class AddFirmwareDialog(QDialog):
         if not self.bin_path and not self.current_bin_name:
             QMessageBox.warning(self, "Ошибка", "Выбери .bin файл")
             return
+        for source in filter(None, [self.bin_path, *self.img_paths]):
+            dest = os.path.join(self.firmware_dir, os.path.basename(source))
+            if os.path.exists(dest) and not os.path.samefile(source, dest):
+                if QMessageBox.question(self, "Замена файла", f"Заменить {os.path.basename(dest)}?", QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
+                    return
         super().accept()
 
     def get_data(self):
-        os.makedirs("firmware", exist_ok=True)
+        os.makedirs(self.firmware_dir, exist_ok=True)
         
         if self.bin_path:
             bin_name = os.path.basename(self.bin_path)
-            target_bin = os.path.join("firmware", bin_name)
-            with open(self.bin_path, "rb") as src, open(target_bin, "wb") as dst:
-                dst.write(src.read())
+            target_bin = os.path.join(self.firmware_dir, bin_name)
+            if not os.path.exists(target_bin) or not os.path.samefile(self.bin_path, target_bin):
+                with open(self.bin_path, "rb") as src, open(target_bin, "wb") as dst:
+                    dst.write(src.read())
         else:
             bin_name = self.current_bin_name
             
@@ -190,17 +216,19 @@ class AddFirmwareDialog(QDialog):
         if self.img_paths:
             for img_path in self.img_paths:
                 img_name = os.path.basename(img_path)
-                target_img = os.path.join("firmware", img_name)
-                with open(img_path, "rb") as src, open(target_img, "wb") as dst:
-                    dst.write(src.read())
+                target_img = os.path.join(self.firmware_dir, img_name)
+                if not os.path.exists(target_img) or not os.path.samefile(img_path, target_img):
+                    with open(img_path, "rb") as src, open(target_img, "wb") as dst:
+                        dst.write(src.read())
                 final_img_names.append(img_name)
 
-        target_bin_path = os.path.join("firmware", bin_name)
+        target_bin_path = os.path.join(self.firmware_dir, bin_name.removeprefix("firmware/"))
         sha256 = hashlib.sha256(open(target_bin_path, "rb").read()).hexdigest() if os.path.exists(target_bin_path) else ""
 
         fw_id = self.fw_data.get("id") if self.fw_data else self.name_edit.text().lower().replace(" ", "-") + "-" + self.version_edit.text()
         
         card = {
+            **(self.fw_data or {}),
             "id": fw_id,
             "name": self.name_edit.text(),
             "version": self.version_edit.text(),

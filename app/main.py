@@ -501,7 +501,7 @@ class FlashWorker(QThread):
                 self.progress.emit("Стирание...", 5)
                 rc = self.run_esptool(["erase-flash"])
                 self.log_line.emit(f"Код завершения: {rc}")
-                self.progress.emit("Готово!", 100 if rc == 0 else 0)
+                self.progress.emit("Готово!" if rc == 0 else "Ошибка стирания", 100 if rc == 0 else 0)
                 self.finished.emit(rc == 0)
                 return
 
@@ -1598,6 +1598,8 @@ class MainWindow(QMainWindow):
         btn_row = QGridLayout() if IS_ANDROID else QHBoxLayout()
         def _add_admin_action(widget, position):
             if IS_ANDROID:
+                widget.setStyleSheet("")
+                widget.setObjectName(["primary", "", "", "danger", "", ""][position])
                 widget.setMinimumHeight(44)
                 widget.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
                 btn_row.addWidget(widget, position // 2, position % 2)
@@ -1646,6 +1648,7 @@ class MainWindow(QMainWindow):
             admin_hint.setWordWrap(True)
             admin_hint.setStyleSheet(f"color: {self.T['muted']}; padding: 6px 2px;")
             layout.addWidget(admin_hint)
+            self.admin_hint = admin_hint
 
         psram_row = QHBoxLayout()
         self.chk_psram = QCheckBox("Есть PSRAM" if IS_ANDROID else "Плата: есть PSRAM (влияет на подсветку совместимости прошивок)")
@@ -1707,6 +1710,12 @@ class MainWindow(QMainWindow):
         right_layout = QVBoxLayout(right)
         self.preview_label = QLabel("Загрузка...")
         self.preview_label.setAlignment(Qt.AlignCenter)
+        if IS_ANDROID:
+            self.preview_label.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Ignored)
+            self.custom_tree.setWordWrap(True)
+            self.custom_tree.setIndentation(14)
+            self.custom_tree.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+            self.custom_tree.setStyleSheet("QTreeView::item { min-height: 38px; }")
         self.preview_label.setMinimumHeight(150 if IS_ANDROID else 260)
         self.preview_tick = 0
         self.preview_mode = None
@@ -1721,7 +1730,7 @@ class MainWindow(QMainWindow):
         splitter.addWidget(right)
         splitter.setSizes([300, 240] if IS_ANDROID else [320, 760])
         if IS_ANDROID:
-            splitter.setMinimumHeight(420)
+            splitter.setMinimumHeight(650)
         layout.addWidget(splitter, 1)
 
         self.custom_choice = {"chip": "ESP32-S3", "flash": "8MB", "psram": "Нет",
@@ -1806,7 +1815,8 @@ class MainWindow(QMainWindow):
         self.custom_input = QTextEdit()
         self.custom_input.hide()
         self.custom_input.setPlaceholderText("Команда в порт — Enter для отправки...")
-        self.custom_input.setVisible(False)
+        self.custom_input.setVisible(IS_ANDROID)
+        self.custom_input.setFixedHeight(50)
         self.custom_input.installEventFilter(self)
         in_row.addWidget(self.custom_input)
         btn_send = QPushButton("Отправить")
@@ -1961,6 +1971,8 @@ class MainWindow(QMainWindow):
                    if kind == "Компаньон (базовая)"
                    else self.draw_kind_screen_preview(w, h, mono, kind))
             self.preview_label.setText("")
+            if IS_ANDROID:
+                pm2 = pm2.scaled(max(120, self.preview_label.width()), max(150, self.preview_label.height()), Qt.KeepAspectRatio, Qt.SmoothTransformation)
             self.preview_label.setPixmap(pm2)
         mods = ", ".join(sorted(self.custom_modules_on)) or "нет"
         self.custom_info.setText(
@@ -3030,13 +3042,16 @@ class MainWindow(QMainWindow):
             return
         if idx == cidx:
             self.stop_monitor()
-            self.start_custom_monitor()
+            if not any(d.isRunning() for d in self.detectors):
+                self.start_custom_monitor()
         else:
             self.stop_custom_monitor()
             if getattr(self, "selected_port", None):
                 self.ensure_monitor()
 
     def start_custom_monitor(self):
+        if getattr(self,"busy",False):
+            return
         if not self.selected_port:
             self.custom_monitor_status.setText("Порт не выбран (выбери на вкладке «Прошивки»)")
             return
@@ -3309,7 +3324,7 @@ class MainWindow(QMainWindow):
         except: pass
 
     def open_add_dialog(self):
-        dialog = AddFirmwareDialog(self)
+        dialog = AddFirmwareDialog(self, firmware_dir=FIRMWARE_DIR)
         if dialog.exec():
             card = dialog.get_data()
             catalog_path = os.path.join(FIRMWARE_DIR, "catalog.json")
@@ -3403,10 +3418,13 @@ class MainWindow(QMainWindow):
         self.progress_bar.setValue(0)
 
         self.stop_monitor()
+        self.stop_custom_monitor()
         self.flash_worker = FlashWorker(self.selected_port, bin_path, fw.get("chip"), remote_token=self.github_token)
         self.flash_worker.progress.connect(self.on_flash_progress)
         self.flash_worker.log_line.connect(self.flash_log.append)
         self.flash_worker.finished.connect(self.on_flash_done_draft)
+        if IS_ANDROID:
+            self.flash_worker.finished.connect(self.unlock)
         self.flash_worker.start()
 
     def on_flash_done_draft(self, success):
@@ -3422,7 +3440,7 @@ class MainWindow(QMainWindow):
 
     def edit_current_fw(self):
         if not self.selected_fw: return
-        dialog = AddFirmwareDialog(self, fw_data=self.selected_fw)
+        dialog = AddFirmwareDialog(self, fw_data=self.selected_fw, firmware_dir=FIRMWARE_DIR)
         if dialog.exec():
             updated_card = dialog.get_data()
             if "wiring_images" not in updated_card:
@@ -3552,6 +3570,7 @@ class MainWindow(QMainWindow):
 
     def refresh_ports(self):
         self.stop_monitor()
+        self.stop_custom_monitor()
         self.port_combo.blockSignals(True)
         self.port_combo.clear()
         ports = list(serial.tools.list_ports.comports())
@@ -3561,6 +3580,7 @@ class MainWindow(QMainWindow):
             self.port_combo.addItem("Нет порта USB", None)
             self.port_combo.setEnabled(False)
             self.selected_port = None
+            self.detected_chips.clear()
             self.chip_label.setText("Чип не определён")
             self.monitor_status.setText("Монитор выключен")
             self.save_settings()
@@ -3613,7 +3633,10 @@ class MainWindow(QMainWindow):
             return
         detector = ChipDetector(self.selected_port, "ESP32")
         detector.result_ready.connect(self.on_detected)
+        self.detectors = [d for d in self.detectors if d.isRunning()]
         self.detectors.append(detector)
+        if IS_ANDROID:
+            detector.finished.connect(self.update_flash_button)
         detector.start()
 
     def update_flash_button(self):
@@ -4029,15 +4052,18 @@ class MainWindow(QMainWindow):
         reply = QMessageBox.question(self, "Подтверждение", "Полностью стереть флеш на этой плате?", QMessageBox.Yes | QMessageBox.No)
         if reply != QMessageBox.Yes: return
         self.btn_erase.setEnabled(False)
-        self.btn_erase.setText("Стираю...")
+        self.btn_erase.setText("Стираю…")
         self.progress_bar.show()
         self.progress_bar.setValue(0)
         self.flash_log.clear()
         self.stop_monitor()
+        self.stop_custom_monitor()
         self.flash_worker = FlashWorker(self.selected_port, "", self.detected_chips.get(self.selected_port, ""), erase_only=True)
         self.flash_worker.progress.connect(self.on_flash_progress)
         self.flash_worker.log_line.connect(self.flash_log.append)
         self.flash_worker.finished.connect(self.on_erase_done)
+        if IS_ANDROID:
+            self.flash_worker.finished.connect(self.unlock)
         self.flash_worker.start()
 
     def on_erase_done(self, success):
@@ -4097,17 +4123,21 @@ class MainWindow(QMainWindow):
 
         self.btn_flash.setEnabled(False)
         self.btn_flash.setText("Идет прошивка...")
-        self.btn_flash.setStyleSheet("background-color: #c0392b; color: white; font-size: 16px; font-weight: bold; padding: 10px; border-radius: 6px;")
+        if not IS_ANDROID:
+            self.btn_flash.setStyleSheet("background-color: #c0392b; color: white; font-size: 16px; font-weight: bold; padding: 10px; border-radius: 6px;")
         self.progress_bar.show()
         self.progress_bar.setValue(0)
 
         self.stop_monitor()
+        self.stop_custom_monitor()
         self.flash_worker = FlashWorker(self.selected_port, bin_path, fw.get("chip"), remote_token=self.github_token)
         self.flash_worker.progress.connect(self.on_flash_progress)
         self.flash_worker.bin_url = bin_url
         self.flash_worker.log_line.connect(self.flash_log.append)
         self.flash_worker.finished.connect(self.on_flash_done)
         self.flash_log.clear()
+        if IS_ANDROID:
+            self.flash_worker.finished.connect(self.unlock)
         self.flash_worker.start()
 
     def full_reload(self):
@@ -4135,8 +4165,7 @@ class MainWindow(QMainWindow):
         if success:
             self.status_label.setText("Готово!")
         else:
-            self.status_label.setText("Ошибка прошивки.")
-        self.monitor_log.clear()
+            self.status_label.setText("Ошибка прошивки. Откройте журнал операции.")
         QTimer.singleShot(2000, self.ensure_monitor)
 
     def ensure_monitor(self):
@@ -4165,7 +4194,10 @@ class MainWindow(QMainWindow):
         text = self.input_field.toPlainText().strip()
         if not text or not self.monitor_worker: return
         self.monitor_worker.send(text)
-        self.monitor_log.append(f"<span style='color: yellow;'>{text}</span>")
+        if IS_ANDROID:
+            self.append_line("> " + text)
+        else:
+            self.monitor_log.append(text)
         self.input_field.clear()
 
     def eventFilter(self, obj, event):
@@ -4198,6 +4230,8 @@ if IS_ANDROID:
                 return self.text_for("Локальный файл", "Local file") + "   ·   " + os.path.basename(path).replace("_", "_\u200b")
             if self.available:
                 url = fw.get("bin_url") or self.catalog_url
+                if url.startswith(("latest:", "ziplatest:")):
+                    return "GitHub   ·   " + url.split(":")[1]
                 return self.text_for("Загрузка", "Download") + "   ·   " + url.replace("/", "/\u200b")
             return self.text_for("В каталоге нет файла и ссылки для загрузки.", "No file or download link in catalog.")
 

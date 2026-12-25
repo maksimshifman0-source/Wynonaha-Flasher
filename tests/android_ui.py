@@ -38,12 +38,26 @@ with tempfile.TemporaryDirectory() as tmp, patch.object(
     assert not w.btn_flash.isEnabled() and not w.btn_erase.isEnabled()
     catalog = w.catalog_list
     assert catalog.count() == 122
-    for width, height in [(320, 568), (360, 640), (430, 900), (390, 820)]:
+    for width, height in [(640, 320), (320, 568), (360, 640), (430, 900), (390, 820)]:
         w.resize(width, height)
         for i in [0, 1, 2, 3, 0]:
             w.go(i)
             app.processEvents()
             assert w.width() == width and w.height() == height
+    with patch.object(
+        main.QMessageBox, "question", return_value=main.QMessageBox.No
+    ) as ask, patch.object(main, "FlashWorker") as worker:
+        w.selected_port = "UI-test"
+        w.do_erase()
+        ask.assert_called_once()
+        worker.assert_not_called()
+        assert not w.busy and w._auto_scan_timer.isActive()
+        w.operation(lambda: w.do_erase())
+        assert ask.call_count == 1 and not w.busy
+        w.refresh_ports()
+    w.on_remote_loaded(None)
+    assert w.network_note.isVisible() and catalog.count() == 122
+    w.network_note.hide()
     w.search_edit.setText("not-a-match")
     assert catalog.count() == 0 and w.empty.isVisible()
     w.search_edit.setText("bruce")
@@ -95,11 +109,25 @@ with tempfile.TemporaryDirectory() as tmp, patch.object(
         w.go(1)
         capture("detail")
         w.back.click()
+    w.resize(320, 568)
     w.toggle_admin_mode()
     assert w.is_dev and w.tabs.count() == 6
     w.go(w.admin_tab_index)
     app.processEvents()
     assert w.draft_list.isVisible()
+    dialog = main.AddFirmwareDialog(w, w.selected_fw, firmware_dir=tmp)
+    dialog.show()
+    app.processEvents()
+    assert dialog.width() <= 320 and dialog.height() <= 568
+    assert dialog.form.verticalScrollBar().maximum() > 0
+    dialog.reject()
+    w.go(w.custom_tab_index)
+    app.processEvents()
+    assert w.custom_tree.isVisible()
+    assert all(
+        not a.horizontalScrollBar().maximum()
+        for a in w.tabs.currentWidget().findChildren(main.QScrollArea)
+    )
     w.toggle_admin_mode()
     assert not w.is_dev and w.tabs.count() == 4 and not w.btn_edit_selected.isVisible()
     w.close()

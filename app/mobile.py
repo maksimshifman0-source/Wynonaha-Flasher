@@ -252,6 +252,7 @@ class Phone:
         self.apply_language()
         self.resize(390, 820)
         self.setMinimumSize(280, 220)
+        QApplication.inputMethod().visibleChanged.connect(self.fit_controls)
 
     def build_catalog(self):
         l = self.page()
@@ -261,6 +262,9 @@ class Phone:
         self.catalog_caption = self.label("", "sub")
         self.catalog_caption.setWordWrap(False)
         self.row(l, self.brand, self.heading, self.catalog_caption).setStretch(1, 1)
+        self.network_note = self.label("", "sub")
+        self.network_note.hide()
+        l.addWidget(self.network_note)
         self.search_edit = QLineEdit()
         self.search_edit.setClearButtonEnabled(True)
         self.search_edit.setMinimumWidth(60)
@@ -378,6 +382,8 @@ class Phone:
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
+        if hasattr(self, "bar"):
+            self.fit_controls()
         if hasattr(self, "overlay") and self.overlay.isVisible():
             self.fit_sheet()
 
@@ -437,17 +443,13 @@ class Phone:
             b.hide()
             v.addWidget(b)
             setattr(self, "btn_" + key, b)
-        self._log_toggle = self.button(
-            "", lambda: self.flash_log.setVisible(self._log_toggle.isChecked())
-        )
+        self._log_toggle = QPushButton()
         self._log_toggle.setCheckable(True)
-        self._log_toggle.toggled.connect(
-            lambda checked: self.flash_log.setVisible(checked)
-        )
         v.addWidget(self._log_toggle)
         self.flash_log = QTextEdit()
         self.flash_log.setReadOnly(True)
         self.flash_log.hide()
+        self._log_toggle.toggled.connect(self.flash_log.setVisible)
         v.addWidget(self.flash_log)
         v.addStretch()
         self.chip_label = self.label("", "sub")
@@ -554,6 +556,9 @@ class Phone:
         if self.busy:
             return
         self.go(0)
+        if self.is_dev:
+            self.preview_timer.stop()
+            self.preview_timer.deleteLater()
         super().toggle_admin_mode()
         # The base class appends settings after the two privileged tabs.
         self.tabs.tabBar().moveTab(self.tabs.indexOf(self._settings_tab), 3)
@@ -563,6 +568,7 @@ class Phone:
             self.custom_monitor_status.hide()
         self.apply_language()
         self._update_theme_buttons()
+        self.fit_controls()
 
     def apply_language(self):
         tr = self.text_for
@@ -595,6 +601,8 @@ class Phone:
         self._log_toggle.setText(tr("Журнал операции", "Operation log"))
         self.monitor_title.setText(tr("Монитор порта", "Serial monitor"))
         self.btn_refresh.setText(tr("Обновить", "Refresh"))
+        self.baud.setAccessibleName(tr("Скорость порта", "Baud rate"))
+        self.port_combo.setAccessibleName(tr("Порт USB", "USB port"))
         self.follow.setText(tr("Авто", "Follow"))
         self.copy_log.setText(tr("Копировать", "Copy"))
         self.clear_log.setText(tr("Очистить", "Clear"))
@@ -663,6 +671,8 @@ class Phone:
         self.btn_flash.setIcon(icon("bolt", "white"))
         self.back.setIcon(icon("back", t["text"]))
         self.stars = [icon("star", t["muted"]), icon("star", "#dc9018")]
+        if self.selected_fw:
+            self.btn_fav.setIcon(self.stars[self.selected_fw_id in self.favorites])
         self.sync_nav()
 
     def sync_nav(self):
@@ -688,12 +698,34 @@ class Phone:
     def safe_insets(self, *args):
         self.setContentsMargins(self.safe_handle.safeAreaMargins())
 
+    def fit_controls(self):
+        # Keep the command field above the IME and the catalog accessible in landscape.
+        compact = self.height() < 470 or QApplication.inputMethod().isVisible()
+        self.bar.setVisible(
+            self.tabs.currentIndex() != 1 and not QApplication.inputMethod().isVisible()
+        )
+        self.monitor_title.setVisible(not compact)
+        self.monitor_status.setVisible(not compact)
+        if hasattr(self, "admin_hint") and self.is_dev:
+            self.admin_hint.setVisible(not compact)
+        writing = compact and self.input_field.hasFocus()
+        for b in (self.clear_log, self.copy_log, self.follow):
+            b.setVisible(not compact or (self.height() >= 420 and not writing))
+        for b in (self.btn_refresh, self.connect_button, self.baud, self.port_combo):
+            b.setVisible(not writing)
+        if writing:
+            self.monitor_status.hide()
+        for b in [self.heading, self.brand, self.catalog_caption]:
+            b.setVisible(not compact)
+        for b in self.segments:
+            b.setVisible(not compact or not self.search_edit.hasFocus())
+
     def go(self, i):
         if self.busy:
             return
         QApplication.inputMethod().hide()
         self.tabs.setCurrentIndex(i)
-        self.bar.setVisible(i != 1)
+        self.fit_controls()
         self.sync_nav()
         if i == 1:
             self.detail_scroll.verticalScrollBar().setValue(0)
@@ -739,6 +771,16 @@ class Phone:
             self.star_hit = e.position().x() > obj.width() - 46
         return super().eventFilter(obj, e)
 
+    def on_remote_loaded(self, firmwares):
+        super().on_remote_loaded(firmwares)
+        self.network_note.setVisible(firmwares is None)
+        self.network_note.setText(
+            self.text_for(
+                "Нет связи с каталогом. Показаны сохранённые данные.",
+                "Catalog offline. Showing cached data.",
+            )
+        )
+
     def load_catalog(self):
         super().load_catalog()
         n = self.catalog_list.count()
@@ -749,7 +791,6 @@ class Phone:
             else self.text_for("В разделе пока нет прошивок", "No firmware here yet")
         )
         self.empty.setVisible(not n)
-        self.filters.setCheckable(True)
         self.filters.setChecked(any(b.currentIndex() > 0 for b in self.fields))
         if not n and self.tabs.currentIndex() == 1:
             self.go(0)
@@ -795,6 +836,12 @@ class Phone:
         )
         self.btn_fav.setIcon(self.stars[self.selected_fw_id in self.favorites])
         self.source.setText(self.firmware_source(fw))
+        if not self.busy:
+            self.status_label.hide()
+        if current.toolTip() and self.selected_port:
+            self.source.setText(
+                self.source.text() + "\n" + current.toolTip().split(" Если")[0]
+            )
         self.update_flash_button()
 
     def update_flash_button(self):
@@ -805,7 +852,10 @@ class Phone:
         )
         self.btn_flash.setEnabled(bool(ready and self.selected_fw and self.available))
         self.btn_erase.setEnabled(ready)
-        self.btn_refresh.setEnabled(not self.busy)
+        self.btn_refresh.setEnabled(
+            not self.busy
+            and not any(d.isRunning() for d in getattr(self, "detectors", []))
+        )
         self.connect_button.setEnabled(ready)
         self.connect_button.setText(
             self.text_for("Отключить", "Disconnect")
@@ -863,18 +913,32 @@ class Phone:
             super().ensure_monitor()
         self.update_flash_button()
 
+    def refresh_ports(self):
+        if self.busy or any(d.isRunning() for d in self.detectors):
+            return
+        try:
+            super().refresh_ports()
+        except (OSError, PermissionError) as error:
+            self.port_combo.blockSignals(False)
+            self.selected_port = None
+            self.update_flash_button()
+            self.monitor_status.setText(str(error))
+            self.chip_label.setText(
+                self.text_for("Нет доступа к USB", "USB access denied")
+            )
+
     def auto_scan_ports(self):
         if not self.busy and not any(d.isRunning() for d in self.detectors):
-            super().auto_scan_ports()
+            try:
+                super().auto_scan_ports()
+            except OSError:
+                self.refresh_ports()
 
     def on_port_combo_changed(self, idx):
+        self.detected_chips.pop(self.port_combo.itemData(idx), None)
         self.chip_label.setText(self.port_combo.currentText())
         super().on_port_combo_changed(idx)
         self.update_flash_button()
-
-    def start_chip_detect(self):
-        super().start_chip_detect()
-        self.detectors[-1].finished.connect(self.update_flash_button)
 
     def closeEvent(self, event):
         if (
@@ -887,6 +951,15 @@ class Phone:
         self._auto_scan_timer.stop()
         super().closeEvent(event)
 
+    def on_flash_done(self, success):
+        super().on_flash_done(success)
+        if not success:
+            self._log_toggle.setChecked(True)
+            QTimer.singleShot(0, self.scroll_log)
+
+    def scroll_log(self):
+        self.detail_scroll.ensureWidgetVisible(self.flash_log)
+
     def operation(self, action):
         if self.busy or any(d.isRunning() for d in self.detectors):
             return
@@ -895,7 +968,13 @@ class Phone:
         self.update_flash_button()
         self.bar.setEnabled(False)
         self.back.setEnabled(False)
-        self.detail_scroll.setEnabled(False)
+        for b in [
+            self.btn_edit_selected,
+            self.btn_del_selected,
+            self.btn_del_user,
+            self.btn_to_draft,
+        ]:
+            b.setEnabled(False)
         self.btn_fav.setEnabled(False)
         old = getattr(self, "flash_worker", None)
         try:
@@ -909,15 +988,21 @@ class Phone:
                 self.bar.hide()
                 self.status_label.show()
                 self.status_label.setText("Подготовка…")
-                worker.finished.connect(self.unlock)
 
     def unlock(self):
         self.busy = False
         self.bar.setEnabled(True)
         self.back.setEnabled(True)
-        self.detail_scroll.setEnabled(True)
+        for b in [
+            self.btn_edit_selected,
+            self.btn_del_selected,
+            self.btn_del_user,
+            self.btn_to_draft,
+        ]:
+            b.setEnabled(True)
         self.btn_fav.setEnabled(True)
         self.btn_flash.setStyleSheet("")
+        self.btn_flash.setText(self.text_for("Прошить", "Flash"))
         self.btn_erase.setText(self.text_for("Стереть", "Erase"))
         self._auto_scan_timer.start()
         self.update_flash_button()
@@ -929,4 +1014,5 @@ class Phone:
         self.operation(super().do_erase)
 
     def test_draft(self):
-        self.operation(super().test_draft)
+        if self.is_dev:
+            self.operation(super().test_draft)
