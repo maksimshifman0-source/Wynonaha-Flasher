@@ -139,8 +139,17 @@ with tempfile.TemporaryDirectory() as tmp, patch.dict(
         assert w.last_frame.size() == w.brand.pixmap().size()
     assert w.monitor_worker.frame_count == 2
     assert w.view_controls.isEnabled()
+    assert w.zoom_button.text() == "OK"
     w.zoom_button.click()
-    assert w.zoom == 2
+    assert w.pending_zoom == 1
+    w.view_controls.layout().itemAt(4).widget().click()
+    assert w.pending_zoom == 2 and w.zoom == 1
+    save("zoom-choice")
+    w.zoom_button.click()
+    assert w.zoom == 2 and w.pending_zoom is None
+    w.zoom_button.click()
+    w.handle_back_key()
+    assert w.pending_zoom is None and w.tabs.currentIndex() == 2
     w.view_controls.layout().itemAt(4).widget().click()
     assert w.cx > 0.5 and messages == [b"test\n"]
     w.monitor_modes[2].click()

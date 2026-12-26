@@ -1,6 +1,7 @@
 """Urdu strings for the Android interface. Model and protocol names stay unchanged."""
 
 UR = {
+    "Zoom": "زوم",
     "Connect the board via USB to view its screen.": "اسکرین دیکھنے کے لیے بورڈ کو USB سے جوڑیں۔",
     "Port open. No data yet.": "پورٹ کھلی ہے۔ ابھی ڈیٹا نہیں آیا۔",
     "Receiving text. Open Logs. Screen requires JPEG or PNG frames.": "متن موصول ہو رہا ہے۔ لاگز کھولیں۔ اسکرین کے لیے JPEG یا PNG فریم درکار ہیں۔",

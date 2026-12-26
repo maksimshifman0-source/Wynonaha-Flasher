@@ -604,7 +604,7 @@ class Phone:
         self.view_controls.setEnabled(False)
         self.cx = self.cy = 0.5
         self.zoom = 1
-        self.zoom_button.setText("1×")
+        self.pending_zoom = None
         self.log_box.setVisible(index == 2)
         self.display.clear()
         self.display.setText(self.frame_hint())
@@ -641,14 +641,25 @@ class Phone:
     def adjust_view(self, dx, dy):
         if self.last_frame is None:
             return
-        if dx or dy:
-            self.zoom = max(2, self.zoom)
+        levels = (1, 2, 4)
+        if self.pending_zoom is not None:
+            if dx or dy:
+                i = levels.index(self.pending_zoom)
+                self.pending_zoom = levels[(i + dx - dy) % len(levels)]
+                self.show_frame()
+                return
+            self.zoom = self.pending_zoom
+            self.pending_zoom = None
+        elif not dx and not dy:
+            self.pending_zoom = self.zoom
+            self.show_frame()
+            return
         else:
-            self.zoom = {1: 2, 2: 4, 4: 1}[self.zoom]
+            self.zoom = max(2, self.zoom)
         bound = 0.5 / self.zoom
         self.cx = max(bound, min(1 - bound, self.cx + dx * bound / 2))
         self.cy = max(bound, min(1 - bound, self.cy + dy * bound / 2))
-        self.zoom_button.setText(f"{self.zoom}×")
+        self.show_frame()
         self.render_frame()
 
     def render_frame(self):
@@ -674,6 +685,7 @@ class Phone:
         image = worker.frame if active else None
         self.view_controls.setEnabled(image is not None)
         if image is None:
+            self.pending_zoom = None
             self.last_frame = None
             hint = self.frame_hint()
             if self.display.text() != hint:
@@ -686,7 +698,12 @@ class Phone:
                 "кадр.", "frames"
             )
             if image is not None:
-                info += f" · {image.width()}×{image.height()}"
+                info += f" · {image.width()}×{image.height()} · {self.zoom}×"
+                if self.pending_zoom is not None:
+                    info = (
+                        self.text_for("Масштаб", "Zoom")
+                        + f"   ◀  {self.pending_zoom}×  ▶   ·   OK"
+                    )
             self.frame_info.setText(info)
         else:
             self.frame_info.clear()
@@ -799,7 +816,7 @@ class Phone:
         for text, dx, dy in (
             ("←", -1, 0),
             ("↑", 0, -1),
-            ("1×", 0, 0),
+            ("OK", 0, 0),
             ("↓", 0, 1),
             ("→", 1, 0),
         ):
@@ -812,6 +829,7 @@ class Phone:
                 btn.setAutoRepeat(True)
             else:
                 self.zoom_button = btn
+                btn.setObjectName("primary")
             controls.addWidget(btn, 1)
         self.view_controls.hide()
         l.addWidget(self.view_controls)
@@ -1147,6 +1165,12 @@ class Phone:
             return True
         if QApplication.inputMethod().isVisible():
             QApplication.inputMethod().hide()
+        elif (
+            self.tabs.currentIndex() == 2
+            and getattr(self, "pending_zoom", None) is not None
+        ):
+            self.pending_zoom = None
+            self.show_frame()
         elif self.overlay.isVisible():
             self.cancel_filters()
         elif self.tabs.currentIndex():
