@@ -56,6 +56,18 @@ final class UsbHost {
             DataInputStream in = new DataInputStream(client.getInputStream());
             DataOutputStream out = new DataOutputStream(client.getOutputStream());
             int request = in.readUnsignedByte();
+            if (request == 'W') {
+                // A browser-owned Custom Tab keeps login and cookies out of Qt.
+                String url = in.readUTF();
+                Intent tab = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url));
+                android.os.Bundle extras = new android.os.Bundle();
+                extras.putBinder("android.support.customtabs.extra.SESSION", null);
+                tab.putExtras(extras);
+                tab.putExtra("android.support.customtabs.extra.TITLE_VISIBILITY", 1);
+                PythonActivity.mActivity.startActivity(tab);
+                out.writeByte(1);
+                return;
+            }
             if (request == 'L') {
                 JSONObject result = new JSONObject();
                 JSONArray devices = new JSONArray();

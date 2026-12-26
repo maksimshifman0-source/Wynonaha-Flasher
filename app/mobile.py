@@ -3,6 +3,9 @@
 import os
 from pathlib import Path
 from app import android_usb
+from app.device_view import board_url
+from PySide6.QtGui import QDesktopServices
+from PySide6.QtWidgets import QSizePolicy
 from functools import lru_cache
 from PySide6.QtWidgets import QInputDialog
 from PySide6.QtGui import QImageReader, QPainterPath
@@ -589,10 +592,119 @@ class Phone:
         self.btn_erase = self.button("", self.do_erase, "danger")
         self.row(l, self.btn_flash, self.btn_erase).setStretch(0, 1)
 
+    def monitor_mode(self, index):
+        for i, b in enumerate(self.monitor_modes):
+            b.setChecked(i == index)
+        self.wifi_box.setVisible(index == 0)
+        self.usb_box.setVisible(index != 0)
+        self.display.setVisible(index == 1)
+        self.log_box.setVisible(index == 2)
+        self.display.clear()
+        self.display.setText(self.frame_hint())
+        self.last_frame = None
+        worker = getattr(self, "monitor_worker", None)
+        if isinstance(worker, android_usb.Monitor):
+            worker.frame = None
+            worker.viewing = index == 1
+        if index == 1:
+            self.display_timer.start()
+        else:
+            self.display_timer.stop()
+        self.fit_controls()
+
+    def frame_hint(self):
+        return self.text_for(
+            "Ожидание изображения. Плата должна передавать JPEG или PNG по USB.",
+            "Waiting for JPEG or PNG frames over USB.",
+        )
+
+    def show_frame(self):
+        worker = self.monitor_worker
+        if not worker or not getattr(worker, "connected", False):
+            if self.last_frame is not None:
+                self.last_frame = None
+                self.display.setText(self.frame_hint())
+            return
+        if worker.frame is None or worker.frame is self.last_frame:
+            return
+        self.last_frame = worker.frame
+        self.display.setPixmap(
+            QPixmap.fromImage(self.last_frame).scaled(
+                self.display.size(), Qt.KeepAspectRatio, Qt.SmoothTransformation
+            )
+        )
+
+    def open_wifi(self):
+        tr = self.text_for
+        try:
+            url = board_url(self.wifi_address.text())
+        except ValueError:
+            self.wifi_error.setText(
+                tr(
+                    "Укажите локальный IP или имя .local",
+                    "Enter a LAN IP or .local name",
+                )
+            )
+            return
+        self.wifi_error.clear()
+        QApplication.inputMethod().hide()
+        try:
+            opened = (
+                android_usb.open_board(url)
+                if self.host_usb
+                else QDesktopServices.openUrl(QUrl(url))
+            )
+        except OSError:
+            opened = False
+        if opened:
+            self.settings["board_address"] = url
+            self.save_settings()
+        else:
+            self.wifi_error.setText(
+                tr("Не удалось открыть браузер", "Could not open browser")
+            )
+
     def build_monitor(self):
         l = self.page()
         self.monitor_title = self.label("", "title")
         l.addWidget(self.monitor_title)
+        self.monitor_modes = [
+            self.button(
+                text, lambda checked=False, i=i: self.monitor_mode(i), "segment"
+            )
+            for i, text in enumerate(("Wi-Fi", "", ""))
+        ]
+        for mode in self.monitor_modes:
+            mode.setCheckable(True)
+        self.monitor_modes[2].setChecked(True)
+        self.row(l, *self.monitor_modes)
+        self.wifi_box = QWidget()
+        l.addWidget(self.wifi_box, 1)
+        wifi = QVBoxLayout(self.wifi_box)
+        wifi.setContentsMargins(0, 0, 0, 0)
+        wifi.setSpacing(10)
+        self.wifi_note = self.label("", "info")
+        self.wifi_address = QLineEdit()
+        self.wifi_address.setMaxLength(320)
+        self.wifi_address.setPlaceholderText("192.168.4.1")
+        self.wifi_address.setText(self.settings.get("board_address", ""))
+        self.wifi_address.returnPressed.connect(self.open_wifi)
+        self.wifi_open = self.button("", self.open_wifi, "primary")
+        self.wifi_error = self.label("", "sub")
+        for item in (
+            self.wifi_note,
+            self.wifi_address,
+            self.wifi_open,
+            self.wifi_error,
+        ):
+            wifi.addWidget(item)
+        wifi.addStretch()
+        self.wifi_box.hide()
+        self.usb_box = QWidget()
+        l.addWidget(self.usb_box, 1)
+        l = QVBoxLayout(self.usb_box)
+        l.setContentsMargins(0, 0, 0, 0)
+        l.setSpacing(8)
         self.port_combo = QComboBox()
         self.port_combo.setSizeAdjustPolicy(
             QComboBox.AdjustToMinimumContentsLengthWithIcon
@@ -610,6 +722,20 @@ class Phone:
         self.row(l, self.btn_refresh, self.connect_button)
         self.monitor_status = self.label("", "sub")
         l.addWidget(self.monitor_status)
+        self.display = self.label(self.frame_hint(), "console")
+        self.display.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Ignored)
+        self.display.setAlignment(Qt.AlignCenter)
+        self.display.hide()
+        self.display_timer = QTimer(self)
+        self.display_timer.setInterval(50)
+        self.display_timer.timeout.connect(self.show_frame)
+        self.last_frame = None
+        l.addWidget(self.display, 1)
+        self.log_box = QWidget()
+        l.addWidget(self.log_box, 1)
+        l = QVBoxLayout(self.log_box)
+        l.setContentsMargins(0, 0, 0, 0)
+        l.setSpacing(6)
         self.monitor_log = QTextEdit()
         self.monitor_log.setReadOnly(True)
         self.monitor_log.setObjectName("console")
@@ -733,7 +859,19 @@ class Phone:
         self.btn_flash.setText(tr("Прошить", "Flash"))
         self.btn_erase.setText(tr("Стереть", "Erase"))
         self._log_toggle.setText(tr("Журнал операции", "Operation log"))
-        self.monitor_title.setText(tr("Монитор порта", "Serial monitor"))
+        self.monitor_title.setText(tr("Монитор", "Monitor"))
+        self.monitor_modes[1].setText(tr("Экран", "Screen"))
+        self.monitor_modes[2].setText(tr("Логи", "Logs"))
+        self.wifi_note.setText(
+            tr(
+                "Включите веб-интерфейс платы и подключите телефон к её Wi-Fi или к той же сети. Введите адрес платы.",
+                "Enable the board web interface and join its Wi-Fi or the same network. Enter the board address.",
+            )
+        )
+        self.wifi_open.setText(tr("Открыть веб-интерфейс", "Open web interface"))
+        self.wifi_address.setAccessibleName(tr("Адрес платы", "Board address"))
+        if self.last_frame is None:
+            self.display.setText(self.frame_hint())
         self.btn_refresh.setText(tr("Обновить", "Refresh"))
         self.baud.setAccessibleName(tr("Скорость порта", "Baud rate"))
         self.port_combo.setAccessibleName(tr("Порт USB", "USB port"))
@@ -886,6 +1024,9 @@ class Phone:
             self.tabs.currentIndex() != 1 and not QApplication.inputMethod().isVisible()
         )
         self.monitor_title.setVisible(not compact)
+        self.wifi_note.setVisible(not compact)
+        for mode in self.monitor_modes:
+            mode.setVisible(not QApplication.inputMethod().isVisible())
         self.monitor_status.setVisible(not compact)
         if hasattr(self, "admin_hint") and self.is_dev:
             self.admin_hint.setVisible(not compact)
@@ -1305,6 +1446,7 @@ class Phone:
             return
         self.pending_usb = None
         worker = android_usb.Monitor(d["id"], int(self.baud.currentText()))
+        worker.viewing = self.monitor_modes[1].isChecked()
         self.monitor_worker = worker
         worker.new_line.connect(self.append_line)
         worker.opened.connect(self.update_flash_button)

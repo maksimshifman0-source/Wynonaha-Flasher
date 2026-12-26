@@ -1,6 +1,14 @@
 """Urdu strings for the Android interface. Model and protocol names stay unchanged."""
 
 UR = {
+    "Screen": "اسکرین",
+    "Logs": "لاگز",
+    "Board address": "بورڈ کا پتہ",
+    "Open web interface": "ویب انٹرفیس کھولیں",
+    "Enable the board web interface and join its Wi-Fi or the same network. Enter the board address.": "بورڈ کا ویب انٹرفیس فعال کریں اور اس کے وائی فائی یا اسی نیٹ ورک سے جڑیں۔ بورڈ کا پتہ درج کریں۔",
+    "Waiting for JPEG or PNG frames over USB.": "USB پر JPEG یا PNG فریم کا انتظار ہے۔",
+    "Could not open browser": "براؤزر نہیں کھل سکا",
+    "Enter a LAN IP or .local name": "مقامی IP یا .local نام درج کریں",
     "USB Host unavailable": "USB ہوسٹ دستیاب نہیں",
     "USB scan failed": "USB کی تلاش ناکام رہی",
     "No USB device. Check OTG and the data cable.": "USB آلہ نہیں ملا۔ OTG اور ڈیٹا کیبل چیک کریں۔",

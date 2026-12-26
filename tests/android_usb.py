@@ -24,11 +24,18 @@ server.listen()
 devices = []
 asked = []
 messages = []
+urls = []
+chunks = [b"board ", b"connected\r\n"]
 
 
 def handle(s):
     with s:
         cmd = s.recv(1)
+        if cmd == b"W":
+            (n,) = struct.unpack(">H", usb.read_exact(s, 2))
+            urls.append(usb.read_exact(s, n))
+            s.sendall(b"\1")
+            return
         if cmd == b"L":
             s.sendall(json.dumps(dict(host=True, devices=devices)).encode())
             return
@@ -40,7 +47,7 @@ def handle(s):
         assert cmd == b"M" and device == 42
         assert struct.unpack(">i", usb.read_exact(s, 4))[0] == 115200
         s.sendall(b"\1")
-        chunks = [b"board ", b"connected\r\n"]
+
         while True:
             try:
                 (n,) = struct.unpack(">I", usb.read_exact(s, 4))
@@ -106,6 +113,30 @@ with tempfile.TemporaryDirectory() as tmp, patch.dict(
     w.input_field.setPlainText("test")
     w.btn_send.click()
     until(lambda: messages == [b"test\n"])
+    w.monitor_modes[0].click()
+    assert w.wifi_address.isVisible() and not w.monitor_log.isVisible()
+    for bad in ("file:///tmp/test", "http://name:password@192.168.4.1", "example.com"):
+        w.wifi_address.setText(bad)
+        w.wifi_open.click()
+        assert w.wifi_error.text() and not urls
+    w.wifi_address.setText("192.168.4.1")
+    w.wifi_open.click()
+    assert urls == [b"http://192.168.4.1/"]
+    save("wifi")
+    w.monitor_modes[1].click()
+    assert w.display.isVisible() and not w.wifi_address.isVisible()
+    save("screen")
+    for fmt in ("PNG", "JPEG"):
+        path = Path(tmp) / ("sample." + fmt)
+        assert w.brand.pixmap().save(str(path), fmt)
+        data = path.read_bytes()
+        last = w.last_frame
+        chunks.extend([b"noise" + data[:1], data[1:12], data[12:-1], data[-1:]])
+        until(lambda: w.last_frame is not None and w.last_frame is not last)
+        assert w.last_frame.size() == w.brand.pixmap().size()
+    w.monitor_modes[2].click()
+    chunks.append(b"returned\n")
+    until(lambda: "returned" in w.monitor_log.toPlainText())
     devices.clear()
     w.auto_scan_ports()
     until(lambda: not w.monitor_worker and not w.connect_button.isEnabled())

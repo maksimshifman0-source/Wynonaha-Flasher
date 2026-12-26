@@ -1,5 +1,6 @@
 """Android USB host client. USB device IDs are not operating system tty paths."""
 
+from app.device_view import Frames, decode
 import json
 import os
 import queue
@@ -39,6 +40,13 @@ def scan():
             return json.loads(stream.read(65536))
 
 
+def open_board(url):
+    data = url.encode("ascii")
+    with channel() as s:
+        s.sendall(b"W" + struct.pack(">H", len(data)) + data)
+        return read_exact(s, 1) == b"\x01"
+
+
 def request_access(device):
     with channel() as s:
         s.sendall(b"P" + struct.pack(">i", device))
@@ -68,6 +76,8 @@ class Monitor(QThread):
         self.baud = baud
         self.running = True
         self.messages = queue.Queue(64)
+        self.viewing = False
+        self.frame = None
         self.connected = False
 
     def stop(self):
@@ -92,6 +102,7 @@ class Monitor(QThread):
                 self.connected = True
                 self.opened.emit()
                 pending = b""
+                frames = None
                 while self.running:
                     try:
                         data = self.messages.get_nowait()
@@ -101,7 +112,16 @@ class Monitor(QThread):
                     (n,) = struct.unpack(">I", read_exact(s, 4))
                     if n > 16384:
                         raise OSError("USB block too large")
-                    pending += read_exact(s, n)
+                    chunk = read_exact(s, n)
+                    if self.viewing:
+                        pending = b""
+                        if frames is None:
+                            frames = Frames()
+                        for data, fmt in frames.feed(chunk):
+                            self.frame = decode(data, fmt)
+                        continue
+                    frames = None
+                    pending += chunk
                     if b"\n" in pending:
                         lines, pending = pending.rsplit(b"\n", 1)
                         self.new_line.emit(
