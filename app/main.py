@@ -471,6 +471,7 @@ class FlashWorker(QThread):
         self.bin_url = bin_url
         self.remote_token = remote_token
         self.expected_c3_size = None
+        self.personal_digest = None
 
     def run_esptool(self, args, baud=None):
         cmd = ESPTOOL_CMD + ["--port", self.port]
@@ -507,6 +508,12 @@ class FlashWorker(QThread):
                 self.finished.emit(rc == 0)
                 return
 
+            if self.personal_digest:
+                import hashlib
+                with open(self.bin_path, "rb") as stream:
+                    digest = hashlib.file_digest(stream, "sha256").hexdigest()
+                if digest != self.personal_digest:
+                    raise ValueError("Local BIN checksum mismatch")
             if self.expected_c3_size:
                 from pathlib import Path
                 path = Path(self.bin_path)
@@ -3381,6 +3388,8 @@ class MainWindow(QMainWindow):
                 f"Черновик помечен опубликованным локально,\nно в GitHub не отправлен:\n\n{msg}")
 
     def to_draft_current(self):
+        if IS_ANDROID and self.selected_fw and self.personal.path(self.selected_fw):
+            return
         if not self.selected_fw: return
         reply = QMessageBox.question(self, "В черновики",
             f"Перевести {self.selected_fw.get('name')} обратно в черновики?",
@@ -3456,6 +3465,8 @@ class MainWindow(QMainWindow):
             self.status_label.setText("Ошибка прошивки черновика.")
 
     def edit_current_fw(self):
+        if IS_ANDROID and self.selected_fw and self.personal.path(self.selected_fw):
+            return
         if not self.selected_fw: return
         dialog = AddFirmwareDialog(self, fw_data=self.selected_fw, firmware_dir=FIRMWARE_DIR)
         if dialog.exec():
@@ -3487,6 +3498,8 @@ class MainWindow(QMainWindow):
                     f"Изменения сохранены локально,\nно в GitHub не отправлены:\n\n{msg}")
 
     def delete_current_fw(self):
+        if IS_ANDROID and self.selected_fw and self.personal.path(self.selected_fw):
+            return
         if not self.selected_fw: return
         reply = QMessageBox.question(self, "Удалить?", f"Точно удалить {self.selected_fw.get('name')}?", QMessageBox.Yes | QMessageBox.No)
         if reply != QMessageBox.Yes: return
@@ -3702,6 +3715,13 @@ class MainWindow(QMainWindow):
             except Exception as e:
                 print(f"Ошибка каталога сборок: {e}")
 
+        if IS_ANDROID:
+            # Personal records never enter shared catalog.json, the remote cache
+            # or the admin export. Reserve the local IDs even on a collision.
+            private = self.personal.items
+            entries = [item for item in entries if item.get("id") not in private]
+            entries.extend(private.values())
+
         for fw in DANUTZ_FIRMWARES:
             if fw.get("id") not in local_ids:
                 entries.append(dict(fw))
@@ -3744,7 +3764,8 @@ class MainWindow(QMainWindow):
             ps_disp = "без PSRAM" if "Без" in fw_psram else fw_psram
             item_text = f"[{chip_disp} · {fw.get('flash', '4MB')} · {ps_disp}] {fw.get('name', '?')} v{fw.get('version', '?')}"
 
-            bin_path = os.path.join(FIRMWARE_DIR, catalog_info.local_name(fw))
+            private_path = self.personal.path(fw) if IS_ANDROID else None
+            bin_path = private_path or os.path.join(FIRMWARE_DIR, catalog_info.local_name(fw))
             local_file = not fw.get("stub") and os.path.isfile(bin_path)
             if local_file:
                 item_text += f" · {os.path.getsize(bin_path) / (1024 * 1024):.1f} МБ"
@@ -4138,14 +4159,17 @@ class MainWindow(QMainWindow):
     def do_flash(self):
         if not self.selected_fw or not self.selected_port or self.selected_fw.get("stub"): return
         fw = self.selected_fw
+        personal_path = self.personal.path(fw) if IS_ANDROID else None
+        if personal_path and (not personal_path.is_file() or not fw.get("merged")):
+            return
         source = catalog_info.image_source(fw)
         if catalog_info.remote_host(fw) and not source:
             return
         bin_name = catalog_info.local_name(fw)
-        bin_path = os.path.join(FIRMWARE_DIR, bin_name)
+        bin_path = personal_path or os.path.join(FIRMWARE_DIR, bin_name)
         bin_url = source[0] if source else fw.get("bin_url")
         if not os.path.exists(bin_path) and bin_url is None:
-            if self.catalog_url:
+            if self.catalog_url and not personal_path:
                 bin_url = self.catalog_url.rsplit("/", 1)[0] + "/" + bin_name
             else:
                 QMessageBox.warning(self, "Ошибка", "Файл не найден")
@@ -4166,6 +4190,9 @@ class MainWindow(QMainWindow):
         self.flash_worker = FlashWorker(self.selected_port, bin_path, fw.get("chip"), remote_token=self.github_token)
         self.flash_worker.progress.connect(self.on_flash_progress)
         self.flash_worker.bin_url = bin_url
+        if personal_path:
+            self.flash_worker.personal_digest = fw["sha256"]
+            self.flash_worker.remote_token = None
         if source:
             self.flash_worker.expected_c3_size = source[1]
             self.flash_worker.remote_token = None
@@ -4257,6 +4284,10 @@ if IS_ANDROID:
 
     class MainWindow(Phone, MainWindow):
         def firmware_source(self, fw):
+            personal_path = self.personal.path(fw)
+            if personal_path:
+                self.available = personal_path.is_file() and fw.get("merged", False)
+                return self.text_for("Только на этом устройстве", "Only on this device") + f"  ·  {fw['size']/1048576:.2f} MiB"
             if fw.get("stub"):
                 self.available = False
                 return self.text_for("Тестовая запись · прошивка недоступна", "Test entry · flashing unavailable")

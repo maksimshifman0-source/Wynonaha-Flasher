@@ -35,5 +35,14 @@ src = src.replace(
     'self.set_value("app", "android.permissions", ", ".join(filter(None, [permissions, "android.permission.INTERNET"])))',
 )
 
+# Use an absolute path because Buildozer changes the working directory.
+hook = pathlib.Path(__file__).with_name("android_hooks.py").resolve()
+if 'self.set_value("app", "p4a.hook",' not in src:
+    src = src.replace(
+        anchor,
+        anchor + f'\n        self.set_value("app", "p4a.hook", {str(hook)!r})',
+        1,
+    )
+
 base.write_text(src)
 print("patched:", base)

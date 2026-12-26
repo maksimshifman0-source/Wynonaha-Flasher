@@ -3,7 +3,9 @@
 from functools import lru_cache
 from PySide6.QtWidgets import QInputDialog
 from PySide6.QtGui import QImageReader
-from app import catalog_info
+from app import catalog_info, personal
+from PySide6.QtWidgets import QFileDialog
+from PySide6.QtCore import QFileInfo, QUrl
 from app.touch_list import TouchList
 from app.urdu import UR
 
@@ -282,6 +284,9 @@ class Phone:
 
     def build_phone(self):
         self.busy = False
+        self.back_origin = None
+        self.personal = personal.Library(personal.data_root())
+        self.import_job = None
         self.available = False
         self.monitor_enabled = True
         self.nav = []
@@ -363,6 +368,12 @@ class Phone:
             self.segments.append(b)
         self.row(l, *self.segments)
         self.segments[0].setChecked(True)
+        self.add_bin = self.button("", self.import_personal, "primary")
+        self.add_bin.hide()
+        l.addWidget(self.add_bin)
+        self.personal_note = self.label("", "sub")
+        self.personal_note.hide()
+        l.addWidget(self.personal_note)
         self.empty = self.label("", "sub")
         l.addWidget(self.empty)
         self.catalog_list = TouchList()
@@ -432,6 +443,8 @@ class Phone:
         for i, b in enumerate(self.segments):
             b.setChecked(i == n)
         self.section_filter.setCurrentIndex(n)
+        self.add_bin.setVisible(n == 2)
+        self.personal_note.setVisible(n == 2)
         self.load_catalog()
 
     def pick(self, item, star):
@@ -673,6 +686,13 @@ class Phone:
         self.heading.setText("Wynonaha")
         self.search_edit.setPlaceholderText(tr("Поиск прошивки", "Search firmware"))
         self.filters.setAccessibleName(tr("Фильтры", "Filters"))
+        self.add_bin.setText(tr("+  Добавить BIN", "+  Add BIN"))
+        self.personal_note.setText(
+            tr(
+                "Личные файлы хранятся только на этом устройстве. После удаления приложения копии исчезнут.",
+                "Private files stay on this device. Uninstalling the app removes the copies.",
+            )
+        )
         for b, s in zip(
             self.segments, tr(["Все", "Избранное", "Мои"], ["All", "Favorites", "Mine"])
         ):
@@ -864,7 +884,7 @@ class Phone:
             self.detail_scroll.verticalScrollBar().setValue(0)
 
     def handle_back_key(self):
-        if self.busy:
+        if self.busy or self.import_job is not None:
             return True
         if QApplication.inputMethod().isVisible():
             QApplication.inputMethod().hide()
@@ -874,6 +894,8 @@ class Phone:
             self.go(3 if self.tabs.currentIndex() > 3 else 0)
         elif self.search_edit.text():
             self.search_edit.clear()
+        elif self.section_filter.currentIndex():
+            self.section(0)
         elif getattr(self, "exit_pending", False):
             self.close()
         else:
@@ -890,8 +912,16 @@ class Phone:
 
     def eventFilter(self, obj, e):
         if (
+            hasattr(self, "overlay")
+            and self.isVisible()
+            and not QApplication.activeModalWidget()
+            and not QApplication.activePopupWidget()
+        ):
+            self.track_edge(e)
+        if (
             e.type() == QEvent.KeyPress
-            and e.key() == Qt.Key_Back
+            and e.key() in (Qt.Key_Back, Qt.Key_Escape)
+            and not e.isAutoRepeat()
             and QApplication.activeModalWidget() is None
             and QApplication.activePopupWidget() is None
         ):
@@ -928,7 +958,10 @@ class Phone:
             if self.search_edit.text()
             else self.text_for("В разделе пока нет прошивок", "No firmware here yet")
         )
-        self.empty.setVisible(not n)
+        self.empty.setVisible(
+            not n
+            and (self.section_filter.currentIndex() != 2 or bool(self.personal.items))
+        )
         self.filters.setChecked(
             self.local_only.isChecked()
             or any(b.currentIndex() > 0 for b in self.fields)
@@ -1011,7 +1044,29 @@ class Phone:
                 if val
             )
         )
-        self.btn_del_user.setVisible(self.is_dev and bool(fw.get("custom")))
+        private = bool(self.personal.path(fw))
+        if private:
+            for button in (
+                self.btn_to_draft,
+                self.btn_del_selected,
+                self.btn_edit_selected,
+            ):
+                button.hide()
+            self.card_modules.hide()
+            if not fw.get("merged"):
+                self.card_desc.setText(
+                    tr(
+                        "Файл сохранён. Для записи с адреса 0 нужен объединённый образ ESP32 с загрузчиком и таблицей разделов.",
+                        "File saved. Flashing at offset 0 requires a merged ESP32 image with a bootloader and partition table.",
+                    )
+                )
+                self.card_desc.show()
+        self.btn_del_user.setText(
+            tr("Удалить копию", "Remove copy") if private else "Удалить сборку"
+        )
+        self.btn_del_user.setVisible(
+            private or (self.is_dev and bool(fw.get("custom")))
+        )
         self.btn_fav.setText(
             tr("В избранном", "Saved")
             if self.selected_fw_id in self.favorites
@@ -1130,6 +1185,7 @@ class Phone:
     def closeEvent(self, event):
         if (
             self.busy
+            or self.import_job is not None
             or any(d.isRunning() for d in self.detectors)
             or (self.net_loader and self.net_loader.isRunning())
         ):
@@ -1253,3 +1309,155 @@ class Phone:
         dialog.button(QMessageBox.Yes).setText(UR["Yes"])
         dialog.button(QMessageBox.No).setText(UR["No"])
         return dialog.exec()
+
+    def track_edge(self, event):
+        """Fallback when the platform delivers pointers instead of a Back key."""
+        kind = event.type()
+        if kind in (QEvent.TouchBegin, QEvent.TouchUpdate, QEvent.TouchEnd):
+            if len(event.points()) != 1:
+                self.back_origin = None
+                return
+            point = event.points()[0].globalPosition()
+        elif kind in (
+            QEvent.MouseButtonPress,
+            QEvent.MouseMove,
+            QEvent.MouseButtonRelease,
+        ):
+            if event.source() != Qt.MouseEventNotSynthesized:
+                return
+            point = event.globalPosition()
+        elif kind == QEvent.TouchCancel:
+            self.back_origin = None
+            return
+        else:
+            return
+        pos = self.mapFromGlobal(point.toPoint())
+        if kind in (QEvent.TouchBegin, QEvent.MouseButtonPress):
+            self.back_origin = None
+            if (
+                self.tabs.currentIndex()
+                or self.overlay.isVisible()
+                or self.section_filter.currentIndex()
+            ) and min(pos.x(), self.width() - pos.x()) <= 36:
+                self.back_origin = pos
+            return
+        if self.back_origin is None:
+            return
+        delta = pos - self.back_origin
+        dx = delta.x() if self.back_origin.x() < self.width() / 2 else -delta.x()
+        if abs(delta.y()) > max(16, dx * 0.55) or dx < -12:
+            self.back_origin = None
+        elif kind in (QEvent.TouchEnd, QEvent.MouseButtonRelease):
+            self.back_origin = None
+            if dx >= max(60, min(100, self.width() // 5)):
+                QTimer.singleShot(0, self.handle_back_key)
+
+    def import_personal(self):
+        if self.busy or self.import_job is not None:
+            return
+        tr = self.text_for
+        url, _ = QFileDialog.getOpenFileUrl(
+            self, tr("Выберите BIN", "Choose BIN"), QUrl(), "BIN (*.bin *.BIN)"
+        )
+        if not url.isValid() or url.isEmpty():
+            return
+        path = (
+            url.toLocalFile() if url.isLocalFile() else url.toString(QUrl.FullyEncoded)
+        )
+        filename = QFileInfo(path).fileName() or url.fileName()
+        if filename and "." in filename and not filename.lower().endswith(".bin"):
+            QMessageBox.warning(
+                self, "BIN", tr("Выберите файл .bin", "Choose a .bin file")
+            )
+            return
+        hint = filename[:-4] if filename.lower().endswith(".bin") else "ESP32"
+        name, ok = QInputDialog.getText(
+            self,
+            tr("Личная прошивка", "Personal firmware"),
+            tr("Название", "Name"),
+            QLineEdit.Normal,
+            hint[:80],
+        )
+        if not ok or not name.strip():
+            return
+        job = personal.ImportJob(self.personal.root, url, name.strip()[:80])
+        self.import_job = job
+        self.add_bin.setEnabled(False)
+        self.add_bin.setText(tr("Сохранение…", "Saving…"))
+        job.finished.connect(self.import_finished)
+        job.start()
+
+    def import_finished(self):
+        job = self.import_job
+        self.import_job = None
+        self.add_bin.setEnabled(True)
+        self.add_bin.setText(self.text_for("+  Добавить BIN", "+  Add BIN"))
+        job.deleteLater()
+        if job.error is not None or not job.record:
+            message = (
+                self.text_for(
+                    "Выберите непустой BIN до 64 МиБ.",
+                    "Choose a nonempty BIN up to 64 MiB.",
+                )
+                if job.error == "size"
+                else self.text_for(
+                    "Не удалось скопировать файл. Проверьте доступ и свободное место.",
+                    "Copy failed. Check access and free space.",
+                )
+            )
+            QMessageBox.warning(self, "BIN", message)
+            return
+        if job.duplicate:
+            self.personal = personal.Library(self.personal.root)
+            self.selected_fw_id = "personal-" + job.record["sha256"]
+        else:
+            self.selected_fw_id = self.personal.add(job.record)
+        self.reset_filters()
+        self.search_edit.blockSignals(True)
+        self.search_edit.clear()
+        self.search_edit.blockSignals(False)
+        self.section(2)
+        if job.duplicate:
+            QMessageBox.information(
+                self,
+                "BIN",
+                self.text_for(
+                    "Этот файл уже есть в разделе «Мои».", "Already saved in Mine."
+                ),
+            )
+
+    def delete_user_fw(self):
+        fw = self.selected_fw
+        if not fw or self.busy:
+            return
+        if not self.personal.path(fw):
+            if self.is_dev:
+                super().delete_user_fw()
+            return
+        tr = self.text_for
+        reply = QMessageBox.question(
+            self,
+            tr("Удалить копию", "Remove copy"),
+            tr(
+                "Удалить копию из приложения? Исходный файл останется.",
+                "Remove the app copy? The original file will remain.",
+            ),
+            QMessageBox.Yes | QMessageBox.No,
+            QMessageBox.No,
+        )
+        if reply != QMessageBox.Yes:
+            return
+        try:
+            self.personal.remove(fw)
+        except OSError:
+            QMessageBox.warning(
+                self, "BIN", tr("Не удалось удалить копию.", "Could not remove copy.")
+            )
+            return
+        if fw["id"] in self.favorites:
+            self.favorites.remove(fw["id"])
+        self.selected_fw_id = None
+        self.selected_fw = None
+        self.save_settings()
+        self.go(0)
+        self.load_catalog()

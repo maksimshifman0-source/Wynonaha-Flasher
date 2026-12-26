@@ -1,6 +1,20 @@
 """Urdu strings for the Android interface. Model and protocol names stay unchanged."""
 
 UR = {
+    "+  Add BIN": "+  BIN شامل کریں",
+    "Private files stay on this device. Uninstalling the app removes the copies.": "ذاتی فائلیں صرف اس آلے پر محفوظ ہیں۔ ایپ ہٹانے سے نقول بھی حذف ہو جائیں گی۔",
+    "File saved. Flashing at offset 0 requires a merged ESP32 image with a bootloader and partition table.": "فائل محفوظ ہے۔ فلیش کے لیے بوٹ لوڈر اور پارٹیشن ٹیبل کے ساتھ مکمل ESP32 امیج درکار ہے۔",
+    "Remove copy": "نقل حذف کریں",
+    "Choose BIN": "BIN منتخب کریں",
+    "Choose a .bin file": "BIN فائل منتخب کریں",
+    "Personal firmware": "ذاتی فرم ویئر",
+    "Name": "نام",
+    "Saving…": "محفوظ ہو رہا ہے…",
+    "Choose a nonempty BIN up to 64 MiB.": "غیر خالی BIN منتخب کریں، زیادہ سے زیادہ 64 MiB۔",
+    "Copy failed. Check access and free space.": "نقل ناکام۔ اجازت اور خالی جگہ چیک کریں۔",
+    "Already saved in Mine.": "یہ فائل پہلے سے محفوظ ہے۔",
+    "Remove the app copy? The original file will remain.": "ایپ کی نقل حذف کریں؟ اصل فائل باقی رہے گی۔",
+    "Could not remove copy.": "نقل حذف نہیں ہوسکی۔",
     "Link": "لنک",
     "Local BIN files only": "صرف مقامی BIN فائلیں",
     "On device": "مقامی",
