@@ -88,7 +88,7 @@ def save(key):
 
 app = QApplication([])
 with tempfile.TemporaryDirectory() as tmp, patch.dict(
-    os.environ, WYNONAHA_USB=name
+    os.environ, WYNONAHA_USB=name, WYNONAHA_LOCAL_DIR=tmp
 ), patch.object(main, "SETTINGS_FILE", tmp + "/settings"), patch.object(
     main, "ADMIN_FLAG_FILE", tmp + "/flag"
 ), patch.object(
@@ -214,10 +214,18 @@ with tempfile.TemporaryDirectory() as tmp, patch.dict(
         w.btn_erase.click()
     assert not w.busy and not w.btn_flash.isEnabled()
     calls = []
+    written = bytearray()
 
     def rom(s, data):
         op = data[2]
         calls.append(op)
+        if op == 16:
+            written.clear()
+        if op == 17:
+            block = (
+                data[1:-1].replace(b"\xdb\xdc", b"\xc0").replace(b"\xdb\xdd", b"\xdb")
+            )
+            written.extend(block[24:])
         status = bytes(2 if op in (16, 17, 19, 208) else 4)
         result = struct.pack("<IB7xI4x", flags, crypt, chip) if op == 20 else b""
         if op == 19:
@@ -271,5 +279,61 @@ with tempfile.TemporaryDirectory() as tmp, patch.dict(
             until(lambda: not w.busy)
             assert calls[-4:] == [208, 16, 17, 19], calls
             assert w.flash_worker.success == (digest == demo.MD5)
+        assert zlib.decompress(written) == test_data
+        raw = bytearray(0x10100)
+        for start in (0, 0x10000):
+            raw[start : start + 2] = bytes([233, 1])
+            raw[start + 12] = 9
+        raw[0x8000:0x8008] = bytes.fromhex("aa50000000000100")
+        watch = SimpleNamespace(
+            DATA=base64.b64encode(zlib.compress(raw)),
+            SIZE=len(raw),
+            SHA256=hashlib.sha256(raw).hexdigest(),
+            MD5=hashlib.md5(raw).digest(),
+        )
+        digest = watch.MD5
+        with patch.object(usb_erase, "stopwatch_image", watch):
+            w.go(0)
+            w.search_edit.setText("Stopwatch")
+            w.load_catalog()
+            w.catalog_list.setCurrentRow(0)
+            w.go(1)
+            until(w.btn_flash.isEnabled)
+            assert w.selected_fw == usb_erase.STOPWATCH
+            save("stopwatch")
+            devices[0]["access"] = False
+            w.auto_scan_ports()
+            until(lambda: not w.usb_device()["access"])
+            calls.clear()
+            w.btn_flash.click()
+            assert w.pending_action and not calls
+            devices[0]["access"] = True
+            w.auto_scan_ports()
+            until(lambda: w.pending_action is None and not w.busy)
+            assert w.flash_worker.success and zlib.decompress(written) == raw
+            w.save_copy.click()
+            until(lambda: w.import_job is None)
+            assert w.section_filter.currentIndex() == 2
+            w.go(1)
+            until(w.btn_flash.isEnabled)
+            path = w.personal.path(w.selected_fw)
+            assert path and path.read_bytes() == raw
+            calls.clear()
+            w.btn_flash.click()
+            until(lambda: not w.busy)
+            assert (
+                w.flash_worker.local == path
+                and w.flash_worker.success
+                and zlib.decompress(written) == raw
+            )
+            path.write_bytes(raw[:-1] + b"x")
+            calls.clear()
+            w.btn_flash.click()
+            until(lambda: not w.busy)
+            assert (
+                not calls
+                and not w.flash_worker.success
+                and w.flash_worker.error == usb_erase.INVALID
+            )
     w.close()
 print("USB selection, permission, monitor, TX/RX and unplug passed")

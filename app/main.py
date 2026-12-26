@@ -3747,9 +3747,9 @@ class MainWindow(QMainWindow):
             entries = [item for item in entries if item.get("id") not in private]
             entries.extend(private.values())
             from app import usb_erase
-            if usb_erase.status_image is not None:
-                entries = [item for item in entries if item.get("id") != usb_erase.DEMO["id"]]
-                entries.insert(0,dict(usb_erase.DEMO))
+            for card, image in reversed(usb_erase.projects()):
+                entries = [item for item in entries if item.get("id") != card["id"]]
+                entries.insert(0,dict(card))
 
         for fw in DANUTZ_FIRMWARES:
             if fw.get("id") not in local_ids:
@@ -3796,9 +3796,9 @@ class MainWindow(QMainWindow):
             private_path = self.personal.path(fw) if IS_ANDROID else None
             bin_path = private_path or os.path.join(FIRMWARE_DIR, catalog_info.local_name(fw))
             local_file = not fw.get("stub") and os.path.isfile(bin_path)
-            if IS_ANDROID and fw == usb_erase.DEMO and usb_erase.status_image is not None:
+            if IS_ANDROID and (bundled := next((img for card,img in usb_erase.projects() if card == fw), None)) is not None:
                 local_file = True
-                item_text += f" · {usb_erase.status_image.SIZE / 1048576:.1f} МБ"
+                item_text += f" · {bundled.SIZE / 1048576:.1f} МБ"
             elif local_file:
                 item_text += f" · {os.path.getsize(bin_path) / (1024 * 1024):.1f} МБ"
             elif fw.get("size"):

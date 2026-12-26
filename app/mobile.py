@@ -1,6 +1,8 @@
 """Touch interface. Catalog data, workers, editor and authorization live in main."""
 
 import os
+import tempfile
+import zlib
 from pathlib import Path
 from app import android_usb, usb_erase
 from app.device_view import board_url
@@ -299,6 +301,7 @@ class Phone:
         self.host_usb = bool(os.getenv("ANDROID_ARGUMENT") or os.getenv("WYNONAHA_USB"))
         self.usb_devices = None
         self.host_error = ""
+        self.pending_action = None
         self.pending_cards = self.settings.setdefault("pending_cards", {})
         self.pending_usb = None
         self.usb_failed = False
@@ -564,6 +567,9 @@ class Phone:
         ]:
             b.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
             v.addWidget(b)
+        self.save_copy = self.button("", self.copy_project)
+        self.save_copy.hide()
+        v.addWidget(self.save_copy)
         self.gallery_layout = QVBoxLayout()
         v.addLayout(self.gallery_layout)
         for key, title, slot in [
@@ -598,6 +604,7 @@ class Phone:
         self.row(l, self.btn_flash, self.btn_erase).setStretch(0, 1)
 
     def leave_mirror(self, index):
+        self.pending_action = None
         worker = getattr(self, "monitor_worker", None)
         if index != 2 and getattr(worker, "mirroring", False):
             worker.set_viewing(True)
@@ -1418,7 +1425,10 @@ class Phone:
             )
         )
         private = bool(self.personal.path(fw))
-        if private or fw == usb_erase.DEMO:
+        project = usb_erase.match(fw, self.personal)
+        self.save_copy.setText(tr("Сохранить в «Мои»", "Save to Mine"))
+        self.save_copy.setVisible(bool(project and not private))
+        if private or project:
             for button in (
                 self.btn_to_draft,
                 self.btn_del_selected,
@@ -1448,13 +1458,22 @@ class Phone:
         )
         self.btn_fav.setIcon(self.stars[self.selected_fw_id in self.favorites])
         self.source.setText(self.firmware_source(fw))
-        if fw == usb_erase.DEMO:
+        if project == usb_erase.STOPWATCH:
+            self.source.setText(
+                tr(
+                    "Секундомер в «Логах». BOOT — старт или пауза. Удерживайте 1 с для сброса.",
+                    "Stopwatch in Logs. Tap BOOT to start or pause. Hold for 1 s to reset.",
+                )
+            )
+        elif project == usb_erase.DEMO:
             self.source.setText(
                 tr(
                     "Встроенная диагностика · время работы и свободная память в «Логах».",
                     "Built-in diagnostics · uptime and free RAM in Logs.",
                 )
             )
+        if project and private:
+            self.source.setText(project["name"] + " · " + self.source.text())
         if not self.busy:
             self.status_label.hide()
         if current.toolTip() and self.selected_port:
@@ -1603,6 +1622,20 @@ class Phone:
                 self.usb_failed = False
         self.update_flash_button()
         d = self.usb_device()
+        if self.pending_action:
+            device, fw, project = self.pending_action
+            if (
+                not d
+                or d["id"] != device
+                or fw != self.selected_fw
+                or not self.permission_timer.isActive()
+                or self.tabs.currentIndex() != 1
+            ):
+                self.pending_action = None
+            elif d["access"]:
+                self.pending_action = None
+                self.usb_action(project)
+                return
         if not d or self.pending_usb != d["id"] or not self.permission_timer.isActive():
             self.pending_usb = None
         elif d["access"] and not self.monitor_worker:
@@ -1652,7 +1685,7 @@ class Phone:
         self.monitor_status.setText(message)
         erase = usb_erase.supported(d)
         self.btn_erase.setEnabled(erase and not self.busy)
-        demo = self.selected_fw == usb_erase.DEMO and usb_erase.status_image is not None
+        demo = bool(usb_erase.match(self.selected_fw, self.personal))
         self.btn_flash.setEnabled(erase and demo and not self.busy)
         self.chip_label.setText(
             android_usb.label(d)
@@ -1662,8 +1695,8 @@ class Phone:
                     tr("ESP32-S3 · режим BOOT", "ESP32-S3 · BOOT mode")
                     if demo
                     else tr(
-                        "Запись только для USB Status · стирание ESP32-S3",
-                        "Flash USB Status only · erase ESP32-S3",
+                        "Запись этого BIN не поддерживается",
+                        "This BIN is not supported for writing",
                     )
                 )
                 if erase
@@ -1803,6 +1836,7 @@ class Phone:
             self.btn_to_draft,
         ]:
             b.setEnabled(False)
+        self.save_copy.setEnabled(False)
         self.btn_fav.setEnabled(False)
         old = getattr(self, "flash_worker", None)
         try:
@@ -1828,6 +1862,7 @@ class Phone:
             self.btn_to_draft,
         ]:
             b.setEnabled(True)
+        self.save_copy.setEnabled(True)
         self.btn_fav.setEnabled(True)
         self.btn_flash.setStyleSheet("")
         self.btn_flash.setText(self.text_for("Прошить", "Flash"))
@@ -1837,11 +1872,9 @@ class Phone:
 
     def do_flash(self):
         if self.host_usb:
-            if (
-                self.selected_fw == usb_erase.DEMO
-                and usb_erase.status_image is not None
-            ):
-                self.usb_action(True)
+            project = usb_erase.match(self.selected_fw, self.personal)
+            if project:
+                self.usb_action(project)
             return
         self.operation(super().do_flash)
 
@@ -1849,62 +1882,63 @@ class Phone:
         if not self.host_usb:
             self.operation(super().do_erase)
             return
-        self.usb_action(False)
+        self.usb_action(None)
 
-    def usb_action(self, install):
+    def usb_action(self, project):
+        self.pending_action = None
+        fw = self.selected_fw
         d = self.usb_device()
-        if self.busy or not usb_erase.supported(d):
+        if self.busy or self.import_job or not usb_erase.supported(d):
             return
         if not d["access"]:
             self.pending_usb = None
             try:
                 android_usb.request_access(d["id"])
-                text = self.text_for(
-                    "Разрешите USB и повторите действие.",
-                    "Allow USB and retry.",
-                )
+                self.pending_action = (d["id"], fw, project)
+                self.permission_timer.start(30000)
+                text = self.text_for("Разрешите доступ к USB.", "Allow USB access.")
             except OSError:
                 text = self.text_for("Нет доступа к USB", "USB access denied")
             self.status_label.setText(text)
             self.status_label.show()
             return
         if (
-            self.confirm_board_action(usb_erase.DEMO if install else None)
-            != QMessageBox.Yes
+            self.confirm_board_action(project) != QMessageBox.Yes
             or self.usb_device() != d
+            or self.selected_fw != fw
         ):
             return
-        self.operation(lambda: self.start_usb_erase(d["id"], install))
+        local = self.personal.path(fw) if project else None
+        self.operation(lambda: self.start_usb_erase(d["id"], project, local))
 
-    def start_usb_erase(self, device, install):
+    def start_usb_erase(self, device, project, local):
         self.pending_usb = None
         self.stop_monitor()
         self.flash_log.clear()
-        self.flash_worker = usb_erase.S3Erase(device, install)
+        self.flash_worker = usb_erase.S3Erase(device, project, local)
         self.flash_worker.stage.connect(self.erase_stage)
         self.flash_worker.finished.connect(self.finish_usb_erase)
         self.flash_worker.start()
 
     def erase_stage(self, stage):
         self.status_label.setText(
-            stage
-            if stage.startswith("USB Status")
-            else self.text_for("Стирание…", stage)
+            stage if stage.startswith("Wynonaha") else self.text_for("Стирание…", stage)
         )
 
     def finish_usb_erase(self):
         job = self.flash_worker
         self.on_erase_done(job.success)
-        if job.success and job.install_status:
+        if job.success and job.project:
             self.status_label.setText(
                 self.text_for(
-                    "USB Status проверен. Нажмите RESET и откройте «Логи».",
-                    "USB Status verified. Press RESET and open Logs.",
+                    "Запись проверена. Нажмите RESET и откройте «Логи».",
+                    "Write verified. Press RESET and open Logs.",
                 )
             )
         if not job.success:
             messages = {
-                usb_erase.WRITE_FAILED: "Запись USB Status не подтверждена. Проверьте питание и повторите в BOOT.",
+                usb_erase.INVALID: "Файл не прошёл проверку. Память не стёрта.",
+                usb_erase.WRITE_FAILED: "Запись не подтверждена. Проверьте питание и повторите в BOOT.",
                 usb_erase.BOOT: "Зажмите BOOT, нажмите RESET, отпустите BOOT и переподключите USB.",
                 usb_erase.REFUSED: "Нужна ESP32-S3 без защиты в режиме загрузчика. Стирание отменено.",
                 usb_erase.UNKNOWN: "Стирание не подтверждено. Проверьте USB и питание платы.",
@@ -2022,7 +2056,35 @@ class Phone:
         )
         if not ok or not name.strip():
             return
-        job = personal.ImportJob(self.personal.root, url, name.strip()[:80])
+        self.begin_copy(url, name.strip()[:80])
+
+    def copy_project(self):
+        if (
+            self.busy
+            or self.import_job
+            or self.selected_fw not in [card for card, _ in usb_erase.projects()]
+        ):
+            return
+        try:
+            _, data = usb_erase.verified(self.selected_fw)
+            folder = tempfile.TemporaryDirectory()
+            path = Path(folder.name) / "project.bin"
+            path.write_bytes(data)
+            self.begin_copy(
+                QUrl.fromLocalFile(str(path)), self.selected_fw["name"], folder
+            )
+        except (OSError, ValueError, zlib.error):
+            QMessageBox.warning(
+                self,
+                "BIN",
+                self.text_for("Не удалось сохранить копию.", "Could not save copy."),
+            )
+
+    def begin_copy(self, url, name, folder=None):
+        tr = self.text_for
+        self.copy_folder = folder
+        self.save_copy.setEnabled(False)
+        job = personal.ImportJob(self.personal.root, url, name)
         self.import_job = job
         self.add_bin.setEnabled(False)
         self.add_bin.setText(tr("Сохранение…", "Saving…"))
@@ -2032,6 +2094,11 @@ class Phone:
     def import_finished(self):
         job = self.import_job
         self.import_job = None
+        if self.copy_folder:
+            self.copy_folder.cleanup()
+            self.copy_folder = None
+            self.go(0)
+        self.save_copy.setEnabled(True)
         self.add_bin.setEnabled(True)
         self.add_bin.setText(self.text_for("+  Добавить BIN", "+  Add BIN"))
         job.deleteLater()

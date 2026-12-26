@@ -1,4 +1,4 @@
-"""Erase or install the bundled USB Status example on an unprotected ESP32-S3 in manual ROM download mode.
+"""Erase or install a bundled project on an unprotected ESP32-S3 in manual ROM download mode.
 Espressif serial protocol: docs.espressif.com/projects/esptool/en/latest/esp32s3/advanced-topics/serial-protocol.html
 """
 
@@ -19,6 +19,11 @@ try:
 except ImportError:
     status_image = None
 
+try:
+    from app import stopwatch_image
+except ImportError:
+    stopwatch_image = None
+
 DEMO = {
     "id": "wynonaha-usb-status-s3",
     "chip": "ESP32-S3",
@@ -29,7 +34,49 @@ DEMO = {
     "form_factor": "DevKitC-1",
     "description": "ESP32-S3 DevKitC-1 · USB CDC · 115200",
 }
-WRITE_FAILED = "USB Status not verified. Check power and try BOOT again."
+STOPWATCH = dict(DEMO, id="wynonaha-stopwatch-s3", name="Wynonaha Stopwatch")
+INVALID = "File verification failed. Nothing erased."
+WRITE_FAILED = "Write not verified. Check power and try BOOT again."
+
+
+def projects():
+    return [
+        (card, image)
+        for card, image in ((DEMO, status_image), (STOPWATCH, stopwatch_image))
+        if image is not None
+    ]
+
+
+def match(fw, library):
+    if not fw:
+        return None
+    local = library.path(fw)
+    for card, image in projects():
+        if fw == card or (
+            local
+            and fw.get("sha256") == image.SHA256
+            and fw.get("size") == image.SIZE
+            and fw.get("merged")
+            and fw.get("chip") == "ESP32-S3"
+        ):
+            return card
+    return None
+
+
+def verified(card, local=None):
+    image = next((image for project, image in projects() if project == card), None)
+    if image is None:
+        raise ValueError("project")
+    if local is None:
+        data = zlib.decompress(base64.b64decode(image.DATA, validate=True))
+    else:
+        with local.open("rb") as source:
+            data = source.read(image.SIZE + 1)
+    if len(data) != image.SIZE or hashlib.sha256(data).hexdigest() != image.SHA256:
+        raise ValueError("image")
+    return image, data
+
+
 BOOT = "Hold BOOT, tap RESET, release BOOT and reconnect USB."
 REFUSED = "Expected an unprotected ESP32-S3 in ROM mode. Erase cancelled."
 UNKNOWN = "Erase not confirmed. Check USB and board power."
@@ -52,10 +99,11 @@ class S3Erase(QThread):
     error = BOOT
     success = False
 
-    def __init__(self, device, install_status=False):
+    def __init__(self, device, project=None, local=None):
         super().__init__()
         self.device = device
-        self.install_status = install_status
+        self.project = project
+        self.local = local
         self.buffer = bytearray()
 
     def run(self):
@@ -78,15 +126,10 @@ class S3Erase(QThread):
             raise ValueError("stub")
         stub = json.loads(raw)
         self.s = s
-        if self.install_status:
-            self.error = WRITE_FAILED
-            compressed = base64.b64decode(status_image.DATA, validate=True)
-            plain = zlib.decompress(compressed)
-            if (
-                len(plain) != status_image.SIZE
-                or hashlib.sha256(plain).hexdigest() != status_image.SHA256
-            ):
-                raise ValueError("USB Status")
+        if self.project is not None:
+            self.error = INVALID
+            image, plain = verified(self.project, self.local)
+            compressed = zlib.compress(plain, 6)
             self.error = BOOT
         self.command(8, b"\x07\x07\x12\x20" + b"U" * 32)
         self.error = REFUSED
@@ -118,12 +161,13 @@ class S3Erase(QThread):
         self.error = UNKNOWN
         self.stage.emit("Erasing…")
         self.command(0xD0, timeout=120)
-        if self.install_status:
+        if self.project is not None:
             self.error = WRITE_FAILED
-            self.stage.emit("USB Status")
+            title = self.project["name"]
+            self.stage.emit(title)
             count = (len(compressed) + 4095) // 4096
             self.command(
-                0x10, struct.pack("<4I", status_image.SIZE, count, 4096, 0), timeout=10
+                0x10, struct.pack("<4I", image.SIZE, count, 4096, 0), timeout=10
             )
             for seq in range(count):
                 chunk = compressed[4096 * seq : 4096 * (seq + 1)]
@@ -133,11 +177,11 @@ class S3Erase(QThread):
                     reduce(operator.xor, chunk, 0xEF),
                     timeout=10,
                 )
-                self.stage.emit(f"USB Status · {(seq+1)*100//count}%")
+                self.stage.emit(f"{title} · {(seq+1)*100//count}%")
             digest = self.command(
-                0x13, struct.pack("<4I", 0, status_image.SIZE, 0, 0), timeout=20
+                0x13, struct.pack("<4I", 0, image.SIZE, 0, 0), timeout=20
             )
-            if digest != status_image.MD5:
+            if digest != image.MD5:
                 raise ValueError("verification")
 
     def command(self, op, data=b"", checksum=0, timeout=3):

@@ -165,3 +165,15 @@ UR.update(
         "Allow USB and retry.": "USB کی اجازت دیں اور دوبارہ کوشش کریں۔",
     }
 )
+UR.update(
+    {
+        "Save to Mine": "میری فہرست میں محفوظ کریں",
+        "Stopwatch in Logs. Tap BOOT to start or pause. Hold for 1 s to reset.": "لاگز میں اسٹاپ واچ۔ شروع یا روکنے کے لیے BOOT دبائیں۔ دوبارہ صفر کرنے کے لیے ایک سیکنڈ دبائیں۔",
+        "This BIN is not supported for writing": "یہ BIN نہیں لکھا جا سکتا۔",
+        "File verification failed. Nothing erased.": "فائل کی تصدیق ناکام ہوئی۔ کچھ نہیں مٹایا گیا۔",
+        "Write verified. Press RESET and open Logs.": "لکھنے کی تصدیق ہوگئی۔ RESET دبائیں اور لاگز کھولیں۔",
+        "Write not verified. Check power and try BOOT again.": "لکھنے کی تصدیق نہیں ہوئی۔ بجلی چیک کریں اور BOOT دوبارہ آزمائیں۔",
+        "Allow USB access.": "USB تک رسائی کی اجازت دیں۔",
+        "Could not save copy.": "نقل محفوظ نہیں ہو سکی۔",
+    }
+)
