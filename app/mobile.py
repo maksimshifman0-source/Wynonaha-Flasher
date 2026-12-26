@@ -2,7 +2,7 @@
 
 import os
 from pathlib import Path
-from app import android_usb
+from app import android_usb, usb_erase
 from app.device_view import board_url
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QScroller
@@ -342,6 +342,7 @@ class Phone:
             self.nav.append(b)
         root.addWidget(self.bar)
         self.tabs.currentChanged.connect(self.on_tab_changed)
+        self.tabs.currentChanged.connect(self.leave_mirror)
         self.go(0)
         self.set_theme(self.theme_name)
         self.apply_language()
@@ -595,6 +596,11 @@ class Phone:
         self.btn_erase = self.button("", self.do_erase, "danger")
         self.row(l, self.btn_flash, self.btn_erase).setStretch(0, 1)
 
+    def leave_mirror(self, index):
+        worker = getattr(self, "monitor_worker", None)
+        if index != 2 and getattr(worker, "mirroring", False):
+            worker.set_viewing(True)
+
     def monitor_mode(self, index):
         for i, b in enumerate(self.monitor_modes):
             b.setChecked(i == index)
@@ -603,7 +609,8 @@ class Phone:
         self.display.setVisible(index == 1)
         self.frame_info.setVisible(index == 1)
         self.frame_info.clear()
-        self.view_controls.setVisible(index == 1)
+        self.mirror_button.setVisible(index == 1)
+        self.view_controls.hide()
         self.view_controls.setEnabled(False)
         self.log_box.setVisible(index == 2)
         self.display.clear()
@@ -618,6 +625,15 @@ class Phone:
             self.display_timer.stop()
         self.fit_controls()
 
+    def toggle_mirror(self):
+        worker = self.monitor_worker
+        if not worker or not worker.connected or not worker.viewing:
+            return
+        start = not worker.mirroring
+        worker.set_viewing(True)
+        worker.mirroring = start
+        self.show_frame()
+
     def frame_hint(self):
         tr = self.text_for
         worker = getattr(self, "monitor_worker", None)
@@ -625,6 +641,11 @@ class Phone:
             return tr(
                 "Подключите плату по USB для просмотра экрана.",
                 "Connect the board via USB to view its screen.",
+            )
+        if worker.mirroring:
+            return tr(
+                "Ожидание экрана Bruce. Нужна поддержка display в прошивке.",
+                "Waiting for Bruce screen. Firmware must support display.",
             )
         if not worker.received:
             return tr("Порт открыт. Данных пока нет.", "Port open. No data yet.")
@@ -650,6 +671,15 @@ class Phone:
         active = bool(worker and getattr(worker, "connected", False))
         image = worker.frame if active else None
         ready = active and worker.board_ready()
+        mirror = active and worker.mirroring
+        self.mirror_button.setEnabled(active)
+        self.mirror_button.setVisible(not ready)
+        self.mirror_button.setText(
+            self.text_for("Остановить просмотр", "Stop mirror")
+            if mirror
+            else self.text_for("Показать экран Bruce", "View Bruce screen")
+        )
+        self.view_controls.setVisible(ready)
         self.view_controls.setEnabled(ready)
         if image is None:
             self.last_frame = None
@@ -807,6 +837,10 @@ class Phone:
         self.frame_info.setAlignment(Qt.AlignCenter)
         self.frame_info.hide()
         l.addWidget(self.frame_info)
+        self.mirror_button = self.button("", self.toggle_mirror, "primary")
+        self.mirror_button.hide()
+        self.mirror_button.setEnabled(False)
+        l.addWidget(self.mirror_button)
         self.view_controls = QWidget()
         self.pad = QGridLayout(self.view_controls)
         self.pad.setContentsMargins(0, 0, 0, 0)
@@ -1345,6 +1379,7 @@ class Phone:
         self.btn_del_user.setText(
             tr("Удалить копию", "Remove copy") if private else "Удалить сборку"
         )
+        self.btn_del_user.setEnabled(not self.busy)
         self.btn_del_user.setVisible(
             private or (self.is_dev and bool(fw.get("custom")))
         )
@@ -1550,11 +1585,17 @@ class Phone:
         else:
             message = tr("USB доступен", "USB available")
         self.monitor_status.setText(message)
+        erase = usb_erase.supported(d)
+        self.btn_erase.setEnabled(erase and not self.busy)
         self.chip_label.setText(
-            (
-                android_usb.label(d)
-                + " · "
-                + tr("Запись и стирание недоступны", "Writing and erasing unavailable")
+            android_usb.label(d)
+            + " · "
+            + (
+                tr("Стирание ESP32-S3 · режим BOOT", "ESP32-S3 erase · BOOT mode")
+                if erase
+                else tr(
+                    "Запись и стирание недоступны", "Writing and erasing unavailable"
+                )
             )
             if d
             else message
@@ -1724,7 +1765,53 @@ class Phone:
         self.operation(super().do_flash)
 
     def do_erase(self):
-        self.operation(super().do_erase)
+        if not self.host_usb:
+            self.operation(super().do_erase)
+            return
+        d = self.usb_device()
+        if self.busy or not usb_erase.supported(d):
+            return
+        if not d["access"]:
+            self.pending_usb = None
+            try:
+                android_usb.request_access(d["id"])
+                text = self.text_for(
+                    "Разрешите USB и снова нажмите «Стереть».",
+                    "Allow USB and tap Erase again.",
+                )
+            except OSError:
+                text = self.text_for("Нет доступа к USB", "USB access denied")
+            self.status_label.setText(text)
+            self.status_label.show()
+            return
+        if self.confirm_board_action(None) != QMessageBox.Yes or self.usb_device() != d:
+            return
+        self.operation(self.start_usb_erase)
+
+    def start_usb_erase(self):
+        self.pending_usb = None
+        self.stop_monitor()
+        self.flash_log.clear()
+        self.flash_worker = usb_erase.S3Erase(self.usb_device()["id"])
+        self.flash_worker.stage.connect(self.erase_stage)
+        self.flash_worker.finished.connect(self.finish_usb_erase)
+        self.flash_worker.start()
+
+    def erase_stage(self, stage):
+        self.status_label.setText(self.text_for("Стирание…", stage))
+
+    def finish_usb_erase(self):
+        job = self.flash_worker
+        self.on_erase_done(job.success)
+        if not job.success:
+            messages = {
+                usb_erase.BOOT: "Зажмите BOOT, нажмите RESET, отпустите BOOT и переподключите USB.",
+                usb_erase.REFUSED: "Нужна ESP32-S3 без защиты в режиме загрузчика. Стирание отменено.",
+                usb_erase.UNKNOWN: "Стирание не подтверждено. Проверьте USB и питание платы.",
+            }
+            self.status_label.setText(self.text_for(messages[job.error], job.error))
+        self.flash_log.append(self.status_label.text())
+        self.unlock()
 
     def test_draft(self):
         if self.is_dev:
@@ -1740,6 +1827,15 @@ class Phone:
         target = f"{fw.get('name')} · {fw.get('chip')}\n" if fw else ""
         message = (
             target
+            + (
+                tr(
+                    "Удерживая BOOT, нажмите RESET и отпустите BOOT. Восстановление прошивки с телефона недоступно.",
+                    "Hold BOOT, tap RESET and release BOOT. This app cannot reinstall firmware.",
+                )
+                + "\n"
+                if self.host_usb and not fw
+                else ""
+            )
             + self.chip_label.text()
             + "\n"
             + tr("Все данные на плате будут удалены.", "All board data will be erased.")
@@ -1887,7 +1983,9 @@ class Phone:
             tr(
                 "Удалить копию из приложения? Исходный файл останется.",
                 "Remove the app copy? The original file will remain.",
-            ),
+            )
+            + "\n"
+            + str(fw["name"]),
             QMessageBox.Yes | QMessageBox.No,
             QMessageBox.No,
         )

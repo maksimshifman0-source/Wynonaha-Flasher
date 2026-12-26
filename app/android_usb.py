@@ -1,5 +1,6 @@
 """Android USB host client. USB device IDs are not operating system tty paths."""
 
+from app.serial_display import Canvas
 from app.device_view import Frames, decode
 from app.board_status import DisplayStream, KEYS, PREFIX
 from time import monotonic
@@ -82,6 +83,7 @@ class Monitor(QThread):
         self.connected = False
 
     def set_viewing(self, enabled):
+        self.mirroring = False
         self.received = 0
         self.text_stream = False
         self.frame_count = 0
@@ -127,16 +129,35 @@ class Monitor(QThread):
                 self.opened.emit()
                 pending = b""
                 frames = None
+                canvas = None
                 while self.running:
-                    try:
-                        data = self.messages.get_nowait()
-                    except queue.Empty:
-                        data = b""
+                    if self.mirroring and canvas is None:
+                        canvas = Canvas()
+                        data = b"display start\n"
+                    elif canvas is not None and not self.mirroring:
+                        canvas = None
+                        data = b"display stop\n"
+                    else:
+                        data = None
+                    if data is None:
+                        try:
+                            data = self.messages.get_nowait()
+                        except queue.Empty:
+                            data = b""
                     s.sendall(struct.pack(">I", len(data)) + data)
                     (n,) = struct.unpack(">I", read_exact(s, 4))
                     if n > 16384:
                         raise OSError("USB block too large")
                     chunk = read_exact(s, n)
+                    if canvas is not None:
+                        pending, frames = b"", None
+                        image = canvas.feed(chunk)
+                        if self.mirroring:
+                            self.received += n
+                            if image is not None:
+                                self.frame = image
+                                self.frame_count = canvas.count
+                        continue
                     if self.viewing:
                         pending = b""
                         if frames is None:
@@ -172,6 +193,9 @@ class Monitor(QThread):
                     ):
                         self.new_line.emit(pending.decode("utf8", "replace"))
                         pending = b""
+                if canvas is not None:
+                    stop = b"display stop\n"
+                    s.sendall(struct.pack(">I", len(stop)) + stop)
         except OSError:
             pass
         finally:

@@ -13,7 +13,8 @@ import tempfile
 os.environ["WYNONAHA_PHONE_PREVIEW"] = "1"
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from PySide6.QtWidgets import QApplication, QFileDialog
+from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox
+from app import usb_erase
 from PySide6.QtCore import QUrl
 from PySide6.QtTest import QTest
 from app import android_usb as usb, main
@@ -162,6 +163,24 @@ with tempfile.TemporaryDirectory() as tmp, patch.dict(
     w.monitor_worker.board_seen -= 3
     until(lambda: not w.view_controls.isEnabled())
     w.monitor_modes[2].click()
+    w.monitor_modes[1].click()
+    until(lambda: w.mirror_button.isEnabled() and w.mirror_button.isVisible())
+    w.mirror_button.click()
+    until(lambda: messages[-1] == b"display start\n")
+    chunks.extend(
+        [
+            b"log\xaa\x00\xaa",
+            bytes([8, 99, 1, 64, 0, 172, 1, 170, 6, 0, 0, 0, 1]),
+            bytes([170, 13, 2, 0, 1, 0, 2, 0, 5, 0, 5, 248, 0]),
+        ]
+    )
+    until(
+        lambda: w.last_frame is not None and w.last_frame.pixelColor(1, 2).red() == 255
+    )
+    assert w.last_frame.width() == 320 and w.last_frame.height() == 172
+    assert not w.view_controls.isVisible()
+    w.monitor_modes[2].click()
+    until(lambda: messages[-1] == b"display stop\n")
     chunks.append(b"returned\n")
     until(lambda: "returned" in w.monitor_log.toPlainText())
     bar = w.monitor_log.verticalScrollBar()
@@ -184,5 +203,46 @@ with tempfile.TemporaryDirectory() as tmp, patch.dict(
     devices.clear()
     w.auto_scan_ports()
     until(lambda: not w.monitor_worker and not w.connect_button.isEnabled())
+    devices.append(
+        dict(id=42, vid=0x303A, pid=0x1001, access=True, driver="CdcAcmSerialDriver")
+    )
+    w.auto_scan_ports()
+    until(w.btn_erase.isEnabled)
+    with patch.object(QMessageBox, "question", return_value=QMessageBox.No):
+        w.btn_erase.click()
+    assert not w.busy and not w.btn_flash.isEnabled()
+    calls = []
+
+    def rom(s, data):
+        op = data[2]
+        calls.append(op)
+        status = bytes(2 if op == 208 else 4)
+        result = struct.pack("<IB7xI4x", flags, crypt, chip) if op == 20 else b""
+        if op == 208 and disconnect:
+            raise OSError()
+        reply = struct.pack("<BBHI", 1, op, len(result + status), 0) + result + status
+        return b"\xc0" + reply + b"\xc0" + (b"\xc0OHAI\xc0" if op == 6 else b"")
+
+    for chip, flags, crypt, disconnect in [
+        (5, 0, 0, False),
+        (9, 1, 0, False),
+        (9, 0, 1, False),
+        (9, 0, 0, True),
+        (9, 0, 0, False),
+    ]:
+        calls.clear()
+        with patch.object(
+            QMessageBox, "question", return_value=QMessageBox.Yes
+        ), patch.object(usb_erase, "exchange", side_effect=rom):
+            w.btn_erase.click()
+            until(lambda: not w.busy)
+        if chip != 9 or flags or crypt:
+            assert calls == [8, 20] and not w.flash_worker.success
+        else:
+            assert calls[-2:] == [6, 208] and w.flash_worker.success != disconnect, (
+                calls,
+                w.flash_worker.error,
+                disconnect,
+            )
     w.close()
 print("USB selection, permission, monitor, TX/RX and unplug passed")

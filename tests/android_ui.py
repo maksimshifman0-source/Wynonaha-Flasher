@@ -186,6 +186,7 @@ with tempfile.TemporaryDirectory() as tmp, patch.object(
     check_order(*w.monitor_modes)
     check_order(w.port_combo, w.baud)
     w.monitor_modes[1].click()
+    w.pad.setGeometry(w.display.rect())
     check_order(w.pad_buttons["LEFT"], w.pad_buttons["OK"], w.pad_buttons["RIGHT"])
     capture("urdu-monitor")
     w.go(3)

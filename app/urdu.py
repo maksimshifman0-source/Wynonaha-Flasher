@@ -139,3 +139,18 @@ UR = {
     "Companion": "ساتھی",
     "Media station": "میڈیا اسٹیشن",
 }
+
+UR.update(
+    {
+        "ESP32-S3 erase · BOOT mode": "ESP32-S3 مٹائیں · BOOT موڈ",
+        "Allow USB and tap Erase again.": "USB کی اجازت دیں اور دوبارہ مٹائیں دبائیں۔",
+        "Erasing…": "مٹایا جا رہا ہے…",
+        "Hold BOOT, tap RESET, release BOOT and reconnect USB.": "BOOT دبا کر RESET دبائیں، BOOT چھوڑیں اور USB دوبارہ جوڑیں۔",
+        "Expected an unprotected ESP32-S3 in ROM mode. Erase cancelled.": "غیر محفوظ ESP32-S3 کو ROM موڈ میں ہونا چاہیے۔ مٹانا منسوخ ہوا۔",
+        "Erase not confirmed. Check USB and board power.": "مٹانے کی تصدیق نہیں ہوئی۔ USB اور بجلی چیک کریں۔",
+        "Hold BOOT, tap RESET and release BOOT. This app cannot reinstall firmware.": "BOOT تھام کر RESET دبائیں اور BOOT چھوڑ دیں۔ اس ایپ سے فرم ویئر دوبارہ انسٹال نہیں ہو سکتا۔",
+        "View Bruce screen": "Bruce اسکرین دیکھیں",
+        "Stop mirror": "دیکھنا بند کریں",
+        "Waiting for Bruce screen. Firmware must support display.": "Bruce اسکرین کا انتظار ہے۔ فرم ویئر میں display کی سہولت ضروری ہے۔",
+    }
+)
