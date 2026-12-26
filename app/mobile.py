@@ -288,6 +288,9 @@ class Phone:
         return layout
 
     def build_phone(self):
+        # Keep controls in the same order even on an RTL system. Qt shapes
+        # Urdu text using Unicode bidi rules independently of widget layout.
+        self.setLayoutDirection(Qt.LeftToRight)
         self.busy = False
         self.back_origin = None
         self.personal = personal.Library(personal.data_root())
@@ -994,7 +997,6 @@ class Phone:
         self._btn_en.setChecked(self.lang == "en")
         self._btn_ur.setChecked(self.lang == "ur")
         self.input_field.setFixedHeight(60 if self.lang == "ur" else 48)
-        self.setLayoutDirection(Qt.RightToLeft if self.lang == "ur" else Qt.LeftToRight)
         if self.is_dev:
             self.drafts_link.setText(tr("Управление каталогом", "Drafts"))
             self.builder_link.setText(tr("Конструктор", "Builder"))
@@ -1010,9 +1012,7 @@ class Phone:
             )
         )
         self.update_flash_button()
-        self.heading.setAlignment(
-            Qt.AlignVCenter | (Qt.AlignRight if self.lang == "ur" else Qt.AlignLeft)
-        )
+        self.heading.setAlignment(Qt.AlignVCenter | Qt.AlignLeft)
 
     def localize_filters(self):
         choices = {

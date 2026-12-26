@@ -16,6 +16,7 @@ from PySide6.QtGui import QInputDevice
 from PySide6.QtWidgets import QApplication, QInputDialog
 from PySide6.QtTest import QTest
 from app import main
+from app.urdu import UR
 
 app = QApplication([])
 
@@ -163,12 +164,30 @@ with tempfile.TemporaryDirectory() as tmp, patch.object(
         w.back.click()
     w.go(3)
     w._btn_ur.click()
-    assert w.lang == "ur" and w.isRightToLeft()
+
+    def check_order(*controls):
+        app.processEvents()
+        positions = [control.x() for control in controls]
+        assert all(a < b for a, b in zip(positions, positions[1:])), positions
+
+    assert w.lang == "ur" and w.isLeftToRight()
+    assert w.settings_title.text() == UR["Settings"]
+    check_order(*w.nav)
+    check_order(w._b_light, w._b_dark)
+    check_order(w._btn_ru, w._btn_en, w._btn_ur)
     assert json.loads(Path(main.SETTINGS_FILE).read_text())["lang"] == "ur"
     capture("urdu-settings")
     w.go(0)
     assert catalog.count() == 122
+    check_order(w.brand, w.heading, w.catalog_caption)
+    check_order(*w.segments)
     capture("urdu-catalog")
+    w.go(2)
+    check_order(*w.monitor_modes)
+    check_order(w.port_combo, w.baud)
+    w.monitor_modes[1].click()
+    check_order(w.pad_buttons["LEFT"], w.pad_buttons["OK"], w.pad_buttons["RIGHT"])
+    capture("urdu-monitor")
     w.go(3)
     w._btn_en.click()
     w.go(0)
@@ -229,5 +248,14 @@ with tempfile.TemporaryDirectory() as tmp, patch.object(
     w.close()
     w = main.MainWindow()
     assert len(w.favorites) == 1 and w.theme_name == "dark" and not w.is_dev
+    w.set_language("ur")
+    w.close()
+    app.setLayoutDirection(Qt.RightToLeft)
+    w = main.MainWindow()
+    w.show()
+    w.go(3)
+    assert w.lang == "ur" and w.isLeftToRight()
+    check_order(*w.nav)
+    check_order(w._btn_ru, w._btn_en, w._btn_ur)
     w.close()
 print("Android UI checks passed")
