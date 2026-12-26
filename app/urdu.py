@@ -1,6 +1,16 @@
 """Urdu strings for the Android interface. Model and protocol names stay unchanged."""
 
 UR = {
+    "USB Host unavailable": "USB ہوسٹ دستیاب نہیں",
+    "USB scan failed": "USB کی تلاش ناکام رہی",
+    "No USB device. Check OTG and the data cable.": "USB آلہ نہیں ملا۔ OTG اور ڈیٹا کیبل چیک کریں۔",
+    "USB detected. No serial driver.": "USB مل گیا، سیریل ڈرائیور دستیاب نہیں۔",
+    "Tap Connect and allow USB access.": "کنیکٹ دبائیں اور USB تک رسائی کی اجازت دیں۔",
+    "Cannot open port. Reconnect device.": "پورٹ نہیں کھل سکی۔ آلہ دوبارہ جوڑیں۔",
+    "Connected": "منسلک",
+    "Connecting…": "رابطہ ہو رہا ہے…",
+    "USB available": "USB دستیاب ہے",
+    "Monitor only": "صرف مانیٹر",
     "+  Add BIN": "+  BIN شامل کریں",
     "Private files stay on this device. Uninstalling the app removes the copies.": "ذاتی فائلیں صرف اس آلے پر محفوظ ہیں۔ ایپ ہٹانے سے نقول بھی حذف ہو جائیں گی۔",
     "File saved. Flashing at offset 0 requires a merged ESP32 image with a bootloader and partition table.": "فائل محفوظ ہے۔ فلیش کے لیے بوٹ لوڈر اور پارٹیشن ٹیبل کے ساتھ مکمل ESP32 امیج درکار ہے۔",

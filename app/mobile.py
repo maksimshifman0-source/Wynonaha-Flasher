@@ -1,8 +1,11 @@
 """Touch interface. Catalog data, workers, editor and authorization live in main."""
 
+import os
+from pathlib import Path
+from app import android_usb
 from functools import lru_cache
 from PySide6.QtWidgets import QInputDialog
-from PySide6.QtGui import QImageReader
+from PySide6.QtGui import QImageReader, QPainterPath
 from app import catalog_info, personal
 from PySide6.QtWidgets import QFileDialog
 from PySide6.QtCore import QFileInfo, QUrl
@@ -82,7 +85,6 @@ def icon(key, color, solid=False):
             [(3, 17), (13, 17)],
             [(17, 17), (21, 17)],
         ],
-        "brand": [[(2, 5), (7, 19), (12, 8), (17, 19), (22, 5)]],
         "search": [[(16, 16), (21, 21)]],
         "bolt": [[(14, 2), (4, 14), (11, 14), (10, 22), (20, 10), (13, 10), (14, 2)]],
         "send": [[(3, 3), (22, 12), (3, 21), (6, 12), (3, 3)], [(6, 12), (14, 12)]],
@@ -288,7 +290,18 @@ class Phone:
         self.personal = personal.Library(personal.data_root())
         self.import_job = None
         self.available = False
-        self.monitor_enabled = True
+        self.host_usb = bool(os.getenv("ANDROID_ARGUMENT") or os.getenv("WYNONAHA_USB"))
+        self.usb_devices = None
+        self.host_error = ""
+        self.pending_usb = None
+        self.usb_failed = False
+        self.permission_timer = QTimer(self)
+        self.permission_timer.setSingleShot(True)
+        self.usb_scan = android_usb.Scan(self)
+        self.usb_scan.result.connect(self.scan_result)
+        if self.host_usb:
+            self.selected_port = None
+        self.monitor_enabled = not self.host_usb
         self.nav = []
         self.central = QWidget()
         self.setCentralWidget(self.central)
@@ -819,7 +832,20 @@ class Phone:
         QScrollBar::handle:vertical {background:%(border)s;border-radius:2px;}
         QScrollBar::add-line:vertical,QScrollBar::sub-line:vertical {height:0;}
         """ % dict(t, error="#ff9e97" if dark else "#a32728"))
-        self.brand.setPixmap(icon("brand", t["nav_active_fg"]).pixmap(28))
+        logo = QPixmap(str(Path(__file__).with_name("icon.png")))
+        ratio = self.brand.devicePixelRatioF()
+        mark = QPixmap(round(44 * ratio), round(44 * ratio))
+        mark.setDevicePixelRatio(ratio)
+        mark.fill(Qt.transparent)
+        painter = QPainter(mark)
+        painter.setRenderHints(QPainter.Antialiasing | QPainter.SmoothPixmapTransform)
+        clip = QPainterPath()
+        clip.addRoundedRect(0, 0, 44, 44, 13, 13)
+        painter.setClipPath(clip)
+        painter.drawPixmap(QRect(0, 0, 44, 44), logo)
+        painter.end()
+        self.brand.setPixmap(mark)
+        self.brand.setAccessibleName("Wynonaha")
         self.search_icon.setIcon(icon("search", t["muted"]))
         self.filters.setIcon(icon("filter", t["text"]))
         self.btn_send.setIcon(icon("send", "white"))
@@ -1115,9 +1141,13 @@ class Phone:
             )
             self.monitor_status.setText(self.chip_label.text())
 
+        if self.host_usb:
+            self.usb_status()
+
     def monitor_finished(self):
         if self.sender() is self.monitor_worker:
             self.monitor_worker = None
+            self.usb_failed = True
             self.monitor_status.setText(
                 self.text_for(
                     "Порт недоступен. Проверьте разрешения USB.",
@@ -1127,6 +1157,13 @@ class Phone:
             self.update_flash_button()
 
     def switch_monitor(self):
+        if self.host_usb:
+            if self.monitor_worker:
+                self.stop_monitor()
+                self.update_flash_button()
+            else:
+                self.connect_usb()
+            return
         self.monitor_enabled = not bool(self.monitor_worker)
         if self.monitor_enabled:
             self.ensure_monitor()
@@ -1137,6 +1174,11 @@ class Phone:
     def speed_changed(self, speed):
         self.settings["baud"] = speed
         self.save_settings()
+        if self.host_usb:
+            if self.monitor_worker:
+                self.stop_monitor()
+                self.connect_usb()
+            return
         self.stop_monitor()
         self.ensure_monitor()
 
@@ -1157,7 +1199,123 @@ class Phone:
             super().ensure_monitor()
         self.update_flash_button()
 
+    def scan_host(self):
+        if not self.usb_scan.isRunning():
+            self.usb_scan.start()
+
+    def scan_result(self, state):
+        try:
+            if not state:
+                raise ValueError
+            devices = sorted(state["devices"], key=lambda d: (not d["driver"], d["id"]))
+            self.host_error = (
+                ""
+                if state["host"]
+                else self.text_for("USB Host не поддерживается", "USB Host unavailable")
+            )
+        except (OSError, ValueError, KeyError):
+            devices = []
+            self.host_error = self.text_for("Ошибка поиска USB", "USB scan failed")
+        if devices != self.usb_devices:
+            previous = self.port_combo.currentData()
+            self.usb_devices = devices
+            self.port_combo.blockSignals(True)
+            self.port_combo.clear()
+            for device in devices:
+                self.port_combo.addItem(android_usb.label(device), device["id"])
+            if not devices:
+                self.port_combo.addItem("USB", None)
+            self.port_combo.setCurrentIndex(max(0, self.port_combo.findData(previous)))
+            self.port_combo.setEnabled(bool(devices))
+            self.port_combo.blockSignals(False)
+            if previous != self.port_combo.currentData():
+                self.stop_monitor()
+                self.usb_failed = False
+        self.update_flash_button()
+        d = self.usb_device()
+        if not d or self.pending_usb != d["id"] or not self.permission_timer.isActive():
+            self.pending_usb = None
+        elif d["access"] and not self.monitor_worker:
+            self.connect_usb()
+
+    def usb_device(self):
+        return next(
+            (
+                d
+                for d in self.usb_devices or []
+                if d["id"] == self.port_combo.currentData()
+            ),
+            None,
+        )
+
+    def usb_status(self):
+        tr = self.text_for
+        d = self.usb_device()
+        worker = getattr(self, "monitor_worker", None)
+        if not d:
+            message = self.host_error or tr(
+                "USB не найден. Проверьте OTG и кабель передачи данных.",
+                "No USB device. Check OTG and the data cable.",
+            )
+        elif not d["driver"]:
+            message = tr(
+                "USB найден. Нет драйвера порта.", "USB detected. No serial driver."
+            )
+        elif not d["access"]:
+            message = tr(
+                "Нажмите «Подключить» и разрешите доступ к USB.",
+                "Tap Connect and allow USB access.",
+            )
+        elif self.usb_failed:
+            message = tr(
+                "Не удалось открыть порт. Переподключите устройство.",
+                "Cannot open port. Reconnect device.",
+            )
+        elif worker:
+            message = (
+                tr("Подключено", "Connected")
+                if worker.connected
+                else tr("Подключение…", "Connecting…")
+            )
+        else:
+            message = tr("USB доступен", "USB available")
+        self.monitor_status.setText(message)
+        self.chip_label.setText(
+            (android_usb.label(d) + " · " + tr("Только монитор", "Monitor only"))
+            if d
+            else message
+        )
+        self.connect_button.setEnabled(bool(d and d["driver"] and not self.busy))
+        self.btn_send.setEnabled(bool(worker and worker.connected))
+
+    def connect_usb(self):
+        d = self.usb_device()
+        if not d or not d["driver"]:
+            return
+        self.usb_failed = False
+        if not d["access"]:
+            try:
+                android_usb.request_access(d["id"])
+                self.pending_usb = d["id"]
+                self.permission_timer.start(30000)
+            except OSError:
+                self.monitor_status.setText(
+                    self.text_for("Нет доступа к USB", "USB access denied")
+                )
+            return
+        self.pending_usb = None
+        worker = android_usb.Monitor(d["id"], int(self.baud.currentText()))
+        self.monitor_worker = worker
+        worker.new_line.connect(self.append_line)
+        worker.opened.connect(self.update_flash_button)
+        worker.finished.connect(self.monitor_finished)
+        worker.start()
+        self.update_flash_button()
+
     def refresh_ports(self):
+        if self.host_usb:
+            self.scan_host()
+            return
         if self.busy or any(d.isRunning() for d in self.detectors):
             return
         try:
@@ -1172,6 +1330,9 @@ class Phone:
             )
 
     def auto_scan_ports(self):
+        if self.host_usb:
+            self.scan_host()
+            return
         if not self.busy and not any(d.isRunning() for d in self.detectors):
             try:
                 super().auto_scan_ports()
@@ -1179,6 +1340,12 @@ class Phone:
                 self.refresh_ports()
 
     def on_port_combo_changed(self, idx):
+        if self.host_usb:
+            self.pending_usb = None
+            self.usb_failed = False
+            self.stop_monitor()
+            self.update_flash_button()
+            return
         self.detected_chips.pop(self.port_combo.itemData(idx), None)
         self.chip_label.setText(self.port_combo.currentText())
         super().on_port_combo_changed(idx)
@@ -1194,6 +1361,7 @@ class Phone:
             event.ignore()
             return
         self._auto_scan_timer.stop()
+        self.usb_scan.wait()
         super().closeEvent(event)
 
     def on_erase_done(self, success):
@@ -1234,6 +1402,7 @@ class Phone:
             return
         self.busy = True
         self._auto_scan_timer.stop()
+        self.usb_scan.wait()
         self.update_flash_button()
         self.bar.setEnabled(False)
         self.back.setEnabled(False)

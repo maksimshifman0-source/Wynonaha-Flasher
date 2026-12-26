@@ -1,0 +1,127 @@
+"""Android USB host client. USB device IDs are not operating system tty paths."""
+
+import json
+import os
+import queue
+import socket
+import struct
+from PySide6.QtCore import QThread, Signal
+
+
+def channel():
+    name = os.getenv("WYNONAHA_USB")
+    if not name:
+        raise OSError("USB host unavailable")
+    s = socket.socket(socket.AF_UNIX)
+    try:
+        s.settimeout(1.5)
+        s.connect("\0" + name)
+        return s
+    except OSError:
+        s.close()
+        raise
+
+
+def read_exact(s, length):
+    data = bytearray()
+    while len(data) < length:
+        chunk = s.recv(length - len(data))
+        if not chunk:
+            raise OSError("USB closed")
+        data.extend(chunk)
+    return bytes(data)
+
+
+def scan():
+    with channel() as s:
+        s.sendall(b"L")
+        with s.makefile("rb") as stream:
+            return json.loads(stream.read(65536))
+
+
+def request_access(device):
+    with channel() as s:
+        s.sendall(b"P" + struct.pack(">i", device))
+        if read_exact(s, 1) != b"\x01":
+            raise OSError("USB permission request failed")
+
+
+def label(d):
+    vid, pid = d["vid"], d["pid"]
+    title = {0x303A: "Espressif", 0x10C4: "CP210x", 0x0403: "FTDI", 0x1A86: "WCH"}.get(
+        vid, "USB"
+    )
+    if vid == 0x1A86:
+        title = {0x7523: "CH340", 0x5523: "CH341", 0x55D4: "CH9102/343"}.get(pid, title)
+    if title == "USB" and d["driver"] == "CdcAcmSerialDriver":
+        title = "CDC ACM"
+    return f"{title} · {vid:04X}:{pid:04X} · #{d['id']}"
+
+
+class Monitor(QThread):
+    new_line = Signal(str)
+    opened = Signal()
+
+    def __init__(self, device, baud):
+        super().__init__()
+        self.device = device
+        self.baud = baud
+        self.running = True
+        self.messages = queue.Queue(64)
+        self.connected = False
+
+    def stop(self):
+        self.running = False
+
+    def send(self, text):
+        data = (text + "\n").encode()
+        if len(data) > 65536 or not self.connected:
+            return False
+        try:
+            self.messages.put_nowait(data)
+            return True
+        except queue.Full:
+            return False
+
+    def run(self):
+        try:
+            with channel() as s:
+                s.sendall(b"M" + struct.pack(">ii", self.device, self.baud))
+                if read_exact(s, 1) != b"\x01":
+                    return
+                self.connected = True
+                self.opened.emit()
+                pending = b""
+                while self.running:
+                    try:
+                        data = self.messages.get_nowait()
+                    except queue.Empty:
+                        data = b""
+                    s.sendall(struct.pack(">I", len(data)) + data)
+                    (n,) = struct.unpack(">I", read_exact(s, 4))
+                    if n > 16384:
+                        raise OSError("USB block too large")
+                    pending += read_exact(s, n)
+                    if b"\n" in pending:
+                        lines, pending = pending.rsplit(b"\n", 1)
+                        self.new_line.emit(
+                            lines.replace(b"\r", b"").decode("utf8", "replace")
+                        )
+                    if pending and (not n or len(pending) > 16384):
+                        self.new_line.emit(pending.decode("utf8", "replace"))
+                        pending = b""
+        except OSError:
+            pass
+        finally:
+            self.running = False
+            self.connected = False
+
+
+class Scan(QThread):
+    result = Signal(object)
+
+    def run(self):
+        try:
+            self.result.emit(scan())
+        except (OSError, ValueError):
+            self.result.emit(None)
