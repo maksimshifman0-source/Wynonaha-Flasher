@@ -37,6 +37,7 @@ jobs:
         id: verify
         run: |
           set -euo pipefail
+          find current previous -name "*.apk" -printf "::notice::%s %p\n"
           for folder in current previous; do
             mapfile -t apks < <(find "$folder" -name '*.apk' -printf '%s %p\n' | sort -rn | cut -d' ' -f2-)
             info=$(bash .github/check-apk.sh "${apks[0]}" | tail -1)
