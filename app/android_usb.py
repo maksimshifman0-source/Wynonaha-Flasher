@@ -1,6 +1,8 @@
 """Android USB host client. USB device IDs are not operating system tty paths."""
 
 from app.device_view import Frames, decode
+from app.board_status import DisplayStream, KEYS, PREFIX
+from time import monotonic
 import json
 import os
 import queue
@@ -84,7 +86,23 @@ class Monitor(QThread):
         self.text_stream = False
         self.frame_count = 0
         self.frame = None
+        self.board_seen = None
+        self.stream = DisplayStream()
         self.viewing = enabled
+
+    def board_ready(self):
+        seen = self.board_seen
+        return (
+            self.connected
+            and self.viewing
+            and seen is not None
+            and monotonic() - seen < 2
+        )
+
+    def board_key(self, key):
+        if key not in KEYS or not self.board_ready():
+            return False
+        return self.send("BS1:" + key)
 
     def stop(self):
         self.running = False
@@ -128,9 +146,14 @@ class Monitor(QThread):
                             self.text_stream = all(
                                 b in (9, 10, 13) or 32 <= b < 127 for b in chunk[:256]
                             )
+                        for image in self.stream.feed(chunk):
+                            self.frame = image
+                            self.frame_count += 1
+                            self.board_seen = monotonic()
                         for data, fmt in frames.feed(chunk):
                             image = decode(data, fmt)
                             if image is not None:
+                                self.board_seen = None
                                 self.frame = image
                                 self.frame_count += 1
                         continue
@@ -138,10 +161,15 @@ class Monitor(QThread):
                     pending += chunk
                     if b"\n" in pending:
                         lines, pending = pending.rsplit(b"\n", 1)
-                        self.new_line.emit(
-                            lines.replace(b"\r", b"").decode("utf8", "replace")
-                        )
-                    if pending and (not n or len(pending) > 16384):
+                        for line in lines.split(b"\n"):
+                            if not line.startswith(PREFIX):
+                                self.new_line.emit(
+                                    line.rstrip(b"\r").decode("utf8", "replace")
+                                )
+                    if pending and (
+                        (not n and not pending.startswith(PREFIX))
+                        or len(pending) > 16384
+                    ):
                         self.new_line.emit(pending.decode("utf8", "replace"))
                         pending = b""
         except OSError:

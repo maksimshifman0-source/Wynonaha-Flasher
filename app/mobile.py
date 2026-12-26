@@ -11,7 +11,7 @@ from PySide6.QtWidgets import QInputDialog
 from PySide6.QtGui import QImageReader, QPainterPath
 from app import catalog_info, personal
 from PySide6.QtWidgets import QFileDialog
-from PySide6.QtCore import QFileInfo, QUrl
+from PySide6.QtCore import QFileInfo, QUrl, QFile, QIODevice
 from app.touch_list import TouchList
 from app.urdu import UR
 
@@ -602,9 +602,6 @@ class Phone:
         self.frame_info.clear()
         self.view_controls.setVisible(index == 1)
         self.view_controls.setEnabled(False)
-        self.cx = self.cy = 0.5
-        self.zoom = 1
-        self.selection = None
         self.log_box.setVisible(index == 2)
         self.display.clear()
         self.display.setText(self.frame_hint())
@@ -630,59 +627,18 @@ class Phone:
             return tr("Порт открыт. Данных пока нет.", "Port open. No data yet.")
         if worker.text_stream:
             return tr(
-                "Поступает текст. Откройте «Логи». Для показа экрана нужны кадры JPEG или PNG.",
-                "Receiving text. Open Logs. Screen requires JPEG or PNG frames.",
+                "Поступает текст. Откройте «Логи». Для управления нужна прошивка BoardStatus.",
+                "Receiving text. Open Logs. Controls require BoardStatus.",
             )
         return tr(
-            "Данные поступают. Полный кадр JPEG или PNG пока не найден.",
-            "Receiving data. No complete JPEG or PNG frame yet.",
+            "Ожидание кадра BoardStatus, JPEG или PNG.",
+            "Waiting for BoardStatus, JPEG or PNG.",
         )
 
-    def adjust_view(self, dx, dy):
-        if self.last_frame is None:
-            return
-        if dx or dy:
-            x, y = self.selection or (self.cx, self.cy)
-            self.selection = tuple(
-                max(0.25, min(0.75, value)) for value in (x + dx / 8, y + dy / 8)
-            )
-        elif self.selection is not None:
-            self.cx, self.cy = self.selection
-            self.selection = None
-            self.zoom = 2
-        else:
-            return
-        self.render_frame()
-        self.show_frame()
-
-    def render_frame(self):
-        image = self.last_frame
-        w, h = image.width(), image.height()
-        self.render_size = self.display.size()
-        if self.selection is not None or self.zoom == 2:
-            x, y = self.selection or (self.cx, self.cy)
-            region = QRect(
-                round((x - 0.25) * w),
-                round((y - 0.25) * h),
-                max(1, w // 2),
-                max(1, h // 2),
-            )
-            if self.selection is None:
-                image = image.copy(region)
-        mark = QPixmap.fromImage(image).scaled(
-            self.render_size, Qt.KeepAspectRatio, Qt.SmoothTransformation
-        )
-        if self.selection is not None:
-            painter = QPainter(mark)
-            painter.setPen(QPen(QColor("#62abff"), 3))
-            painter.drawRect(
-                round(region.x() * mark.width() / w),
-                round(region.y() * mark.height() / h),
-                mark.width() // 2,
-                mark.height() // 2,
-            )
-            painter.end()
-        self.display.setPixmap(mark)
+    def press_board(self, key):
+        worker = self.monitor_worker
+        if worker and not worker.board_key(key):
+            self.view_controls.setEnabled(False)
 
     def show_frame(self):
         if not self.display.isVisible():
@@ -690,37 +646,62 @@ class Phone:
         worker = self.monitor_worker
         active = bool(worker and getattr(worker, "connected", False))
         image = worker.frame if active else None
-        self.view_controls.setEnabled(image is not None)
-        self.confirm_view.setEnabled(self.selection is not None and image is not None)
+        ready = active and worker.board_ready()
+        self.view_controls.setEnabled(ready)
         if image is None:
-            self.selection = None
             self.last_frame = None
-            hint = self.frame_hint()
-            if self.display.text() != hint:
-                self.display.setText(hint)
+            self.display.setText(self.frame_hint())
         elif image is not self.last_frame or self.render_size != self.display.size():
             self.last_frame = image
-            self.render_frame()
-        if active:
-            info = f"{worker.received:,} B · {worker.frame_count} " + self.text_for(
-                "кадр.", "frames"
+            self.render_size = self.display.size()
+            self.display.setPixmap(
+                QPixmap.fromImage(image).scaled(
+                    self.render_size,
+                    Qt.KeepAspectRatio,
+                    Qt.FastTransformation if ready else Qt.SmoothTransformation,
+                )
             )
-            if image is not None:
-                if self.selection is not None:
-                    info = self.text_for(
-                        "OK — показать выбранную область", "OK to view selected area"
-                    )
-                elif self.zoom == 2:
-                    info = self.text_for("Назад — весь кадр", "Back for full frame")
-                else:
-                    info = self.text_for(
-                        "Стрелки — выбор области на телефоне",
-                        "Arrows select an area on this phone",
-                    )
-                info += f" · {worker.frame_count}"
-            self.frame_info.setText(info)
-        else:
+        if not active:
             self.frame_info.clear()
+        elif image is None:
+            self.frame_info.setText(f"{worker.received:,} B")
+        else:
+            title = (
+                "BoardStatus"
+                if ready
+                else self.text_for("Только просмотр", "View only")
+            )
+            if worker.board_seen is not None and not ready:
+                title = self.text_for("Поток прерван", "Stream paused")
+            self.frame_info.setText(
+                f"{title} · {image.width()}×{image.height()} · {worker.frame_count}"
+            )
+
+    def save_monitor_log(self):
+        url, _ = QFileDialog.getSaveFileUrl(
+            self,
+            self.text_for("Сохранить журнал", "Save log"),
+            QUrl.fromLocalFile(str(Path.home() / "Wynonaha.txt")),
+            "Text (*.txt)",
+        )
+        if not url.isValid() or url.isEmpty():
+            return
+        path = (
+            url.toLocalFile() if url.isLocalFile() else url.toString(QUrl.FullyEncoded)
+        )
+        file = QFile(path)
+        data = self.monitor_log.toPlainText().encode("utf-8")
+        if (
+            not file.open(QIODevice.WriteOnly | QIODevice.Truncate)
+            or file.write(data) != len(data)
+            or not file.flush()
+        ):
+            QMessageBox.warning(
+                self,
+                "Wynonaha",
+                self.text_for("Не удалось сохранить журнал", "Could not save log"),
+            )
+        file.close()
 
     def open_wifi(self):
         tr = self.text_for
@@ -824,27 +805,27 @@ class Phone:
         self.frame_info.hide()
         l.addWidget(self.frame_info)
         self.view_controls = QWidget()
-        controls = QHBoxLayout(self.view_controls)
-        controls.setContentsMargins(0, 0, 0, 0)
-        controls.setSpacing(5)
-        for text, dx, dy in (
-            ("←", -1, 0),
-            ("↑", 0, -1),
-            ("OK", 0, 0),
-            ("↓", 0, 1),
-            ("→", 1, 0),
-        ):
+        self.pad = QGridLayout(self.view_controls)
+        self.pad.setContentsMargins(0, 0, 0, 0)
+        self.pad.setSpacing(5)
+        self.pad_buttons = {}
+        for key, text in [
+            ("LEFT", "←"),
+            ("UP", "↑"),
+            ("OK", "OK"),
+            ("DOWN", "↓"),
+            ("RIGHT", "→"),
+            ("BACK", "ESC"),
+        ]:
             btn = self.button(
-                text, lambda checked=False, x=dx, y=dy: self.adjust_view(x, y)
+                text,
+                lambda checked=False, k=key: self.press_board(k),
+                "primary" if key == "OK" else "",
             )
             btn.setMinimumWidth(0)
             btn.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed)
-            if dx or dy:
-                btn.setAutoRepeat(True)
-            else:
-                self.confirm_view = btn
-                btn.setObjectName("primary")
-            controls.addWidget(btn, 1)
+            self.pad_buttons[key] = btn
+        self.pad_compact = None
         self.view_controls.hide()
         l.addWidget(self.view_controls)
         self.log_box = QWidget()
@@ -872,7 +853,8 @@ class Phone:
             "quiet",
         )
         self.clear_log = self.button("", self.monitor_log.clear, "quiet")
-        self.row(l, self.follow, self.copy_log, self.clear_log)
+        self.export_log = self.button("TXT", self.save_monitor_log, "quiet")
+        self.row(l, self.follow, self.copy_log, self.export_log, self.clear_log)
         self.input_field = QTextEdit()
         self.input_field.setAcceptRichText(False)
         self.input_field.setFixedHeight(54)
@@ -998,6 +980,7 @@ class Phone:
         self.baud.setAccessibleName(tr("Скорость порта", "Baud rate"))
         self.port_combo.setAccessibleName(tr("Порт USB", "USB port"))
         self.follow.setText(tr("Авто", "Follow"))
+        self.export_log.setAccessibleName(tr("Сохранить журнал", "Save log"))
         self.copy_log.setText(tr("Копировать", "Copy"))
         self.clear_log.setText(tr("Очистить", "Clear"))
         self.input_field.setPlaceholderText(tr("Команда", "Command"))
@@ -1145,6 +1128,12 @@ class Phone:
         self.bar.setVisible(
             self.tabs.currentIndex() != 1 and not QApplication.inputMethod().isVisible()
         )
+        if compact != self.pad_compact:
+            self.pad_compact = compact
+            places = [(1, 0), (0, 1), (1, 1), (2, 1), (1, 2), (2, 2)]
+            for i, button in enumerate(self.pad_buttons.values()):
+                self.pad.removeWidget(button)
+                self.pad.addWidget(button, *((0, i) if compact else places[i]))
         self.monitor_title.setVisible(not compact)
         self.wifi_note.setVisible(not compact)
         for mode in self.monitor_modes:
@@ -1153,7 +1142,7 @@ class Phone:
         if hasattr(self, "admin_hint") and self.is_dev:
             self.admin_hint.setVisible(not compact)
         writing = compact and self.input_field.hasFocus()
-        for b in (self.clear_log, self.copy_log, self.follow):
+        for b in (self.clear_log, self.copy_log, self.export_log, self.follow):
             b.setVisible(not compact or (self.height() >= 420 and not writing))
         for b in (self.btn_refresh, self.connect_button, self.baud, self.port_combo):
             b.setVisible(not writing)
@@ -1179,18 +1168,6 @@ class Phone:
             return True
         if QApplication.inputMethod().isVisible():
             QApplication.inputMethod().hide()
-        elif (
-            self.tabs.currentIndex() == 2
-            and self.monitor_modes[1].isChecked()
-            and self.last_frame is not None
-            and (self.selection is not None or self.zoom == 2)
-        ):
-            if self.selection is None:
-                self.zoom = 1
-                self.cx = self.cy = 0.5
-            self.selection = None
-            self.render_frame()
-            self.show_frame()
         elif self.overlay.isVisible():
             self.cancel_filters()
         elif self.tabs.currentIndex():

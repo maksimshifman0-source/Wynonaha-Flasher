@@ -13,6 +13,34 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  board-status:
+    if: github.ref == 'refs/heads/android-ui-refresh'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile the example for ESP32 DevKit
+        working-directory: examples/BoardStatus
+        run: |
+          python -m pip install platformio==6.1.18
+          pio run -e esp32dev
+          test -s .pio/build/esp32dev/firmware.bin
+      - uses: actions/upload-artifact@v7
+        with:
+          name: BoardStatus-esp32dev
+          path: |
+            examples/BoardStatus/README.md
+            examples/BoardStatus/src/main.cpp
+            examples/BoardStatus/platformio.ini
+            examples/BoardStatus/.pio/build/esp32dev/firmware.bin
+            examples/BoardStatus/.pio/build/esp32dev/bootloader.bin
+            examples/BoardStatus/.pio/build/esp32dev/partitions.bin
+          include-hidden-files: true
+
   windows:
     if: github.ref == 'refs/heads/main'
     runs-on: windows-latest

@@ -1,6 +1,12 @@
 """Urdu strings for the Android interface. Model and protocol names stay unchanged."""
 
 UR = {
+    "View only": "صرف دیکھیں",
+    "Stream paused": "سلسلہ رک گیا",
+    "Save log": "لاگ محفوظ کریں",
+    "Could not save log": "لاگ محفوظ نہیں ہو سکا",
+    "Receiving text. Open Logs. Controls require BoardStatus.": "متن موصول ہو رہا ہے۔ لاگز کھولیں۔ کنٹرول کے لیے BoardStatus ضروری ہے۔",
+    "Waiting for BoardStatus, JPEG or PNG.": "BoardStatus، JPEG یا PNG کا انتظار ہے۔",
     "OK to view selected area": "منتخب حصہ دیکھنے کے لیے OK دبائیں",
     "Back for full frame": "مکمل تصویر کے لیے واپس جائیں",
     "Arrows select an area on this phone": "فون پر حصہ منتخب کرنے کے لیے تیر دبائیں",

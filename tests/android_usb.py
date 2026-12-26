@@ -13,7 +13,8 @@ import tempfile
 os.environ["WYNONAHA_PHONE_PREVIEW"] = "1"
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QFileDialog
+from PySide6.QtCore import QUrl
 from PySide6.QtTest import QTest
 from app import android_usb as usb, main
 
@@ -138,15 +139,28 @@ with tempfile.TemporaryDirectory() as tmp, patch.dict(
         until(lambda: w.last_frame is not None and w.last_frame is not last)
         assert w.last_frame.size() == w.brand.pixmap().size()
     assert w.monitor_worker.frame_count == 2
-    assert w.view_controls.isEnabled()
-    assert w.confirm_view.text() == "OK" and not w.confirm_view.isEnabled()
-    w.view_controls.layout().itemAt(4).widget().click()
-    assert w.selection[0] > 0.5 and w.zoom == 1
-    save("monitor-ok")
-    w.confirm_view.click()
-    assert w.selection is None and w.cx > 0.5 and w.zoom == 2
-    w.handle_back_key()
-    assert w.zoom == 1 and w.tabs.currentIndex() == 2 and messages == [b"test\n"]
+    assert not w.view_controls.isEnabled()
+    pixels = bytes([1, 128] + [0] * 1021 + [128])
+    frame = b"@BS1:" + pixels.hex().encode() + b"0101\n"
+    chunks.append(frame[:-5] + b"0000\n")
+    QTest.qWait(120)
+    assert not w.view_controls.isEnabled()
+    chunks.extend([frame[:3], frame[3:400], frame[400:]])
+    until(lambda: w.view_controls.isEnabled())
+    assert w.last_frame.width() == 128 and w.last_frame.height() == 64
+    for x, y in [(0, 0), (1, 7), (127, 63)]:
+        assert w.last_frame.pixelColor(x, y).red() == 255
+    assert w.last_frame.pixelColor(0, 1).red() == 0
+    save("board-status")
+    for key in ("RIGHT", "DOWN", "OK", "BACK", "LEFT", "UP"):
+        w.pad_buttons[key].click()
+    until(lambda: len(messages) == 7)
+    assert messages[1:] == [
+        b"BS1:" + key + b"\n"
+        for key in (b"RIGHT", b"DOWN", b"OK", b"BACK", b"LEFT", b"UP")
+    ]
+    w.monitor_worker.board_seen -= 3
+    until(lambda: not w.view_controls.isEnabled())
     w.monitor_modes[2].click()
     chunks.append(b"returned\n")
     until(lambda: "returned" in w.monitor_log.toPlainText())
@@ -161,6 +175,12 @@ with tempfile.TemporaryDirectory() as tmp, patch.dict(
     assert not w.follow.isChecked() and bar.value() == 45
     w.follow.click()
     assert bar.value() == bar.maximum()
+    path = Path(tmp) / "monitor.txt"
+    with patch.object(
+        QFileDialog, "getSaveFileUrl", return_value=(QUrl.fromLocalFile(str(path)), "")
+    ):
+        w.export_log.click()
+    assert path.read_text() == w.monitor_log.toPlainText()
     devices.clear()
     w.auto_scan_ports()
     until(lambda: not w.monitor_worker and not w.connect_button.isEnabled())
