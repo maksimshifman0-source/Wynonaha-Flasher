@@ -344,7 +344,7 @@ class Phone:
         self.pending_action = None
         self.pending_cards = self.settings.setdefault("pending_cards", {})
         self.pending_usb = None
-        self.usb_failed = False
+        self.usb_failed = 0
         self.permission_timer = QTimer(self)
         self.permission_timer.setSingleShot(True)
         self.usb_scan = android_usb.Scan(self)
@@ -1702,9 +1702,10 @@ class Phone:
             self.usb_status()
 
     def monitor_finished(self):
-        if self.sender() is self.monitor_worker:
+        worker = self.monitor_worker
+        if worker is not None and self.sender() is worker:
+            self.usb_failed = worker.open_error or 1
             self.monitor_worker = None
-            self.usb_failed = True
             self.monitor_status.setText(
                 self.text_for(
                     "Порт недоступен. Проверьте разрешения USB.",
@@ -1804,7 +1805,7 @@ class Phone:
             self.port_combo.blockSignals(False)
             if previous != self.port_combo.currentData():
                 self.stop_monitor()
-                self.usb_failed = False
+                self.usb_failed = 0
         self.update_flash_button()
         d = self.usb_device()
         if self.pending_action:
@@ -1855,6 +1856,16 @@ class Phone:
                 "Нажмите «Подключить» и разрешите доступ к USB.",
                 "Tap Connect and allow USB access.",
             )
+        elif self.usb_failed == 2:
+            message = tr(
+                "Android не открыл USB-устройство.",
+                "Android could not open the USB device.",
+            )
+        elif self.usb_failed == 3:
+            message = tr(
+                "Порт не открылся. Закройте другие USB-приложения.",
+                "Port unavailable. Close other USB apps.",
+            )
         elif self.usb_failed:
             message = tr(
                 "Не удалось открыть порт. Переподключите устройство.",
@@ -1900,7 +1911,7 @@ class Phone:
         d = self.usb_device()
         if not d or not d["driver"]:
             return
-        self.usb_failed = False
+        self.usb_failed = 0
         if not d["access"]:
             try:
                 android_usb.request_access(d["id"])
@@ -1954,7 +1965,7 @@ class Phone:
     def on_port_combo_changed(self, idx):
         if self.host_usb:
             self.pending_usb = None
-            self.usb_failed = False
+            self.usb_failed = 0
             self.stop_monitor()
             self.update_flash_button()
             return

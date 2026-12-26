@@ -76,6 +76,7 @@ class Monitor(QThread):
 
     def __init__(self, device, baud):
         super().__init__()
+        self.open_error = None
         self.device = device
         self.baud = baud
         self.running = True
@@ -126,7 +127,9 @@ class Monitor(QThread):
         try:
             with channel() as s:
                 s.sendall(b"V" + struct.pack(">ii", self.device, self.baud))
-                if read_exact(s, 1) != b"\x01":
+                status = read_exact(s, 1)
+                if status != b"\x01":
+                    self.open_error = status[0]
                     return
                 self.connected = True
                 self.opened.emit()

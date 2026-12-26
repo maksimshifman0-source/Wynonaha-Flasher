@@ -98,12 +98,10 @@ final class UsbHost {
                             intent, PendingIntent.FLAG_IMMUTABLE));
                     }
                     out.writeByte(1);
-                } else if (request == 'V' && device.getVendorId() == 0x303a
-                        && device.getProductId() == 0x1001 && manager.hasPermission(device)) {
-                    in.readInt(); // USB Serial/JTAG has no UART baud rate.
-                    nativeMonitor(device, in, out);
                 } else if ((request == 'M' || request == 'V') && manager.hasPermission(device)) {
-                    monitor(driver.getPorts().get(0), device, in, out);
+                    boolean nativeView = request == 'V' && device.getVendorId() == 0x303a
+                        && device.getProductId() == 0x1001;
+                    monitor(driver.getPorts().get(0), device, in, out, nativeView);
                 }
                 return;
             }
@@ -113,75 +111,43 @@ final class UsbHost {
     }
 
     private void monitor(UsbSerialPort port, UsbDevice device, DataInputStream in,
-                         DataOutputStream out) throws IOException {
+                         DataOutputStream out, boolean nativeView) throws IOException {
         int baud = in.readInt();
         UsbDeviceConnection connection = manager.openDevice(device);
-        if (connection == null) return;
+        if (connection == null) {
+            if (nativeView) out.writeByte(2);
+            return;
+        }
         try {
-            port.open(connection);
-            port.setParameters(baud, 8, UsbSerialPort.STOPBITS_1, UsbSerialPort.PARITY_NONE);
-            exchange(in, out, port, null, null, null);
+            // Let the CDC driver claim both interfaces, including kernel-bound data.
+            try {
+                port.open(connection);
+            } catch (IOException | RuntimeException e) {
+                if (nativeView) out.writeByte(3);
+                throw e;
+            }
+            // Native USB Serial/JTAG monitoring needs no UART line configuration.
+            if (!nativeView) {
+                port.setParameters(baud, 8, UsbSerialPort.STOPBITS_1, UsbSerialPort.PARITY_NONE);
+            }
+            out.writeByte(1);
+            byte[] data = new byte[16384];
+            // One bounded exchange per poll. EOF or timeout releases the port.
+            while (true) {
+                int size = in.readInt();
+                if (size < 0 || size > 65536) return;
+                if (size > 0) {
+                    byte[] message = new byte[size];
+                    in.readFully(message);
+                    port.write(message, 500);
+                }
+                int count = port.read(data, 100);
+                out.writeInt(count);
+                out.write(data, 0, count);
+            }
         } finally {
             if (port.isOpen()) port.close();
             else connection.close();
-        }
-    }
-
-    // Claim only CDC data. Do not touch JTAG, line coding, DTR or RTS.
-    private void nativeMonitor(UsbDevice device, DataInputStream in, DataOutputStream out)
-            throws IOException {
-        for (int i = 0; i < device.getInterfaceCount(); i++) {
-            UsbInterface data = device.getInterface(i);
-            if (data.getInterfaceClass() != UsbConstants.USB_CLASS_CDC_DATA) continue;
-            UsbEndpoint rx = null, tx = null;
-            for (int j = 0; j < data.getEndpointCount(); j++) {
-                UsbEndpoint ep = data.getEndpoint(j);
-                if (ep.getType() != UsbConstants.USB_ENDPOINT_XFER_BULK) continue;
-                if (ep.getDirection() == UsbConstants.USB_DIR_IN) rx = ep;
-                else tx = ep;
-            }
-            if (rx == null || tx == null) continue;
-            UsbDeviceConnection raw = manager.openDevice(device);
-            if (raw == null) return;
-            try {
-                if (!raw.claimInterface(data, false)) return;
-                try {
-                    exchange(in, out, null, raw, rx, tx);
-                } finally {
-                    raw.releaseInterface(data);
-                }
-            } finally {
-                raw.close();
-            }
-            return;
-        }
-    }
-
-    private void exchange(DataInputStream in, DataOutputStream out, UsbSerialPort port,
-                          UsbDeviceConnection raw, UsbEndpoint rx, UsbEndpoint tx) throws IOException {
-        out.writeByte(1);
-        byte[] data = new byte[16384];
-        // One bounded exchange per poll. EOF or timeout releases the port.
-        while (true) {
-            int size = in.readInt();
-            if (size < 0 || size > 65536) return;
-            if (size > 0) {
-                byte[] message = new byte[size];
-                in.readFully(message);
-                if (port != null) {
-                    port.write(message, 500);
-                } else {
-                    for (int offset = 0; offset < size;) {
-                        int n = raw.bulkTransfer(tx, message, offset, Math.min(16384, size - offset), 500);
-                        if (n <= 0) throw new IOException("USB write failed");
-                        offset += n;
-                    }
-                }
-            }
-            int count = port != null ? port.read(data, 100)
-                    : Math.max(0, raw.bulkTransfer(rx, data, data.length, 100));
-            out.writeInt(count);
-            out.write(data, 0, count);
         }
     }
 }

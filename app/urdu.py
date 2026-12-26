@@ -1,6 +1,8 @@
 """Urdu strings for the Android interface. Model and protocol names stay unchanged."""
 
 UR = {
+    "Android could not open the USB device.": "اینڈرائیڈ USB آلہ نہیں کھول سکا۔",
+    "Port unavailable. Close other USB apps.": "پورٹ دستیاب نہیں۔ دوسری USB ایپس بند کریں۔",
     "View only": "صرف دیکھیں",
     "Stream paused": "سلسلہ رک گیا",
     "Save log": "لاگ محفوظ کریں",

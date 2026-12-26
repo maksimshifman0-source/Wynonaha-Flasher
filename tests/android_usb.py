@@ -32,6 +32,9 @@ urls = []
 chunks = [b"board ", b"connected\r\n"]
 
 
+open_errors = []
+
+
 def handle(s):
     with s:
         cmd = s.recv(1)
@@ -50,6 +53,9 @@ def handle(s):
             return
         assert cmd == (b"M" if w.busy else b"V") and device == 42
         assert struct.unpack(">i", usb.read_exact(s, 4))[0] == 115200
+        if open_errors:
+            s.sendall(bytes([open_errors.pop(0)]))
+            return
         s.sendall(b"\1")
 
         while True:
@@ -225,6 +231,14 @@ with tempfile.TemporaryDirectory() as tmp, patch.dict(
     w.auto_scan_ports()
     until(w.btn_erase.isEnabled)
     assert not w.baud.isEnabled()
+    for code, detail in [(2, "Android"), (3, "USB-приложения")]:
+        open_errors.append(code)
+        w.connect_button.click()
+        until(lambda: detail in w.monitor_status.text())
+    w.connect_button.click()
+    until(lambda: w.monitor_worker and w.monitor_worker.connected)
+    w.connect_button.click()
+    until(lambda: not w.monitor_worker)
     with patch.object(QMessageBox, "question", return_value=QMessageBox.No):
         w.btn_erase.click()
     assert not w.busy and not w.btn_flash.isEnabled()
