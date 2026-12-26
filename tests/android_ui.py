@@ -77,6 +77,24 @@ with tempfile.TemporaryDirectory() as tmp, patch.object(
     touch().press(0, QPoint(75, 42), viewport).commit()
     touch().release(0, QPoint(75, 42), viewport).commit()
     assert w.tabs.currentIndex() == 0
+    # A new stroke owns the list immediately, including a mid-drag reversal.
+    bar = catalog.verticalScrollBar()
+    bar.setValue(520)
+    touch().press(0, QPoint(80, 175), viewport).commit()
+    for y in (95, 55, 85, 125, 165, 185):
+        touch().move(0, QPoint(80, y), viewport).commit()
+        QTest.qWait(15)
+        assert bar.value() == 520 + 175 - y, (y, bar.value())
+    touch().release(0, QPoint(80, 185), viewport).commit()
+    QTest.qWait(35)
+    assert bar.value() < 510 and w.tabs.currentIndex() == 0
+    touch().press(0, QPoint(80, 150), viewport).commit()
+    stopped = bar.value()
+    QTest.qWait(65)
+    assert bar.value() == stopped
+    touch().move(0, QPoint(80, 100), viewport).commit()
+    assert bar.value() == stopped + 50
+    touch().release(0, QPoint(80, 100), viewport).commit()
     catalog.scroller.stop()
     catalog.scrollToTop()
     QTest.qWait(60)

@@ -5,7 +5,7 @@ from pathlib import Path
 from app import android_usb
 from app.device_view import board_url
 from PySide6.QtGui import QDesktopServices
-from PySide6.QtWidgets import QSizePolicy
+from PySide6.QtWidgets import QScroller
 from functools import lru_cache
 from PySide6.QtWidgets import QInputDialog
 from PySide6.QtGui import QImageReader, QPainterPath
@@ -598,14 +598,20 @@ class Phone:
         self.wifi_box.setVisible(index == 0)
         self.usb_box.setVisible(index != 0)
         self.display.setVisible(index == 1)
+        self.frame_info.setVisible(index == 1)
+        self.frame_info.clear()
+        self.view_controls.setVisible(index == 1)
+        self.view_controls.setEnabled(False)
+        self.cx = self.cy = 0.5
+        self.zoom = 1
+        self.zoom_button.setText("1×")
         self.log_box.setVisible(index == 2)
         self.display.clear()
         self.display.setText(self.frame_hint())
         self.last_frame = None
         worker = getattr(self, "monitor_worker", None)
         if isinstance(worker, android_usb.Monitor):
-            worker.frame = None
-            worker.viewing = index == 1
+            worker.set_viewing(index == 1)
         if index == 1:
             self.display_timer.start()
         else:
@@ -613,26 +619,77 @@ class Phone:
         self.fit_controls()
 
     def frame_hint(self):
-        return self.text_for(
-            "Ожидание изображения. Плата должна передавать JPEG или PNG по USB.",
-            "Waiting for JPEG or PNG frames over USB.",
+        tr = self.text_for
+        worker = getattr(self, "monitor_worker", None)
+        if not worker or not getattr(worker, "connected", False):
+            return tr(
+                "Подключите плату по USB для просмотра экрана.",
+                "Connect the board via USB to view its screen.",
+            )
+        if not worker.received:
+            return tr("Порт открыт. Данных пока нет.", "Port open. No data yet.")
+        if worker.text_stream:
+            return tr(
+                "Поступает текст. Откройте «Логи». Для показа экрана нужны кадры JPEG или PNG.",
+                "Receiving text. Open Logs. Screen requires JPEG or PNG frames.",
+            )
+        return tr(
+            "Данные поступают. Полный кадр JPEG или PNG пока не найден.",
+            "Receiving data. No complete JPEG or PNG frame yet.",
+        )
+
+    def adjust_view(self, dx, dy):
+        if self.last_frame is None:
+            return
+        if dx or dy:
+            self.zoom = max(2, self.zoom)
+        else:
+            self.zoom = {1: 2, 2: 4, 4: 1}[self.zoom]
+        bound = 0.5 / self.zoom
+        self.cx = max(bound, min(1 - bound, self.cx + dx * bound / 2))
+        self.cy = max(bound, min(1 - bound, self.cy + dy * bound / 2))
+        self.zoom_button.setText(f"{self.zoom}×")
+        self.render_frame()
+
+    def render_frame(self):
+        image = self.last_frame
+        w, h = image.width(), image.height()
+        region = QRect(0, 0, max(1, w // self.zoom), max(1, h // self.zoom))
+        region.moveTo(
+            round(self.cx * w - region.width() / 2),
+            round(self.cy * h - region.height() / 2),
+        )
+        self.render_size = self.display.size()
+        self.display.setPixmap(
+            QPixmap.fromImage(image.copy(region)).scaled(
+                self.render_size, Qt.KeepAspectRatio, Qt.SmoothTransformation
+            )
         )
 
     def show_frame(self):
+        if not self.display.isVisible():
+            return
         worker = self.monitor_worker
-        if not worker or not getattr(worker, "connected", False):
-            if self.last_frame is not None:
-                self.last_frame = None
-                self.display.setText(self.frame_hint())
-            return
-        if worker.frame is None or worker.frame is self.last_frame:
-            return
-        self.last_frame = worker.frame
-        self.display.setPixmap(
-            QPixmap.fromImage(self.last_frame).scaled(
-                self.display.size(), Qt.KeepAspectRatio, Qt.SmoothTransformation
+        active = bool(worker and getattr(worker, "connected", False))
+        image = worker.frame if active else None
+        self.view_controls.setEnabled(image is not None)
+        if image is None:
+            self.last_frame = None
+            hint = self.frame_hint()
+            if self.display.text() != hint:
+                self.display.setText(hint)
+        elif image is not self.last_frame or self.render_size != self.display.size():
+            self.last_frame = image
+            self.render_frame()
+        if active:
+            info = f"{worker.received:,} B · {worker.frame_count} " + self.text_for(
+                "кадр.", "frames"
             )
-        )
+            if image is not None:
+                info += f" · {image.width()}×{image.height()}"
+            self.frame_info.setText(info)
+        else:
+            self.frame_info.clear()
 
     def open_wifi(self):
         tr = self.text_for
@@ -731,6 +788,33 @@ class Phone:
         self.display_timer.timeout.connect(self.show_frame)
         self.last_frame = None
         l.addWidget(self.display, 1)
+        self.frame_info = self.label("", "caption")
+        self.frame_info.setAlignment(Qt.AlignCenter)
+        self.frame_info.hide()
+        l.addWidget(self.frame_info)
+        self.view_controls = QWidget()
+        controls = QHBoxLayout(self.view_controls)
+        controls.setContentsMargins(0, 0, 0, 0)
+        controls.setSpacing(5)
+        for text, dx, dy in (
+            ("←", -1, 0),
+            ("↑", 0, -1),
+            ("1×", 0, 0),
+            ("↓", 0, 1),
+            ("→", 1, 0),
+        ):
+            btn = self.button(
+                text, lambda checked=False, x=dx, y=dy: self.adjust_view(x, y)
+            )
+            btn.setMinimumWidth(0)
+            btn.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed)
+            if dx or dy:
+                btn.setAutoRepeat(True)
+            else:
+                self.zoom_button = btn
+            controls.addWidget(btn, 1)
+        self.view_controls.hide()
+        l.addWidget(self.view_controls)
         self.log_box = QWidget()
         l.addWidget(self.log_box, 1)
         l = QVBoxLayout(self.log_box)
@@ -738,12 +822,18 @@ class Phone:
         l.setSpacing(6)
         self.monitor_log = QTextEdit()
         self.monitor_log.setReadOnly(True)
+        QScroller.grabGesture(self.monitor_log.viewport(), QScroller.TouchGesture)
+        self.appending_log = False
         self.monitor_log.setObjectName("console")
         self.monitor_log.document().setMaximumBlockCount(4000)
         self.monitor_log.setMinimumHeight(40)
         l.addWidget(self.monitor_log, 1)
         self.follow = QCheckBox()
         self.follow.setChecked(True)
+        self.follow.toggled.connect(self.resume_log)
+        self.monitor_log.verticalScrollBar().valueChanged.connect(
+            self.log_position_changed
+        )
         self.copy_log = self.button(
             "",
             lambda: QApplication.clipboard().setText(self.monitor_log.toPlainText()),
@@ -1118,6 +1208,7 @@ class Phone:
         )
 
     def load_catalog(self):
+        self.catalog_list.scroller.stop()
         super().load_catalog()
         self.localize_filters()
         n = self.catalog_list.count()
@@ -1323,13 +1414,30 @@ class Phone:
         self.stop_monitor()
         self.ensure_monitor()
 
+    def log_position_changed(self, value):
+        if (
+            not self.appending_log
+            and value < self.monitor_log.verticalScrollBar().maximum() - 3
+        ):
+            self.follow.setChecked(False)
+
+    def resume_log(self, enabled):
+        if enabled:
+            QScroller.scroller(self.monitor_log.viewport()).stop()
+            bar = self.monitor_log.verticalScrollBar()
+            bar.setValue(bar.maximum())
+
     def append_line(self, text):
         bar = self.monitor_log.verticalScrollBar()
         pos = bar.value()
-        cursor = self.monitor_log.textCursor()
-        cursor.movePosition(cursor.MoveOperation.End)
-        cursor.insertText(text + "\n")
-        bar.setValue(bar.maximum() if self.follow.isChecked() else pos)
+        self.appending_log = True
+        try:
+            cursor = self.monitor_log.textCursor()
+            cursor.movePosition(cursor.MoveOperation.End)
+            cursor.insertText(text + "\n")
+            bar.setValue(bar.maximum() if self.follow.isChecked() else pos)
+        finally:
+            self.appending_log = False
 
     def ensure_monitor(self):
         if (
@@ -1422,7 +1530,11 @@ class Phone:
             message = tr("USB доступен", "USB available")
         self.monitor_status.setText(message)
         self.chip_label.setText(
-            (android_usb.label(d) + " · " + tr("Только монитор", "Monitor only"))
+            (
+                android_usb.label(d)
+                + " · "
+                + tr("Запись и стирание недоступны", "Writing and erasing unavailable")
+            )
             if d
             else message
         )
@@ -1446,7 +1558,7 @@ class Phone:
             return
         self.pending_usb = None
         worker = android_usb.Monitor(d["id"], int(self.baud.currentText()))
-        worker.viewing = self.monitor_modes[1].isChecked()
+        worker.set_viewing(self.monitor_modes[1].isChecked())
         self.monitor_worker = worker
         worker.new_line.connect(self.append_line)
         worker.opened.connect(self.update_flash_button)

@@ -125,6 +125,9 @@ with tempfile.TemporaryDirectory() as tmp, patch.dict(
     save("wifi")
     w.monitor_modes[1].click()
     assert w.display.isVisible() and not w.wifi_address.isVisible()
+    chunks.append(b"board status text\n")
+    until(lambda: "Логи" in w.display.text())
+    assert not w.view_controls.isEnabled()
     save("screen")
     for fmt in ("PNG", "JPEG"):
         path = Path(tmp) / ("sample." + fmt)
@@ -134,9 +137,26 @@ with tempfile.TemporaryDirectory() as tmp, patch.dict(
         chunks.extend([b"noise" + data[:1], data[1:12], data[12:-1], data[-1:]])
         until(lambda: w.last_frame is not None and w.last_frame is not last)
         assert w.last_frame.size() == w.brand.pixmap().size()
+    assert w.monitor_worker.frame_count == 2
+    assert w.view_controls.isEnabled()
+    w.zoom_button.click()
+    assert w.zoom == 2
+    w.view_controls.layout().itemAt(4).widget().click()
+    assert w.cx > 0.5 and messages == [b"test\n"]
     w.monitor_modes[2].click()
     chunks.append(b"returned\n")
     until(lambda: "returned" in w.monitor_log.toPlainText())
+    bar = w.monitor_log.verticalScrollBar()
+    for i in range(90):
+        w.append_line(str(i))
+    QTest.qWait(50)
+    assert w.follow.isChecked() and bar.value() == bar.maximum() > 0
+    bar.setValue(45)
+    w.append_line("new")
+    QTest.qWait(50)
+    assert not w.follow.isChecked() and bar.value()==45
+    w.follow.click()
+    assert bar.value()==bar.maximum()
     devices.clear()
     w.auto_scan_ports()
     until(lambda: not w.monitor_worker and not w.connect_button.isEnabled())

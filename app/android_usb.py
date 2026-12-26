@@ -76,9 +76,15 @@ class Monitor(QThread):
         self.baud = baud
         self.running = True
         self.messages = queue.Queue(64)
-        self.viewing = False
-        self.frame = None
+        self.set_viewing(False)
         self.connected = False
+
+    def set_viewing(self, enabled):
+        self.received = 0
+        self.text_stream = False
+        self.frame_count = 0
+        self.frame = None
+        self.viewing = enabled
 
     def stop(self):
         self.running = False
@@ -117,8 +123,16 @@ class Monitor(QThread):
                         pending = b""
                         if frames is None:
                             frames = Frames()
+                        self.received += len(chunk)
+                        if chunk:
+                            self.text_stream = all(
+                                b in (9, 10, 13) or 32 <= b < 127 for b in chunk[:256]
+                            )
                         for data, fmt in frames.feed(chunk):
-                            self.frame = decode(data, fmt)
+                            image = decode(data, fmt)
+                            if image is not None:
+                                self.frame = image
+                                self.frame_count += 1
                         continue
                     frames = None
                     pending += chunk

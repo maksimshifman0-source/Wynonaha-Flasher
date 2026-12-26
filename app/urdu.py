@@ -1,6 +1,12 @@
 """Urdu strings for the Android interface. Model and protocol names stay unchanged."""
 
 UR = {
+    "Connect the board via USB to view its screen.": "اسکرین دیکھنے کے لیے بورڈ کو USB سے جوڑیں۔",
+    "Port open. No data yet.": "پورٹ کھلی ہے۔ ابھی ڈیٹا نہیں آیا۔",
+    "Receiving text. Open Logs. Screen requires JPEG or PNG frames.": "متن موصول ہو رہا ہے۔ لاگز کھولیں۔ اسکرین کے لیے JPEG یا PNG فریم درکار ہیں۔",
+    "Receiving data. No complete JPEG or PNG frame yet.": "ڈیٹا موصول ہو رہا ہے۔ ابھی مکمل JPEG یا PNG فریم نہیں ملا۔",
+    "frames": "فریم",
+    "Writing and erasing unavailable": "لکھنا اور مٹانا دستیاب نہیں",
     "Screen": "اسکرین",
     "Logs": "لاگز",
     "Board address": "بورڈ کا پتہ",
