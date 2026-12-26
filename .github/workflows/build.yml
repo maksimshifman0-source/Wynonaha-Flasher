@@ -13,46 +13,6 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  inspect-android:
-    if: github.ref == 'refs/heads/android-ui-refresh' && contains(github.event.head_commit.message, '[apk-check]')
-    permissions:
-      contents: read
-      actions: read
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v8
-        with:
-          github-token: ${{ github.token }}
-          run-id: 51909713840
-          name: android-apk
-          path: current
-      - uses: actions/download-artifact@v8
-        with:
-          github-token: ${{ github.token }}
-          run-id: 51896827520
-          name: android-apk
-          path: previous
-      - name: Check both builds
-        id: verify
-        run: |
-          set -euo pipefail
-          find current previous -name "*.apk" -printf "::notice::%s %p\n"
-          for folder in current previous; do
-            mapfile -t apks < <(find "$folder" -name '*.apk' -printf '%s %p\n' | sort -rn | cut -d' ' -f2-)
-            info=$(bash .github/check-apk.sh "${apks[0]}" | tail -1)
-            echo "$folder=$info" >> "$GITHUB_OUTPUT"
-            echo "## $folder · ${#apks[@]} APK files" >> "$GITHUB_STEP_SUMMARY"
-            if [[ "$folder" == current ]]; then
-              cp "${apks[0]}" Wynonaha-42036db-arm64.apk
-            fi
-          done
-      - name: Verified ${{ steps.verify.outputs.current }} vs ${{ steps.verify.outputs.previous }}
-        uses: actions/upload-artifact@v7
-        with:
-          path: Wynonaha-42036db-arm64.apk
-          archive: false
-
   windows:
     if: github.ref == 'refs/heads/main'
     runs-on: windows-latest
@@ -190,7 +150,7 @@ jobs:
 
 
   android:
-    if: github.ref == 'refs/heads/android-port' || (github.ref == 'refs/heads/android-ui-refresh' && !contains(github.event.head_commit.message, '[apk-check]'))
+    if: github.ref == 'refs/heads/android-port' || github.ref == 'refs/heads/android-ui-refresh'
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
@@ -273,6 +233,14 @@ jobs:
           if marker not in src:
               raise SystemExit("Cannot set Android launcher icon: build_package not found")
           src = src.replace(marker, marker + "\n        self.buildozer.config.set('app', 'icon.filename', 'app/icon.png')", 1)
+          # Each ephemeral runner generates its own Android debug signing key.
+          # Keep each preview installable alongside differently signed builds.
+          import os
+          number = os.environ["GITHUB_RUN_NUMBER"]
+          attempt = os.environ["GITHUB_RUN_ATTEMPT"]
+          domain = f"org.wynonahaflasher.preview{number}x{attempt}"
+          title = f"Wynonaha {number}.{attempt}"
+          src = src.replace(marker, marker + f"\n        self.buildozer.config.set('app', 'package.domain', '{domain}')\n        self.buildozer.config.set('app', 'title', '{title}')", 1)
           f.write_text(src)
           EOF
           set -o pipefail
@@ -287,24 +255,23 @@ jobs:
             --wheel-pyside "$PS_WHEEL" --wheel-shiboken "$SB_WHEEL" \
             --ndk-path "$NDK_DIR" --sdk-path "$SDK_DIR" 2>&1 | tee build_apk.log
 
-      - name: Collect APK
-        if: always()
+      - name: Verify the Android installer
+        id: installer
         run: |
+          set -euo pipefail
+          mapfile -t apks < <(find . -type f -name '*arm64-v8a-debug.apk' -not -path './.git/*')
+          test "${#apks[@]}" -ge 1
           mkdir -p dist
-          # тулза может оставить APK где угодно — ищем по всему рабочему каталогу
-          find . -name "*.apk" -not -path "./.git/*" -exec cp -v {} dist/ \;
-          cp -v build_apk.log dist/ 2>/dev/null || true
-          # на всякий случай покажем, что где лежит
-          find . -maxdepth 3 -type d -not -path "./.git*" | sort
-          ls -la dist/ || true
-          test -n "$(find dist -maxdepth 1 -name '*.apk' -print -quit)"
+          apk="dist/Wynonaha-Preview-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}-arm64.apk"
+          cp "${apks[0]}" "$apk"
+          for file in "${apks[@]}"; do cmp "$file" "$apk"; done
+          info=$(bash .github/check-apk.sh "$apk" | tail -1)
+          [[ "$info" == "org.wynonahaflasher.preview${GITHUB_RUN_NUMBER}x${GITHUB_RUN_ATTEMPT}.wynonahaflasher-"* ]]
+          echo "path=$apk" >> "$GITHUB_OUTPUT"
+          echo "info=$info" >> "$GITHUB_OUTPUT"
 
-      - name: Upload APK artifact
-        if: always()
-        uses: actions/upload-artifact@v4
+      - name: Upload verified APK · ${{ steps.installer.outputs.info }}
+        uses: actions/upload-artifact@v7
         with:
-          name: android-apk
-          path: |
-            dist/*.apk
-            dist/build_apk.log
-
+          archive: false
+          path: ${{ steps.installer.outputs.path }}

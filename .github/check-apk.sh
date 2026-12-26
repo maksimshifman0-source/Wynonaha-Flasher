@@ -11,7 +11,6 @@ if ! "$tools/apksigner" verify --verbose --print-certs "$apk" > "$RUNNER_TEMP/si
   exit 1
 fi
 "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/badging.txt"
-head -16 "$RUNNER_TEMP/signature.txt" | sed "s/^/::notice::/" >&2
 cert=$(awk '/SHA-256 digest:/ {print $NF;exit}' "$RUNNER_TEMP/signature.txt")
 pkg=$(sed -n "s/^package: name='\([^']*\)'.*/\1/p" "$RUNNER_TEMP/badging.txt")
 version=$(sed -n "s/^package: .*versionCode='\([^']*\)'.*/\1/p" "$RUNNER_TEMP/badging.txt")
