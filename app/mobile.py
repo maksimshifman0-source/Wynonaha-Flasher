@@ -604,7 +604,7 @@ class Phone:
         self.view_controls.setEnabled(False)
         self.cx = self.cy = 0.5
         self.zoom = 1
-        self.pending_zoom = None
+        self.selection = None
         self.log_box.setVisible(index == 2)
         self.display.clear()
         self.display.setText(self.frame_hint())
@@ -641,41 +641,48 @@ class Phone:
     def adjust_view(self, dx, dy):
         if self.last_frame is None:
             return
-        levels = (1, 2, 4)
-        if self.pending_zoom is not None:
-            if dx or dy:
-                i = levels.index(self.pending_zoom)
-                self.pending_zoom = levels[(i + dx - dy) % len(levels)]
-                self.show_frame()
-                return
-            self.zoom = self.pending_zoom
-            self.pending_zoom = None
-        elif not dx and not dy:
-            self.pending_zoom = self.zoom
-            self.show_frame()
-            return
+        if dx or dy:
+            x, y = self.selection or (self.cx, self.cy)
+            self.selection = tuple(
+                max(0.25, min(0.75, value)) for value in (x + dx / 8, y + dy / 8)
+            )
+        elif self.selection is not None:
+            self.cx, self.cy = self.selection
+            self.selection = None
+            self.zoom = 2
         else:
-            self.zoom = max(2, self.zoom)
-        bound = 0.5 / self.zoom
-        self.cx = max(bound, min(1 - bound, self.cx + dx * bound / 2))
-        self.cy = max(bound, min(1 - bound, self.cy + dy * bound / 2))
-        self.show_frame()
+            return
         self.render_frame()
+        self.show_frame()
 
     def render_frame(self):
         image = self.last_frame
         w, h = image.width(), image.height()
-        region = QRect(0, 0, max(1, w // self.zoom), max(1, h // self.zoom))
-        region.moveTo(
-            round(self.cx * w - region.width() / 2),
-            round(self.cy * h - region.height() / 2),
-        )
         self.render_size = self.display.size()
-        self.display.setPixmap(
-            QPixmap.fromImage(image.copy(region)).scaled(
-                self.render_size, Qt.KeepAspectRatio, Qt.SmoothTransformation
+        if self.selection is not None or self.zoom == 2:
+            x, y = self.selection or (self.cx, self.cy)
+            region = QRect(
+                round((x - 0.25) * w),
+                round((y - 0.25) * h),
+                max(1, w // 2),
+                max(1, h // 2),
             )
+            if self.selection is None:
+                image = image.copy(region)
+        mark = QPixmap.fromImage(image).scaled(
+            self.render_size, Qt.KeepAspectRatio, Qt.SmoothTransformation
         )
+        if self.selection is not None:
+            painter = QPainter(mark)
+            painter.setPen(QPen(QColor("#62abff"), 3))
+            painter.drawRect(
+                round(region.x() * mark.width() / w),
+                round(region.y() * mark.height() / h),
+                mark.width() // 2,
+                mark.height() // 2,
+            )
+            painter.end()
+        self.display.setPixmap(mark)
 
     def show_frame(self):
         if not self.display.isVisible():
@@ -684,8 +691,9 @@ class Phone:
         active = bool(worker and getattr(worker, "connected", False))
         image = worker.frame if active else None
         self.view_controls.setEnabled(image is not None)
+        self.confirm_view.setEnabled(self.selection is not None and image is not None)
         if image is None:
-            self.pending_zoom = None
+            self.selection = None
             self.last_frame = None
             hint = self.frame_hint()
             if self.display.text() != hint:
@@ -698,12 +706,18 @@ class Phone:
                 "кадр.", "frames"
             )
             if image is not None:
-                info += f" · {image.width()}×{image.height()} · {self.zoom}×"
-                if self.pending_zoom is not None:
-                    info = (
-                        self.text_for("Масштаб", "Zoom")
-                        + f"   ◀  {self.pending_zoom}×  ▶   ·   OK"
+                if self.selection is not None:
+                    info = self.text_for(
+                        "OK — показать выбранную область", "OK to view selected area"
                     )
+                elif self.zoom == 2:
+                    info = self.text_for("Назад — весь кадр", "Back for full frame")
+                else:
+                    info = self.text_for(
+                        "Стрелки — выбор области на телефоне",
+                        "Arrows select an area on this phone",
+                    )
+                info += f" · {worker.frame_count}"
             self.frame_info.setText(info)
         else:
             self.frame_info.clear()
@@ -828,7 +842,7 @@ class Phone:
             if dx or dy:
                 btn.setAutoRepeat(True)
             else:
-                self.zoom_button = btn
+                self.confirm_view = btn
                 btn.setObjectName("primary")
             controls.addWidget(btn, 1)
         self.view_controls.hide()
@@ -1167,9 +1181,15 @@ class Phone:
             QApplication.inputMethod().hide()
         elif (
             self.tabs.currentIndex() == 2
-            and getattr(self, "pending_zoom", None) is not None
+            and self.monitor_modes[1].isChecked()
+            and self.last_frame is not None
+            and (self.selection is not None or self.zoom == 2)
         ):
-            self.pending_zoom = None
+            if self.selection is None:
+                self.zoom = 1
+                self.cx = self.cy = 0.5
+            self.selection = None
+            self.render_frame()
             self.show_frame()
         elif self.overlay.isVisible():
             self.cancel_filters()
