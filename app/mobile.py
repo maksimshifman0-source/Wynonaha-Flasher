@@ -491,6 +491,8 @@ class Phone:
             b.setCurrentIndex(0)
 
     def cancel_filters(self):
+        # A press above the sheet dismisses it before the touch ends.
+        self.back_origin = None
         self.local_only.setChecked(self.was_local)
         for b, value in zip(self.fields, self.before):
             b.setCurrentText(value)

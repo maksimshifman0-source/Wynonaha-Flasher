@@ -76,6 +76,7 @@ with tempfile.TemporaryDirectory() as temp, patch.dict(
     QTest.qWait(260)
     swipe(w, 10, 130)
     assert not w.overlay.isVisible()
+    assert not getattr(w, "exit_pending", False)
     w.segments[2].click()
     assert w.add_bin.isVisible()
     grab(w, "mine-empty")
