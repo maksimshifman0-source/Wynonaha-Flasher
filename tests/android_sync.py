@@ -30,16 +30,28 @@ win = SimpleNamespace(
 assert not Phone.sync_cards(win, [old], [new])[0]
 assert win.pending_cards["demo"] == [old, new]
 win.inp_cards_token.setText("fake")
-with patch.object(
-    api, "request", side_effect=[remote(dict(old, author="B")), {}]
-) as request, patch.object(QMessageBox, "question", return_value=QMessageBox.Yes):
+
+
+def serve(path, token, body=None):
+    if body:
+        serve.content = body["content"]
+        return {"commit": {"sha": "b" * 40}}
+    if path.endswith("b" * 40):
+        return {"content": serve.content}
+    return remote(dict(old, author="B"))
+
+
+with patch.object(api, "request", side_effect=serve) as request, patch.object(
+    QMessageBox, "question", return_value=QMessageBox.Yes
+):
     from PySide6.QtWidgets import QWidget
 
     widget = QWidget()
     for k, v in vars(win).items():
         setattr(widget, k, v)
     assert api.send(widget)[0] and not win.pending_cards
-    get, put = request.call_args_list
+    get, put, verify = request.call_args_list
+    assert verify.args[0].endswith("ref=" + "b" * 40)
     assert get.args[0].endswith("firmware/catalog.json?ref=preview")
     body = put.args[2]
     assert body["sha"] == "rev1" and body["branch"] == "preview"
@@ -60,4 +72,14 @@ for card, update in [
         else:
             raise AssertionError()
         assert request.call_count == 1
-print("Catalog sync, retry, conflict and file isolation checks passed")
+with patch.object(
+    api,
+    "request",
+    side_effect=[remote(old), {"commit": {"sha": "a" * 40}}, remote(old)],
+):
+    job = api.Upload(("test/catalog", "preview", "fake", {"demo": [old, new]}))
+    job.run()
+    assert not job.result[0] and "другую версию" in job.result[1]
+print(
+    "Catalog sync, retry, read-back mismatch, conflict and file isolation checks passed"
+)

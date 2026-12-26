@@ -15,6 +15,7 @@ class AddFirmwareDialog(QDialog):
         self.setWindowTitle("Редактировать прошивку" if fw_data else "Добавить прошивку")
         self.firmware_dir = firmware_dir
         mobile = hasattr(parent, "build_phone")
+        self.mobile_edit = mobile and bool(fw_data)
         if mobile:
             self.resize(parent.size())
         else:
@@ -114,14 +115,27 @@ class AddFirmwareDialog(QDialog):
         if fw_data:
             self.name_edit.setText(fw_data.get("name", ""))
             self.version_edit.setText(fw_data.get("version", ""))
-            self.author_edit.setText(fw_data.get("author", "wynonaha"))
-            self.chip_combo.setCurrentText(fw_data.get("chip", "ESP32-S3"))
-            self.form_combo.setCurrentText(fw_data.get("form_factor", "Обычная"))
-            self.flash_combo.setCurrentText(fw_data.get("flash_size", "8MB"))
-            self.psram_combo.setCurrentText(fw_data.get("psram", "Без PSRAM"))
-            self.desc_edit.setText(fw_data.get("description", ""))
+            self.author_edit.setText(fw_data.get("author", "" if self.mobile_edit else "wynonaha"))
+            if self.mobile_edit:
+                for key, combo in (("chip", self.chip_combo), ("form_factor", self.form_combo),
+                                   ("flash_size", self.flash_combo), ("psram", self.psram_combo)):
+                    value = fw_data.get(key) or ""
+                    if combo.findText(value) < 0:
+                        combo.addItem(value)
+                    combo.setCurrentText(value)
+            else:
+                self.chip_combo.setCurrentText(fw_data.get("chip", "ESP32-S3"))
+                self.form_combo.setCurrentText(fw_data.get("form_factor", "Обычная"))
+                self.flash_combo.setCurrentText(fw_data.get("flash_size", "8MB"))
+                self.psram_combo.setCurrentText(fw_data.get("psram", "Без PSRAM"))
+            if self.mobile_edit:
+                self.desc_edit.setPlainText(fw_data.get("description", ""))
+            else:
+                self.desc_edit.setText(fw_data.get("description", ""))
             
             self.current_img_names = fw_data.get("wiring_images", [])
+            if self.mobile_edit:
+                self.current_img_names = list(self.current_img_names or [])
                 
             self.current_bin_name = fw_data.get("bin", "")
             if self.current_bin_name:
@@ -186,10 +200,10 @@ class AddFirmwareDialog(QDialog):
             self.update_previews()
 
     def accept(self):
-        if not self.name_edit.text() or not self.version_edit.text():
+        if not self.name_edit.text() or (not self.mobile_edit and not self.version_edit.text()):
             QMessageBox.warning(self, "Ошибка", "Заполни имя и версию")
             return
-        if not self.bin_path and not self.current_bin_name:
+        if not self.mobile_edit and not self.bin_path and not self.current_bin_name:
             QMessageBox.warning(self, "Ошибка", "Выбери .bin файл")
             return
         for source in filter(None, [self.bin_path, *self.img_paths]):
@@ -243,4 +257,13 @@ class AddFirmwareDialog(QDialog):
             "sha256": sha256,
             "status": self.fw_data.get("status", "draft") if self.fw_data else "draft"
         }
+        if self.mobile_edit:
+            for field in ("version", "author", "chip", "form_factor", "flash_size", "psram", "description", "bin"):
+                if not card[field] and field not in self.fw_data:
+                    del card[field]
+        if self.mobile_edit and not self.bin_path:
+            if "sha256" in self.fw_data:
+                card["sha256"] = self.fw_data["sha256"]
+            else:
+                card.pop("sha256", None)
         return card

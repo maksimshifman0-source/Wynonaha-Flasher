@@ -127,7 +127,7 @@ def sync(repo, branch, token, changes):
             dirty = True
     if dirty:
         text = json.dumps(catalog, ensure_ascii=False, indent=2) + "\n"
-        request(
+        result = request(
             path,
             token,
             {
@@ -138,6 +138,18 @@ def sync(repo, branch, token, changes):
             },
         )
 
+        # Verify the exact commit, even if another editor advances the branch.
+        commit = (result.get("commit") or {}).get("sha", "")
+        if not re.fullmatch("[0-9a-f]{40,64}", commit):
+            raise SyncError("GitHub не вернул номер коммита. Повторите проверку.")
+        saved = request(path + "?ref=" + commit, token)
+        if base64.b64decode(saved.get("content", "")) != text.encode():
+            raise SyncError(
+                "GitHub вернул другую версию каталога. Изменения остались в очереди."
+            )
+        return commit
+    return None
+
 
 class Upload(QThread):
     def __init__(self, args):
@@ -147,17 +159,39 @@ class Upload(QThread):
 
     def run(self):
         try:
-            sync(*self.args)
-            self.result = (True, "Изменения сохранены в GitHub.")
+            commit = sync(*self.args)
+            self.result = (
+                True,
+                (
+                    f"GitHub · запись проверена · {commit[:8]}"
+                    if commit
+                    else "GitHub уже содержит эти изменения."
+                ),
+            )
         except SyncError as e:
             self.result = (False, str(e))
-        except (OSError, ValueError, TypeError, KeyError, http.client.HTTPException):
-            pass
+        except ssl.SSLError:
+            self.result = (
+                False,
+                "Не удалось проверить защищённое соединение с GitHub.",
+            )
+        except (OSError, http.client.HTTPException):
+            self.result = (
+                False,
+                "Нет ответа GitHub. Проверьте сеть и повторите отправку.",
+            )
+        except (ValueError, TypeError, KeyError, AttributeError):
+            self.result = (
+                False,
+                "Не удалось проверить ответ GitHub или формат firmware/catalog.json.",
+            )
         finally:
             self.args = None
 
 
 def send(window):
+    if not window.is_dev:
+        return False, "Требуется режим администратора."
     if not window.pending_cards:
         return True, "Изменений нет."
     repo = window.inp_cards.text().strip()

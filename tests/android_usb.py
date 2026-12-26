@@ -180,7 +180,17 @@ with tempfile.TemporaryDirectory() as tmp, patch.dict(
         lambda: w.last_frame is not None and w.last_frame.pixelColor(1, 2).red() == 255
     )
     assert w.last_frame.width() == 320 and w.last_frame.height() == 172
-    assert not w.view_controls.isVisible()
+    assert w.view_controls.isVisible() and w.view_controls.isEnabled()
+    save("mirror-controls")
+    sent = list(messages)
+    for key in ("LEFT", "LEFT", "UP", "UP"):
+        w.pad_buttons[key].click()
+    assert w.zoom == 2 and (w.focus_x, w.focus_y) == (0, 0)
+    assert w.display.pixmap().toImage().pixelColor(6, 7).red() > 150
+    for key in ("RIGHT", "DOWN", "OK", "BACK"):
+        w.pad_buttons[key].click()
+    assert w.zoom == 1 and (w.focus_x, w.focus_y) == (2, 2)
+    assert sent == messages
     w.monitor_modes[2].click()
     until(lambda: messages[-1] == b"display stop\n")
     chunks.append(b"returned\n")

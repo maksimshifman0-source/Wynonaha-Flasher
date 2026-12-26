@@ -197,10 +197,12 @@ with tempfile.TemporaryDirectory() as tmp, patch.object(
     w._btn_ru.click()
     w.go(0)
     w.resize(320, 568)
-    with patch.object(
-        main.QInputDialog, "getText", return_value=("invalid-test-value", True)
-    ), patch.object(main.QMessageBox, "warning") as notice:
+    settings_widget = w._settings_tab
+    with patch.object(main.QMessageBox, "warning") as notice:
         w.request_admin()
+        w.login_dialog.setTextValue("invalid-test-value")
+        w.login_dialog.accept()
+        app.processEvents()
         notice.assert_called_once()
         assert not w.is_dev
 
@@ -218,13 +220,17 @@ with tempfile.TemporaryDirectory() as tmp, patch.object(
         QTest.qWait(1300)
         QTest.mouseRelease(w.brand, Qt.LeftButton)
         assert w.is_dev and w.tabs.currentIndex() == w.admin_tab_index
+        assert not w.builder_ready and w._settings_tab is settings_widget
         w.go(3)
+        w.inp_cards_token.setText("test-token")
         w.sign_out.click()
+        assert not w.inp_cards_token.text() and w._settings_tab is settings_widget
         assert not w.is_dev
     with patch.object(
         w, "ADMIN_SECRET_HASH", hashlib.sha256(b"legacy-test").hexdigest()
     ):
         w.search_edit.setText("legacy-test")
+        app.processEvents()
         assert w.is_dev and not w.search_edit.text()
 
     assert w.is_dev and w.tabs.count() == 6
@@ -245,6 +251,13 @@ with tempfile.TemporaryDirectory() as tmp, patch.object(
         for a in w.tabs.currentWidget().findChildren(main.QScrollArea)
     )
     w.toggle_admin_mode()
+    for _ in range(3):
+        w.toggle_admin_mode()
+        assert w.is_dev and w.tabs.currentWidget() == w.draft_list.parentWidget()
+        w.go(w.custom_tab_index)
+        assert w.preview_timer.isActive()
+        w.toggle_admin_mode()
+        assert not w.preview_timer.isActive()
     assert not w.is_dev and w.tabs.count() == 4 and not w.btn_edit_selected.isVisible()
     w.close()
     w = main.MainWindow()

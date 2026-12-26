@@ -227,28 +227,53 @@ class Phone:
         if self.busy or self.is_dev or not self.brand.isVisible():
             return
         tr = self.text_for
-        password, confirmed = QInputDialog.getText(
-            self,
-            tr("Администратор", "Administrator"),
-            tr("Пароль", "Password"),
-            QLineEdit.Password,
-            "",
-            Qt.Dialog,
+        if getattr(self, "login_dialog", None) is not None:
+            return
+        dialog = QInputDialog(self)
+        self.login_dialog = dialog
+        dialog.setWindowTitle(tr("Администратор", "Administrator"))
+        dialog.setLabelText(tr("Пароль", "Password"))
+        dialog.setTextEchoMode(QLineEdit.Password)
+        dialog.setInputMethodHints(
             Qt.ImhHiddenText
             | Qt.ImhSensitiveData
             | Qt.ImhNoPredictiveText
-            | Qt.ImhNoAutoUppercase,
+            | Qt.ImhNoAutoUppercase
         )
-        if not confirmed:
-            return
-        if not self.admin_password_matches(password):
+        dialog.finished.connect(self.login_finished)
+        dialog.open()
+
+    def login_finished(self, result):
+        dialog = self.login_dialog
+        self.login_dialog = None
+        accepted = result == QInputDialog.Accepted
+        valid = accepted and self.admin_password_matches(dialog.textValue())
+        dialog.setTextValue("")
+        dialog.deleteLater()
+        QApplication.inputMethod().hide()
+        if valid:
+            QTimer.singleShot(0, self.enter_admin)
+        elif accepted:
+            tr = self.text_for
             QMessageBox.warning(
                 self,
                 tr("Администратор", "Administrator"),
                 tr("Неверный пароль", "Incorrect password"),
             )
+
+    def on_filter_changed(self, text):
+        if self.sender() is self.search_edit and self.admin_password_matches(text):
+            self.search_edit.blockSignals(True)
+            self.search_edit.clear()
+            self.search_edit.blockSignals(False)
+            QApplication.inputMethod().hide()
+            QTimer.singleShot(0, self.toggle_admin_mode)
             return
-        self.toggle_admin_mode()
+        self.load_catalog()
+
+    def enter_admin(self):
+        if not self.is_dev and not self.busy:
+            self.toggle_admin_mode()
 
     def label(self, text="", style=""):
         l = QLabel(text)
@@ -325,12 +350,11 @@ class Phone:
         self.build_detail()
         self.build_monitor()
         self.create_settings_tab()
+        self.admin_tab_index = self.custom_tab_index = -1
+        self.role_pages = []
+        self.builder_ready = False
         if self.is_dev:
-            self.create_admin_tab()
-            self.create_custom_tab()
-            self.custom_monitor_status.hide()
-        else:
-            self.custom_tab_index = -1
+            self.attach_role_pages()
         self.bar = QFrame()
         self.bar.setObjectName("bar")
         h = QHBoxLayout(self.bar)
@@ -669,7 +693,28 @@ class Phone:
 
     def press_board(self, key):
         worker = self.monitor_worker
-        if worker and not worker.board_key(key):
+        if not worker or not worker.connected:
+            return
+        if worker.mirroring:
+            # Pan the phone's local viewport. Never forward input to a read-only mirror.
+            if key == "BACK":
+                self.zoom = 1
+                self.focus_x = self.focus_y = 2
+            elif key == "OK":
+                self.zoom = 2 if self.zoom == 1 else 1
+            else:
+                self.zoom = 2
+                dx, dy = {
+                    "UP": (0, -1),
+                    "DOWN": (0, 1),
+                    "LEFT": (-1, 0),
+                    "RIGHT": (1, 0),
+                }[key]
+                self.focus_x = max(0, min(4, self.focus_x + dx))
+                self.focus_y = max(0, min(4, self.focus_y + dy))
+            self.last_frame = None
+            self.show_frame()
+        elif not worker.board_key(key):
             self.view_controls.setEnabled(False)
 
     def show_frame(self):
@@ -687,16 +732,28 @@ class Phone:
             if mirror
             else self.text_for("Показать экран Bruce", "View Bruce screen")
         )
-        self.view_controls.setVisible(ready)
-        self.view_controls.setEnabled(ready)
+        self.view_controls.setVisible(ready or mirror)
+        self.view_controls.setEnabled(ready or (mirror and image is not None))
+        if not mirror or image is None:
+            self.zoom = 1
+            self.focus_x = self.focus_y = 2
         if image is None:
             self.last_frame = None
             self.display.setText(self.frame_hint())
         elif image is not self.last_frame or self.render_size != self.display.size():
             self.last_frame = image
             self.render_size = self.display.size()
+            view = image
+            if mirror and self.zoom == 2:
+                width, height = max(1, image.width() // 2), max(1, image.height() // 2)
+                view = image.copy(
+                    (image.width() - width) * self.focus_x // 4,
+                    (image.height() - height) * self.focus_y // 4,
+                    width,
+                    height,
+                )
             self.display.setPixmap(
-                QPixmap.fromImage(image).scaled(
+                QPixmap.fromImage(view).scaled(
                     self.render_size,
                     Qt.KeepAspectRatio,
                     Qt.FastTransformation if ready else Qt.SmoothTransformation,
@@ -712,6 +769,11 @@ class Phone:
                 if ready
                 else self.text_for("Только просмотр", "View only")
             )
+            if mirror:
+                title = (
+                    self.text_for("Обзор на телефоне", "Phone view")
+                    + f" · {self.zoom}×"
+                )
             if worker.board_seen is not None and not ready:
                 title = self.text_for("Поток прерван", "Stream paused")
             self.frame_info.setText(
@@ -853,6 +915,8 @@ class Phone:
         self.pad = QGridLayout(self.view_controls)
         self.pad.setContentsMargins(0, 0, 0, 0)
         self.pad.setSpacing(5)
+        self.zoom = 1
+        self.focus_x = self.focus_y = 2
         self.pad_buttons = {}
         for key, text in [
             ("LEFT", "←"),
@@ -929,43 +993,48 @@ class Phone:
             b.setCheckable(True)
         self.guide = self.label("", "info")
         l.addWidget(self.guide)
-        if self.is_dev:
-            self.drafts_link = self.button("", lambda: self.go(self.admin_tab_index))
-            self.builder_link = self.button("", lambda: self.go(self.custom_tab_index))
-            self.sign_out = self.button("", self.toggle_admin_mode, "danger")
-            for link in (self.drafts_link, self.builder_link, self.sign_out):
-                l.addWidget(link)
-            l.addWidget(self.label("GitHub · firmware/catalog.json", "sub"))
-            for key, placeholder, val in [
-                ("cards", "Каталог · owner/repo", self.settings.get("cards_repo", "")),
-                (
-                    "branch",
-                    "Ветка каталога",
-                    self.settings.get("cards_branch", "android-ui-refresh"),
-                ),
-                ("cards_token", "Токен каталога на этот сеанс", ""),
-            ]:
-                field = QLineEdit(val)
-                field.setPlaceholderText(placeholder)
-                if key == "cards_token":
-                    field.setEchoMode(QLineEdit.Password)
-                setattr(self, "inp_" + key, field)
-                l.addWidget(field)
-            l.addWidget(self.button("Повторить отправку", self.retry_cards))
-            l.addWidget(self.label("GitHub · сборки и загрузки", "sub"))
-            for key, placeholder, val in [
-                ("private", "Private repository", self.private_repo),
-                ("public", "Public repository", self.public_repo),
-                ("token", "GitHub token", self.github_token),
-                ("catalog", "URL catalog.json", self.catalog_url),
-            ]:
-                edit = QLineEdit(val)
-                edit.setPlaceholderText(placeholder)
-                if key == "token":
-                    edit.setEchoMode(QLineEdit.Password)
-                setattr(self, "inp_" + key, edit)
-                l.addWidget(edit)
-            l.addWidget(self.button("Сохранить и обновить", self.save_github_settings))
+        self.admin_settings = QWidget()
+        l.addWidget(self.admin_settings)
+        self.admin_settings.setVisible(self.is_dev)
+        group = QVBoxLayout(self.admin_settings)
+        group.setContentsMargins(0, 0, 0, 0)
+        group.setSpacing(10)
+        self.drafts_link = self.button("", lambda: self.go(self.admin_tab_index))
+        self.builder_link = self.button("", lambda: self.go(self.custom_tab_index))
+        self.sign_out = self.button("", self.toggle_admin_mode, "danger")
+        for link in (self.drafts_link, self.builder_link, self.sign_out):
+            group.addWidget(link)
+        group.addWidget(self.label("GitHub · firmware/catalog.json", "sub"))
+        for key, placeholder, val in [
+            ("cards", "Каталог · owner/repo", self.settings.get("cards_repo", "")),
+            (
+                "branch",
+                "Ветка каталога",
+                self.settings.get("cards_branch", "android-ui-refresh"),
+            ),
+            ("cards_token", "Токен каталога на этот сеанс", ""),
+        ]:
+            field = QLineEdit(val)
+            field.setPlaceholderText(placeholder)
+            if key == "cards_token":
+                field.setEchoMode(QLineEdit.Password)
+            setattr(self, "inp_" + key, field)
+            group.addWidget(field)
+        group.addWidget(self.button("Повторить отправку", self.retry_cards))
+        group.addWidget(self.label("GitHub · сборки и загрузки", "sub"))
+        for key, placeholder, val in [
+            ("private", "Private repository", self.private_repo),
+            ("public", "Public repository", self.public_repo),
+            ("token", "GitHub token", self.github_token),
+            ("catalog", "URL catalog.json", self.catalog_url),
+        ]:
+            edit = QLineEdit(val)
+            edit.setPlaceholderText(placeholder)
+            if key == "token":
+                edit.setEchoMode(QLineEdit.Password)
+            setattr(self, "inp_" + key, edit)
+            group.addWidget(edit)
+        group.addWidget(self.button("Сохранить и обновить", self.save_github_settings))
         l.addStretch()
         l.addWidget(self.label("Wynonaha Flasher   /   ESP32", "sub"))
 
@@ -1007,26 +1076,51 @@ class Phone:
             self, "GitHub", message
         )
 
+    def attach_role_pages(self):
+        # Keep the settings widget alive across keyboard and role changes.
+        self.inp_token.setText(self.github_token)
+        if self.role_pages:
+            for page, title in self.role_pages:
+                self.tabs.addTab(page, title)
+            self.role_pages.clear()
+        else:
+            self.create_admin_tab()
+            self.tabs.addTab(QWidget(), "Кастом")
+        self.admin_tab_index = 4
+        self.custom_tab_index = 5
+
     def toggle_admin_mode(self):
+        from app.main import ADMIN_FLAG_FILE
+
         if self.busy:
             return
         self.go(0)
+        self.is_dev = not self.is_dev
         if self.is_dev:
+            self.attach_role_pages()
+        else:
             self.inp_cards_token.clear()
-            self.preview_timer.stop()
-            self.preview_timer.deleteLater()
-        super().toggle_admin_mode()
-        # The base class appends settings after the two privileged tabs.
-        self.tabs.tabBar().moveTab(self.tabs.indexOf(self._settings_tab), 3)
-        if self.is_dev:
-            self.admin_tab_index = 4
-            self.custom_tab_index = 5
-            self.custom_monitor_status.hide()
+            self.inp_token.clear()
+            self.stop_custom_monitor()
+            for i in (self.admin_tab_index, self.custom_tab_index):
+                self.role_pages.append((self.tabs.widget(i), self.tabs.tabText(i)))
+            for i in (self.custom_tab_index, self.admin_tab_index):
+                self.tabs.removeTab(i)
+            self.admin_tab_index = self.custom_tab_index = -1
+        self.admin_settings.setVisible(self.is_dev)
         self.apply_language()
         self._update_theme_buttons()
-        self.fit_controls()
-        if self.is_dev:
-            self.go(self.admin_tab_index)
+        self.load_catalog()
+        self.go(self.admin_tab_index if self.is_dev else 0)
+        try:
+            if self.is_dev:
+                Path(ADMIN_FLAG_FILE).write_text("admin", encoding="utf-8")
+            else:
+                Path(ADMIN_FLAG_FILE).unlink(missing_ok=True)
+        except OSError:
+            self.status_label.setText(
+                self.text_for("Режим не сохранён", "Mode not saved")
+            )
 
     def apply_language(self):
         tr = self.text_for
@@ -1256,6 +1350,20 @@ class Phone:
         if self.busy:
             return
         QApplication.inputMethod().hide()
+        if i >= 4 and not self.is_dev:
+            return
+        if self.is_dev and i == self.custom_tab_index and not self.builder_ready:
+            placeholder = self.tabs.widget(i)
+            self.tabs.removeTab(i)
+            placeholder.deleteLater()
+            self.create_custom_tab()
+            self.custom_monitor_status.hide()
+            self.builder_ready = True
+        if self.builder_ready:
+            if i == self.custom_tab_index and self.is_dev:
+                self.preview_timer.start()
+            else:
+                self.preview_timer.stop()
         self.tabs.setCurrentIndex(i)
         self.fit_controls()
         self.sync_nav()

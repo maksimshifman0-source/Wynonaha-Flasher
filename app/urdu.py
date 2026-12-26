@@ -177,3 +177,4 @@ UR.update(
         "Could not save copy.": "نقل محفوظ نہیں ہو سکی۔",
     }
 )
+UR["Phone view"] = "فون پر منظر"
