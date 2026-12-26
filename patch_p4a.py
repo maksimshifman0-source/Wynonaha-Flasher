@@ -46,3 +46,8 @@ if 'self.set_value("app", "p4a.hook",' not in src:
 
 base.write_text(src)
 print("patched:", base)
+
+# Generate the embedded Android metadata from the same revision as the GitHub catalog.
+root = pathlib.Path(__file__).resolve().parent
+catalog = (root / "firmware/catalog.json").read_text(encoding="utf-8")
+(root / "app/catalog_data.py").write_text("CATALOG_JSON = " + repr(catalog) + "\n", encoding="utf-8")

@@ -234,6 +234,15 @@ jobs:
           test $(stat -c%s "$PS_WHEEL") -gt 10000000
           ls -la
 
+      - name: Bundle the ESP32-S3 USB status example
+        working-directory: examples/USBStatus
+        run: |
+          python -m venv "$RUNNER_TEMP/status-pio"
+          "$RUNNER_TEMP/status-pio/bin/pip" install platformio==6.1.18
+          "$RUNNER_TEMP/status-pio/bin/pio" run
+          python package.py
+          mv .pio "$RUNNER_TEMP/status-build"
+
       - name: Prepare entry point
         run: cp run.py main.py
 

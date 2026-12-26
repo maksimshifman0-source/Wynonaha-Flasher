@@ -5,8 +5,8 @@ UR = {
     "Stream paused": "سلسلہ رک گیا",
     "Save log": "لاگ محفوظ کریں",
     "Could not save log": "لاگ محفوظ نہیں ہو سکا",
-    "Receiving text. Open Logs. Controls require BoardStatus.": "متن موصول ہو رہا ہے۔ لاگز کھولیں۔ کنٹرول کے لیے BoardStatus ضروری ہے۔",
-    "Waiting for BoardStatus, JPEG or PNG.": "BoardStatus، JPEG یا PNG کا انتظار ہے۔",
+    "Receiving text. Open Logs.": "متن موصول ہو رہا ہے۔ لاگز کھولیں۔",
+    "Waiting for image…": "تصویر کا انتظار ہے۔",
     "OK to view selected area": "منتخب حصہ دیکھنے کے لیے OK دبائیں",
     "Back for full frame": "مکمل تصویر کے لیے واپس جائیں",
     "Arrows select an area on this phone": "فون پر حصہ منتخب کرنے کے لیے تیر دبائیں",
@@ -151,6 +151,17 @@ UR.update(
         "Hold BOOT, tap RESET and release BOOT. This app cannot reinstall firmware.": "BOOT تھام کر RESET دبائیں اور BOOT چھوڑ دیں۔ اس ایپ سے فرم ویئر دوبارہ انسٹال نہیں ہو سکتا۔",
         "View Bruce screen": "Bruce اسکرین دیکھیں",
         "Stop mirror": "دیکھنا بند کریں",
-        "Waiting for Bruce screen. Firmware must support display.": "Bruce اسکرین کا انتظار ہے۔ فرم ویئر میں display کی سہولت ضروری ہے۔",
+        "Waiting for Bruce screen…": "Bruce اسکرین کا انتظار ہے۔",
+    }
+)
+UR.update(
+    {
+        "ESP32-S3 · BOOT mode": "ESP32-S3 · BOOT موڈ",
+        "Flash USB Status only · erase ESP32-S3": "صرف USB Status لکھیں · ESP32-S3 مٹائیں",
+        "Built-in diagnostics · uptime and free RAM in Logs.": "تشخیص · چلنے کا وقت اور خالی میموری لاگز میں۔",
+        "Hold BOOT, tap RESET and release BOOT. Back up your data first.": "پہلے ڈیٹا کی نقل بنا لیں۔ BOOT دبا کر RESET دبائیں اور BOOT چھوڑیں۔",
+        "USB Status verified. Press RESET and open Logs.": "USB Status کی تصدیق ہوگئی۔ RESET دبائیں اور لاگز کھولیں۔",
+        "USB Status not verified. Check power and try BOOT again.": "تصدیق ناکام۔ بجلی چیک کریں اور BOOT دوبارہ آزمائیں۔",
+        "Allow USB and retry.": "USB کی اجازت دیں اور دوبارہ کوشش کریں۔",
     }
 )

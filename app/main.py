@@ -3120,12 +3120,17 @@ class MainWindow(QMainWindow):
             return
         with open(catalog_path, "r", encoding="utf-8") as f:
             data = json.load(f)
+        if IS_ANDROID:
+            before = [dict(card) for card in data["firmwares"]]
         data["firmwares"] = [i for i in data["firmwares"] if i.get("id") != fw.get("id")]
         with open(catalog_path, "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False, indent=2)
         self.load_catalog()
-        from app.git_sync import sync_firmware
-        ok, msg = sync_firmware("Обновление прошивок")
+        if IS_ANDROID:
+            ok, msg = self.sync_cards(before, data["firmwares"])
+        else:
+            from app.git_sync import sync_firmware
+            ok, msg = sync_firmware("Обновление прошивок")
         if ok:
             self.status_label.setText(msg)
             QMessageBox.information(self, "Готово", f"Черновик удалён.\n{msg}")
@@ -3371,6 +3376,8 @@ class MainWindow(QMainWindow):
         catalog_path = os.path.join(FIRMWARE_DIR, "catalog.json")
         with open(catalog_path, "r", encoding="utf-8") as f:
             data = json.load(f)
+        if IS_ANDROID:
+            before = [dict(card) for card in data["firmwares"]]
         for f in data["firmwares"]:
             if f["id"] == fw["id"]:
                 f["status"] = "published"
@@ -3378,8 +3385,11 @@ class MainWindow(QMainWindow):
         with open(catalog_path, "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False, indent=2)
         self.load_catalog()
-        from app.git_sync import sync_firmware
-        ok, msg = sync_firmware(f"Добавлена прошивка: {fw.get('name', 'без названия')}")
+        if IS_ANDROID:
+            ok, msg = self.sync_cards(before, data["firmwares"])
+        else:
+            from app.git_sync import sync_firmware
+            ok, msg = sync_firmware(f"Добавлена прошивка: {fw.get('name', 'без названия')}")
         if ok:
             self.status_label.setText(msg)
             QMessageBox.information(self, "Готово", f"Опубликовано!\n{msg}")
@@ -3399,6 +3409,8 @@ class MainWindow(QMainWindow):
         if not os.path.exists(catalog_path): return
         with open(catalog_path, "r", encoding="utf-8") as f:
             data = json.load(f)
+        if IS_ANDROID:
+            before = [dict(card) for card in data["firmwares"]]
         for fw_ in data["firmwares"]:
             if fw_["id"] == self.selected_fw["id"]:
                 fw_["status"] = "draft"
@@ -3407,8 +3419,11 @@ class MainWindow(QMainWindow):
             json.dump(data, f, ensure_ascii=False, indent=2)
         self.selected_fw = None
         self.load_catalog()
-        from app.git_sync import sync_firmware
-        ok, msg = sync_firmware("Обновление прошивок")
+        if IS_ANDROID:
+            ok, msg = self.sync_cards(before, data["firmwares"])
+        else:
+            from app.git_sync import sync_firmware
+            ok, msg = sync_firmware("Обновление прошивок")
         if ok:
             self.status_label.setText(msg)
             QMessageBox.information(self, "Готово", f"Переведено в черновики.\n{msg}")
@@ -3477,6 +3492,8 @@ class MainWindow(QMainWindow):
             catalog_path = os.path.join(FIRMWARE_DIR, "catalog.json")
             with open(catalog_path, "r", encoding="utf-8") as f:
                 data = json.load(f)
+            if IS_ANDROID:
+                before = [dict(card) for card in data["firmwares"]]
 
             for i, item in enumerate(data["firmwares"]):
                 if item["id"] == self.selected_fw["id"]:
@@ -3488,8 +3505,11 @@ class MainWindow(QMainWindow):
 
             self.selected_fw_id = updated_card["id"]
             self.load_catalog()
-            from app.git_sync import sync_firmware
-            ok, msg = sync_firmware("Обновление прошивок")
+            if IS_ANDROID:
+                ok, msg = self.sync_cards(before, data["firmwares"])
+            else:
+                from app.git_sync import sync_firmware
+                ok, msg = sync_firmware("Обновление прошивок")
             if ok:
                 self.status_label.setText(msg)
                 QMessageBox.information(self, "Готово", f"Прошивка обновлена.\n{msg}")
@@ -3507,12 +3527,17 @@ class MainWindow(QMainWindow):
         catalog_path = os.path.join(FIRMWARE_DIR, "catalog.json")
         with open(catalog_path, "r", encoding="utf-8") as f:
             data = json.load(f)
+        if IS_ANDROID:
+            before = [dict(card) for card in data["firmwares"]]
         data["firmwares"] = [item for item in data["firmwares"] if item["id"] != self.selected_fw["id"]]
         with open(catalog_path, "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False, indent=2)
         self.load_catalog()
-        from app.git_sync import sync_firmware
-        ok, msg = sync_firmware("Обновление прошивок")
+        if IS_ANDROID:
+            ok, msg = self.sync_cards(before, data["firmwares"])
+        else:
+            from app.git_sync import sync_firmware
+            ok, msg = sync_firmware("Обновление прошивок")
         if ok:
             self.status_label.setText(msg)
             QMessageBox.information(self, "Готово", f"Удалено.\n{msg}")
@@ -3721,6 +3746,10 @@ class MainWindow(QMainWindow):
             private = self.personal.items
             entries = [item for item in entries if item.get("id") not in private]
             entries.extend(private.values())
+            from app import usb_erase
+            if usb_erase.status_image is not None:
+                entries = [item for item in entries if item.get("id") != usb_erase.DEMO["id"]]
+                entries.insert(0,dict(usb_erase.DEMO))
 
         for fw in DANUTZ_FIRMWARES:
             if fw.get("id") not in local_ids:
@@ -3767,7 +3796,10 @@ class MainWindow(QMainWindow):
             private_path = self.personal.path(fw) if IS_ANDROID else None
             bin_path = private_path or os.path.join(FIRMWARE_DIR, catalog_info.local_name(fw))
             local_file = not fw.get("stub") and os.path.isfile(bin_path)
-            if local_file:
+            if IS_ANDROID and fw == usb_erase.DEMO and usb_erase.status_image is not None:
+                local_file = True
+                item_text += f" · {usb_erase.status_image.SIZE / 1048576:.1f} МБ"
+            elif local_file:
                 item_text += f" · {os.path.getsize(bin_path) / (1024 * 1024):.1f} МБ"
             elif fw.get("size"):
                 try:

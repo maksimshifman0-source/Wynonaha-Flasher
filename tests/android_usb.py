@@ -1,6 +1,8 @@
 """Simulate the Android activity protocol on a private local socket."""
 
 import json
+import zlib, base64, hashlib
+from types import SimpleNamespace
 import os
 from pathlib import Path
 import socket
@@ -216,8 +218,10 @@ with tempfile.TemporaryDirectory() as tmp, patch.dict(
     def rom(s, data):
         op = data[2]
         calls.append(op)
-        status = bytes(2 if op == 208 else 4)
+        status = bytes(2 if op in (16, 17, 19, 208) else 4)
         result = struct.pack("<IB7xI4x", flags, crypt, chip) if op == 20 else b""
+        if op == 19:
+            result = digest
         if op == 208 and disconnect:
             raise OSError()
         reply = struct.pack("<BBHI", 1, op, len(result + status), 0) + result + status
@@ -244,5 +248,28 @@ with tempfile.TemporaryDirectory() as tmp, patch.dict(
                 w.flash_worker.error,
                 disconnect,
             )
+    test_data = b"demo" * 100
+    demo = SimpleNamespace(
+        DATA=base64.b64encode(zlib.compress(test_data)),
+        SIZE=len(test_data),
+        SHA256=hashlib.sha256(test_data).hexdigest(),
+        MD5=hashlib.md5(test_data).digest(),
+    )
+    with patch.object(usb_erase, "status_image", demo), patch.object(
+        QMessageBox, "question", return_value=QMessageBox.Yes
+    ), patch.object(usb_erase, "exchange", side_effect=rom):
+        w.go(0)
+        w.search_edit.setText("Wynonaha USB Status")
+        w.load_catalog()
+        w.catalog_list.setCurrentRow(0)
+        w.go(1)
+        until(w.btn_flash.isEnabled)
+        assert w.selected_fw == usb_erase.DEMO
+        for digest in (bytes(16), demo.MD5):
+            calls.clear()
+            w.btn_flash.click()
+            until(lambda: not w.busy)
+            assert calls[-4:] == [208, 16, 17, 19], calls
+            assert w.flash_worker.success == (digest == demo.MD5)
     w.close()
 print("USB selection, permission, monitor, TX/RX and unplug passed")

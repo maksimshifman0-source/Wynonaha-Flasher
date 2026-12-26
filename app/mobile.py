@@ -299,6 +299,7 @@ class Phone:
         self.host_usb = bool(os.getenv("ANDROID_ARGUMENT") or os.getenv("WYNONAHA_USB"))
         self.usb_devices = None
         self.host_error = ""
+        self.pending_cards = self.settings.setdefault("pending_cards", {})
         self.pending_usb = None
         self.usb_failed = False
         self.permission_timer = QTimer(self)
@@ -644,19 +645,19 @@ class Phone:
             )
         if worker.mirroring:
             return tr(
-                "Ожидание экрана Bruce. Нужна поддержка display в прошивке.",
-                "Waiting for Bruce screen. Firmware must support display.",
+                "Ожидание экрана Bruce…",
+                "Waiting for Bruce screen…",
             )
         if not worker.received:
             return tr("Порт открыт. Данных пока нет.", "Port open. No data yet.")
         if worker.text_stream:
             return tr(
-                "Поступает текст. Откройте «Логи». Для управления нужна прошивка BoardStatus.",
-                "Receiving text. Open Logs. Controls require BoardStatus.",
+                "Поступает текст. Откройте «Логи».",
+                "Receiving text. Open Logs.",
             )
         return tr(
-            "Ожидание кадра BoardStatus, JPEG или PNG.",
-            "Waiting for BoardStatus, JPEG or PNG.",
+            "Ожидание изображения…",
+            "Waiting for image…",
         )
 
     def press_board(self, key):
@@ -927,6 +928,24 @@ class Phone:
             self.sign_out = self.button("", self.toggle_admin_mode, "danger")
             for link in (self.drafts_link, self.builder_link, self.sign_out):
                 l.addWidget(link)
+            l.addWidget(self.label("GitHub · firmware/catalog.json", "sub"))
+            for key, placeholder, val in [
+                ("cards", "Каталог · owner/repo", self.settings.get("cards_repo", "")),
+                (
+                    "branch",
+                    "Ветка каталога",
+                    self.settings.get("cards_branch", "android-ui-refresh"),
+                ),
+                ("cards_token", "Токен каталога на этот сеанс", ""),
+            ]:
+                field = QLineEdit(val)
+                field.setPlaceholderText(placeholder)
+                if key == "cards_token":
+                    field.setEchoMode(QLineEdit.Password)
+                setattr(self, "inp_" + key, field)
+                l.addWidget(field)
+            l.addWidget(self.button("Повторить отправку", self.retry_cards))
+            l.addWidget(self.label("GitHub · сборки и загрузки", "sub"))
             for key, placeholder, val in [
                 ("private", "Private repository", self.private_repo),
                 ("public", "Public repository", self.public_repo),
@@ -943,11 +962,50 @@ class Phone:
         l.addStretch()
         l.addWidget(self.label("Wynonaha Flasher   /   ESP32", "sub"))
 
+    def save_github_settings(self):
+        self.settings["cards_repo"] = self.inp_cards.text().strip()
+        self.settings["cards_branch"] = self.inp_branch.text().strip()
+        super().save_github_settings()
+
+    def sync_cards(self, before, after):
+        from app.catalog_sync import send
+
+        if not self.is_dev:
+            return False, "Требуется режим администратора."
+        current = {item["id"]: item for item in after}
+        if len(current) > len(before):
+            return False, "Новая карточка сохранена локально."
+        for item in before:
+            key = item["id"]
+            new = current.get(key)
+            if item != new:
+                base = self.pending_cards.get(key, [item])[0]
+                if new == base:
+                    self.pending_cards.pop(key, None)
+                else:
+                    self.pending_cards[key] = [base, new]
+        self.save_settings()
+        result = send(self)
+        self.save_settings()
+        return result
+
+    def retry_cards(self):
+        if not self.is_dev:
+            return
+        from app.catalog_sync import send
+
+        ok, message = send(self)
+        self.save_settings()
+        (QMessageBox.information if ok else QMessageBox.warning)(
+            self, "GitHub", message
+        )
+
     def toggle_admin_mode(self):
         if self.busy:
             return
         self.go(0)
         if self.is_dev:
+            self.inp_cards_token.clear()
             self.preview_timer.stop()
             self.preview_timer.deleteLater()
         super().toggle_admin_mode()
@@ -1360,7 +1418,7 @@ class Phone:
             )
         )
         private = bool(self.personal.path(fw))
-        if private:
+        if private or fw == usb_erase.DEMO:
             for button in (
                 self.btn_to_draft,
                 self.btn_del_selected,
@@ -1368,7 +1426,7 @@ class Phone:
             ):
                 button.hide()
             self.card_modules.hide()
-            if not fw.get("merged"):
+            if private and not fw.get("merged"):
                 self.card_desc.setText(
                     tr(
                         "Файл сохранён. Для записи с адреса 0 нужен объединённый образ ESP32 с загрузчиком и таблицей разделов.",
@@ -1390,6 +1448,13 @@ class Phone:
         )
         self.btn_fav.setIcon(self.stars[self.selected_fw_id in self.favorites])
         self.source.setText(self.firmware_source(fw))
+        if fw == usb_erase.DEMO:
+            self.source.setText(
+                tr(
+                    "Встроенная диагностика · время работы и свободная память в «Логах».",
+                    "Built-in diagnostics · uptime and free RAM in Logs.",
+                )
+            )
         if not self.busy:
             self.status_label.hide()
         if current.toolTip() and self.selected_port:
@@ -1587,11 +1652,20 @@ class Phone:
         self.monitor_status.setText(message)
         erase = usb_erase.supported(d)
         self.btn_erase.setEnabled(erase and not self.busy)
+        demo = self.selected_fw == usb_erase.DEMO and usb_erase.status_image is not None
+        self.btn_flash.setEnabled(erase and demo and not self.busy)
         self.chip_label.setText(
             android_usb.label(d)
             + " · "
             + (
-                tr("Стирание ESP32-S3 · режим BOOT", "ESP32-S3 erase · BOOT mode")
+                (
+                    tr("ESP32-S3 · режим BOOT", "ESP32-S3 · BOOT mode")
+                    if demo
+                    else tr(
+                        "Запись только для USB Status · стирание ESP32-S3",
+                        "Flash USB Status only · erase ESP32-S3",
+                    )
+                )
                 if erase
                 else tr(
                     "Запись и стирание недоступны", "Writing and erasing unavailable"
@@ -1762,12 +1836,22 @@ class Phone:
         self.update_flash_button()
 
     def do_flash(self):
+        if self.host_usb:
+            if (
+                self.selected_fw == usb_erase.DEMO
+                and usb_erase.status_image is not None
+            ):
+                self.usb_action(True)
+            return
         self.operation(super().do_flash)
 
     def do_erase(self):
         if not self.host_usb:
             self.operation(super().do_erase)
             return
+        self.usb_action(False)
+
+    def usb_action(self, install):
         d = self.usb_device()
         if self.busy or not usb_erase.supported(d):
             return
@@ -1776,35 +1860,51 @@ class Phone:
             try:
                 android_usb.request_access(d["id"])
                 text = self.text_for(
-                    "Разрешите USB и снова нажмите «Стереть».",
-                    "Allow USB and tap Erase again.",
+                    "Разрешите USB и повторите действие.",
+                    "Allow USB and retry.",
                 )
             except OSError:
                 text = self.text_for("Нет доступа к USB", "USB access denied")
             self.status_label.setText(text)
             self.status_label.show()
             return
-        if self.confirm_board_action(None) != QMessageBox.Yes or self.usb_device() != d:
+        if (
+            self.confirm_board_action(usb_erase.DEMO if install else None)
+            != QMessageBox.Yes
+            or self.usb_device() != d
+        ):
             return
-        self.operation(self.start_usb_erase)
+        self.operation(lambda: self.start_usb_erase(d["id"], install))
 
-    def start_usb_erase(self):
+    def start_usb_erase(self, device, install):
         self.pending_usb = None
         self.stop_monitor()
         self.flash_log.clear()
-        self.flash_worker = usb_erase.S3Erase(self.usb_device()["id"])
+        self.flash_worker = usb_erase.S3Erase(device, install)
         self.flash_worker.stage.connect(self.erase_stage)
         self.flash_worker.finished.connect(self.finish_usb_erase)
         self.flash_worker.start()
 
     def erase_stage(self, stage):
-        self.status_label.setText(self.text_for("Стирание…", stage))
+        self.status_label.setText(
+            stage
+            if stage.startswith("USB Status")
+            else self.text_for("Стирание…", stage)
+        )
 
     def finish_usb_erase(self):
         job = self.flash_worker
         self.on_erase_done(job.success)
+        if job.success and job.install_status:
+            self.status_label.setText(
+                self.text_for(
+                    "USB Status проверен. Нажмите RESET и откройте «Логи».",
+                    "USB Status verified. Press RESET and open Logs.",
+                )
+            )
         if not job.success:
             messages = {
+                usb_erase.WRITE_FAILED: "Запись USB Status не подтверждена. Проверьте питание и повторите в BOOT.",
                 usb_erase.BOOT: "Зажмите BOOT, нажмите RESET, отпустите BOOT и переподключите USB.",
                 usb_erase.REFUSED: "Нужна ESP32-S3 без защиты в режиме загрузчика. Стирание отменено.",
                 usb_erase.UNKNOWN: "Стирание не подтверждено. Проверьте USB и питание платы.",
@@ -1829,11 +1929,11 @@ class Phone:
             target
             + (
                 tr(
-                    "Удерживая BOOT, нажмите RESET и отпустите BOOT. Восстановление прошивки с телефона недоступно.",
-                    "Hold BOOT, tap RESET and release BOOT. This app cannot reinstall firmware.",
+                    "Удерживая BOOT, нажмите RESET и отпустите BOOT. Сохраните резервную копию заранее.",
+                    "Hold BOOT, tap RESET and release BOOT. Back up your data first.",
                 )
                 + "\n"
-                if self.host_usb and not fw
+                if self.host_usb
                 else ""
             )
             + self.chip_label.text()
