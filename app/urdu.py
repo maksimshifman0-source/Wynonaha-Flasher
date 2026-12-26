@@ -1,6 +1,7 @@
 """Urdu strings for the Android interface. Model and protocol names stay unchanged."""
 
 UR = {
+    "Waiting for Android USB permission…": "اینڈرائیڈ کی USB اجازت کا انتظار ہے…",
     "Android could not open the USB device.": "اینڈرائیڈ USB آلہ نہیں کھول سکا۔",
     "Port unavailable. Close other USB apps.": "پورٹ دستیاب نہیں۔ دوسری USB ایپس بند کریں۔",
     "View only": "صرف دیکھیں",

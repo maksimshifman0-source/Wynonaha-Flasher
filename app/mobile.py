@@ -347,6 +347,9 @@ class Phone:
         self.usb_failed = 0
         self.permission_timer = QTimer(self)
         self.permission_timer.setSingleShot(True)
+        self.monitor_permission = QTimer(self)
+        self.monitor_permission.setInterval(250)
+        self.monitor_permission.timeout.connect(self.check_monitor_permission)
         self.usb_scan = android_usb.Scan(self)
         self.usb_scan.result.connect(self.scan_result)
         if self.host_usb:
@@ -1441,6 +1444,9 @@ class Phone:
                 self.preview_timer.start()
             else:
                 self.preview_timer.stop()
+        if i != 2 and self.pending_usb is not None:
+            self.cancel_monitor_permission()
+            self.update_flash_button()
         self.tabs.setCurrentIndex(i)
         self.fit_controls()
         self.sync_nav()
@@ -1716,7 +1722,10 @@ class Phone:
 
     def switch_monitor(self):
         if self.host_usb:
-            if self.monitor_worker:
+            if self.pending_usb is not None:
+                self.cancel_monitor_permission()
+                self.update_flash_button()
+            elif self.monitor_worker:
                 self.stop_monitor()
                 self.update_flash_button()
             else:
@@ -1789,8 +1798,10 @@ class Phone:
                 else self.text_for("USB Host не поддерживается", "USB Host unavailable")
             )
         except (OSError, ValueError, KeyError):
-            devices = []
+            # A failed bridge request is not a USB detach event.
             self.host_error = self.text_for("Ошибка поиска USB", "USB scan failed")
+            self.monitor_status.setText(self.host_error)
+            return
         if devices != self.usb_devices:
             previous = self.port_combo.currentData()
             self.usb_devices = devices
@@ -1822,10 +1833,27 @@ class Phone:
                 self.pending_action = None
                 self.usb_action(project)
                 return
-        if not d or self.pending_usb != d["id"] or not self.permission_timer.isActive():
-            self.pending_usb = None
-        elif d["access"] and not self.monitor_worker:
+
+    def cancel_monitor_permission(self):
+        self.monitor_permission.stop()
+        self.pending_usb = None
+
+    def check_monitor_permission(self):
+        d = self.usb_device()
+        if (
+            not d
+            or self.pending_usb != d["id"]
+            or self.busy
+            or self.tabs.currentIndex() != 2
+            or not self.permission_timer.isActive()
+        ):
+            self.cancel_monitor_permission()
+            self.update_flash_button()
+        elif d["access"]:
+            self.cancel_monitor_permission()
             self.connect_usb()
+        else:
+            self.scan_host()
 
     def usb_device(self):
         return next(
@@ -1850,6 +1878,11 @@ class Phone:
         elif not d["driver"]:
             message = tr(
                 "USB найден. Нет драйвера порта.", "USB detected. No serial driver."
+            )
+        elif self.pending_usb is not None:
+            message = tr(
+                "Ожидание разрешения Android на USB…",
+                "Waiting for Android USB permission…",
             )
         elif not d["access"]:
             message = tr(
@@ -1904,12 +1937,15 @@ class Phone:
             if d
             else message
         )
+        if self.pending_usb is not None:
+            self.connect_button.setText(tr("Отмена", "Cancel"))
+            self.btn_refresh.setEnabled(False)
         self.connect_button.setEnabled(bool(d and d["driver"] and not self.busy))
         self.btn_send.setEnabled(bool(worker and worker.connected))
 
     def connect_usb(self):
         d = self.usb_device()
-        if not d or not d["driver"]:
+        if not d or not d["driver"] or self.busy or self.monitor_worker:
             return
         self.usb_failed = 0
         if not d["access"]:
@@ -1917,6 +1953,8 @@ class Phone:
                 android_usb.request_access(d["id"])
                 self.pending_usb = d["id"]
                 self.permission_timer.start(30000)
+                self.monitor_permission.start()
+                self.update_flash_button()
             except OSError:
                 self.monitor_status.setText(
                     self.text_for("Нет доступа к USB", "USB access denied")
@@ -1934,10 +1972,9 @@ class Phone:
 
     def refresh_ports(self):
         if self.host_usb:
-            worker = getattr(self, "monitor_worker", None)
-            if worker and worker.mirroring:
-                worker.refresh_mirror.set()
-            self.scan_host()
+            # Refresh only enumerates devices. It never writes to the serial port.
+            if self.pending_usb is None and not self.pending_action and not self.busy:
+                self.scan_host()
             return
         if self.busy or any(d.isRunning() for d in self.detectors):
             return
@@ -1964,7 +2001,7 @@ class Phone:
 
     def on_port_combo_changed(self, idx):
         if self.host_usb:
-            self.pending_usb = None
+            self.cancel_monitor_permission()
             self.usb_failed = 0
             self.stop_monitor()
             self.update_flash_button()
@@ -1983,6 +2020,7 @@ class Phone:
         ):
             event.ignore()
             return
+        self.cancel_monitor_permission()
         self._auto_scan_timer.stop()
         self.usb_scan.wait()
         super().closeEvent(event)
@@ -2024,6 +2062,7 @@ class Phone:
         if self.busy or any(d.isRunning() for d in self.detectors):
             return
         self.busy = True
+        self.cancel_monitor_permission()
         self._auto_scan_timer.stop()
         self.usb_scan.wait()
         self.update_flash_button()
@@ -2091,7 +2130,7 @@ class Phone:
         if self.busy or self.import_job or not usb_erase.supported(d):
             return
         if not d["access"]:
-            self.pending_usb = None
+            self.cancel_monitor_permission()
             try:
                 android_usb.request_access(d["id"])
                 self.pending_action = (d["id"], fw, project)

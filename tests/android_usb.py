@@ -116,10 +116,15 @@ with tempfile.TemporaryDirectory() as tmp, patch.dict(
     save("usb")
     w.connect_button.click()
     assert asked == [42]
+    assert not w.btn_refresh.isEnabled() and w.connect_button.text() == "Отмена"
+    w.connect_button.click()
+    assert w.pending_usb is None and not w.monitor_permission.isActive()
+    w._auto_scan_timer.stop()
+    w.connect_button.click()
     devices[0]["access"] = True
-    w.auto_scan_ports()
     until(lambda: "board connected" in w.monitor_log.toPlainText())
-    assert asked == [42] and not w.btn_erase.isEnabled()
+    assert asked == [42, 42] and not w.btn_erase.isEnabled()
+    w._auto_scan_timer.start()
     w.input_field.setPlainText("test")
     w.btn_send.click()
     until(lambda: messages == [b"test\n"])
@@ -199,8 +204,11 @@ with tempfile.TemporaryDirectory() as tmp, patch.dict(
     assert sent == messages
     original_worker = w.monitor_worker
     w.btn_refresh.click()
-    until(lambda: messages == sent + [b"display stop\n", b"display start\n"])
-    assert w.monitor_worker is original_worker
+    until(lambda: not w.usb_scan.isRunning())
+    w.scan_result(None)
+    QTest.qWait(250)
+    assert w.monitor_worker is original_worker and original_worker.connected
+    assert messages == sent
     w.monitor_modes[2].click()
     until(lambda: messages[-1] == b"display stop\n")
     chunks.append(b"returned\n")
