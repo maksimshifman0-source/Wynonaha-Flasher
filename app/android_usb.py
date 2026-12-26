@@ -9,6 +9,7 @@ import os
 import queue
 import socket
 import struct
+from threading import Event
 from PySide6.QtCore import QThread, Signal
 
 
@@ -79,10 +80,12 @@ class Monitor(QThread):
         self.baud = baud
         self.running = True
         self.messages = queue.Queue(64)
+        self.refresh_mirror = Event()
         self.set_viewing(False)
         self.connected = False
 
     def set_viewing(self, enabled):
+        self.refresh_mirror.clear()
         self.mirroring = False
         self.received = 0
         self.text_stream = False
@@ -122,7 +125,7 @@ class Monitor(QThread):
     def run(self):
         try:
             with channel() as s:
-                s.sendall(b"M" + struct.pack(">ii", self.device, self.baud))
+                s.sendall(b"V" + struct.pack(">ii", self.device, self.baud))
                 if read_exact(s, 1) != b"\x01":
                     return
                 self.connected = True
@@ -134,7 +137,10 @@ class Monitor(QThread):
                     if self.mirroring and canvas is None:
                         canvas = Canvas()
                         data = b"display start\n"
-                    elif canvas is not None and not self.mirroring:
+                    elif canvas is not None and (
+                        not self.mirroring or self.refresh_mirror.is_set()
+                    ):
+                        self.refresh_mirror.clear()
                         canvas = None
                         data = b"display stop\n"
                     else:

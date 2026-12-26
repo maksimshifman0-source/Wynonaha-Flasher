@@ -48,7 +48,7 @@ def handle(s):
             asked.append(device)
             s.sendall(b"\1")
             return
-        assert cmd == b"M" and device == 42
+        assert cmd == (b"M" if w.busy else b"V") and device == 42
         assert struct.unpack(">i", usb.read_exact(s, 4))[0] == 115200
         s.sendall(b"\1")
 
@@ -191,6 +191,10 @@ with tempfile.TemporaryDirectory() as tmp, patch.dict(
         w.pad_buttons[key].click()
     assert w.zoom == 1 and (w.focus_x, w.focus_y) == (2, 2)
     assert sent == messages
+    original_worker = w.monitor_worker
+    w.btn_refresh.click()
+    until(lambda: messages == sent + [b"display stop\n", b"display start\n"])
+    assert w.monitor_worker is original_worker
     w.monitor_modes[2].click()
     until(lambda: messages[-1] == b"display stop\n")
     chunks.append(b"returned\n")
@@ -220,6 +224,7 @@ with tempfile.TemporaryDirectory() as tmp, patch.dict(
     )
     w.auto_scan_ports()
     until(w.btn_erase.isEnabled)
+    assert not w.baud.isEnabled()
     with patch.object(QMessageBox, "question", return_value=QMessageBox.No):
         w.btn_erase.click()
     assert not w.busy and not w.btn_flash.isEnabled()

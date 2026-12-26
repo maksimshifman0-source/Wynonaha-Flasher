@@ -10,7 +10,7 @@ import tempfile
 import threading
 from unittest.mock import patch
 
-from PySide6.QtCore import QTimer
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QMessageBox
 from app import main, catalog_sync
 
@@ -92,13 +92,22 @@ with tempfile.TemporaryDirectory() as tmp, patch.object(
     win.go(1)
     assert win.selected_fw["id"] == catalog[0]["id"]
 
+    binary = Path(tmp, catalog[0]["bin"].removeprefix("firmware/"))
+    binary.parent.mkdir(parents=True, exist_ok=True)
+    binary.write_bytes(b"test")
+
     def edit():
-        editor = app.activeModalWidget()
+        win.btn_edit_selected.click()
+        editor = win.card_editor
         editor.desc_edit.setPlainText("Test edit")
         editor.accept()
 
-    QTimer.singleShot(50, edit)
-    win.btn_edit_selected.click()
+        QTest.qWait(100)
+        assert win.card_editor is None
+
+    with patch("app.generator.open", create=True) as opened:
+        edit()
+        opened.assert_not_called()
     assert "403" in warn.call_args.args[-1] and win.pending_cards
     assert "test-only" not in Path(tmp, "settings").read_text()
     server.deny = False
@@ -107,6 +116,24 @@ with tempfile.TemporaryDirectory() as tmp, patch.object(
     assert len(events) == 5 and events[-1].endswith("ref=" + "a" * 40)
     catalog[0]["description"] = "Test edit"
     assert json.loads(server.content) == original
+    win.inp_cards_token.clear()
+    win.btn_edit_selected.click()
+    win.card_editor.name_edit.setText("Renamed")
+    win.card_editor.accept()
+    QTest.qWait(100)
+    catalog[0]["name"] = "Renamed"
+    assert json.loads(Path(tmp, "catalog.json").read_bytes()) == original
+    assert win.pending_cards and len(events) == 5
+    assert win.selected_fw["name"] == "Renamed"
+    with patch("app.mobile.QSaveFile") as output:
+        output.return_value.open.return_value = False
+        output.return_value.errorString.return_value = "Disk full"
+        win.btn_edit_selected.click()
+        win.card_editor.name_edit.setText("Must not persist")
+        win.card_editor.accept()
+        QTest.qWait(100)
+        assert "Disk full" in warn.call_args.args[-1]
+        assert json.loads(Path(tmp, "catalog.json").read_bytes()) == original
     win.close()
 server.shutdown()
 server.server_close()

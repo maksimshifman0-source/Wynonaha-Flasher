@@ -1,5 +1,6 @@
 """Touch interface. Catalog data, workers, editor and authorization live in main."""
 
+import json
 import os
 import tempfile
 import zlib
@@ -13,7 +14,7 @@ from PySide6.QtWidgets import QInputDialog
 from PySide6.QtGui import QImageReader, QPainterPath
 from app import catalog_info, personal
 from PySide6.QtWidgets import QFileDialog
-from PySide6.QtCore import QFileInfo, QUrl, QFile, QIODevice
+from PySide6.QtCore import QFileInfo, QUrl, QFile, QIODevice, QSaveFile
 from app.touch_list import TouchList
 from app.urdu import UR
 
@@ -213,6 +214,20 @@ class CatalogRow(QStyledItemDelegate):
         fav = fw.get("id") in w.favorites
         w.stars[fav].paint(p, QRect(11 if rtl else r.right() - 34, y + 23, 22, 22))
         p.restore()
+
+
+def send_cards(window):
+    if window.pending_cards and not window.inp_cards_token.text().strip():
+        return (
+            False,
+            "Укажите токен каталога в настройках и нажмите «Повторить отправку».",
+        )
+    try:
+        from app.catalog_sync import send
+
+        return send(window)
+    except ImportError:
+        return False, "Модуль защищённого соединения с GitHub недоступен."
 
 
 class Phone:
@@ -1043,9 +1058,73 @@ class Phone:
         self.settings["cards_branch"] = self.inp_branch.text().strip()
         super().save_github_settings()
 
-    def sync_cards(self, before, after):
-        from app.catalog_sync import send
+    def edit_current_fw(self):
+        from app.main import AddFirmwareDialog, FIRMWARE_DIR
 
+        card = self.selected_fw
+        if (
+            not self.is_dev
+            or not card
+            or self.personal.path(card)
+            or getattr(self, "card_editor", None) is not None
+        ):
+            return
+        editor = AddFirmwareDialog(self, fw_data=dict(card), firmware_dir=FIRMWARE_DIR)
+        self.card_editor = editor
+        path = Path(FIRMWARE_DIR, "catalog.json")
+
+        def finish(result):
+            # Let Android dismiss the editor and keyboard before refreshing Qt widgets.
+            QTimer.singleShot(0, lambda: self.finish_card_edit(editor, path, result))
+
+        editor.finished.connect(finish)
+        editor.open()
+
+    def finish_card_edit(self, editor, path, accepted):
+        saved = False
+        try:
+            if not accepted or not self.is_dev:
+                return
+            updated = editor.get_data()
+            data = json.loads(path.read_text(encoding="utf-8"))
+            cards = data["firmwares"]
+            before = list(cards)
+            matches = [i for i, card in enumerate(cards) if card["id"] == updated["id"]]
+            if len(matches) != 1:
+                raise ValueError(
+                    "Карточка не найдена в локальном каталоге или ID повторяется."
+                )
+            cards[matches[0]] = updated
+            content = json.dumps(data, ensure_ascii=False, indent=2).encode()
+            output = QSaveFile(str(path))
+            if (
+                not output.open(QIODevice.WriteOnly)
+                or output.write(content) != len(content)
+                or not output.commit()
+            ):
+                raise OSError(output.errorString())
+            saved = True
+            self.selected_fw_id = updated["id"]
+            if updated["name"] != editor.fw_data["name"]:
+                blocked = self.search_edit.blockSignals(True)
+                self.search_edit.clear()
+                self.search_edit.blockSignals(blocked)
+            self.load_catalog()
+            ok, msg = self.sync_cards(before, cards)
+            self.status_label.setText(msg if ok else "Сохранено на телефоне. " + msg)
+            self.status_label.show()
+            if not ok and self.inp_cards_token.text().strip():
+                QMessageBox.warning(self, "Каталог", "Сохранено на телефоне. " + msg)
+        except Exception as error:
+            title = (
+                "Сохранено на телефоне" if saved else "Не удалось сохранить карточку"
+            )
+            QMessageBox.warning(self, title, str(error))
+        finally:
+            self.card_editor = None
+            editor.deleteLater()
+
+    def sync_cards(self, before, after):
         if not self.is_dev:
             return False, "Требуется режим администратора."
         current = {item["id"]: item for item in after}
@@ -1061,16 +1140,14 @@ class Phone:
                 else:
                     self.pending_cards[key] = [base, new]
         self.save_settings()
-        result = send(self)
+        result = send_cards(self)
         self.save_settings()
         return result
 
     def retry_cards(self):
         if not self.is_dev:
             return
-        from app.catalog_sync import send
-
-        ok, message = send(self)
+        ok, message = send_cards(self)
         self.save_settings()
         (QMessageBox.information if ok else QMessageBox.warning)(
             self, "GitHub", message
@@ -1762,6 +1839,7 @@ class Phone:
     def usb_status(self):
         tr = self.text_for
         d = self.usb_device()
+        self.baud.setEnabled(not d or (d["vid"], d["pid"]) != (0x303A, 0x1001))
         worker = getattr(self, "monitor_worker", None)
         if not d:
             message = self.host_error or tr(
@@ -1845,6 +1923,9 @@ class Phone:
 
     def refresh_ports(self):
         if self.host_usb:
+            worker = getattr(self, "monitor_worker", None)
+            if worker and worker.mirroring:
+                worker.refresh_mirror.set()
             self.scan_host()
             return
         if self.busy or any(d.isRunning() for d in self.detectors):

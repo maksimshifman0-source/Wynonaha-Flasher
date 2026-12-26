@@ -237,7 +237,10 @@ class AddFirmwareDialog(QDialog):
                 final_img_names.append(img_name)
 
         target_bin_path = os.path.join(self.firmware_dir, bin_name.removeprefix("firmware/"))
-        sha256 = hashlib.sha256(open(target_bin_path, "rb").read()).hexdigest() if os.path.exists(target_bin_path) else ""
+        sha256 = ""
+        if not (self.mobile_edit and not self.bin_path) and os.path.isfile(target_bin_path):
+            with open(target_bin_path, "rb") as binary:
+                sha256 = hashlib.sha256(binary.read()).hexdigest()
 
         fw_id = self.fw_data.get("id") if self.fw_data else self.name_edit.text().lower().replace(" ", "-") + "-" + self.version_edit.text()
         
