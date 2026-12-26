@@ -13,6 +13,45 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  inspect-android:
+    if: github.ref == 'refs/heads/android-ui-refresh' && contains(github.event.head_commit.message, '[apk-check]')
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51909713840
+          name: android-apk
+          path: current
+      - uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51896827520
+          name: android-apk
+          path: previous
+      - name: Check both builds
+        id: verify
+        run: |
+          set -euo pipefail
+          for folder in current previous; do
+            mapfile -t apks < <(find "$folder" -name '*.apk' -printf '%s %p\n' | sort -rn | cut -d' ' -f2-)
+            info=$(bash .github/check-apk.sh "${apks[0]}" | tail -1)
+            echo "$folder=$info" >> "$GITHUB_OUTPUT"
+            echo "## $folder · ${#apks[@]} APK files" >> "$GITHUB_STEP_SUMMARY"
+            if [[ "$folder" == current ]]; then
+              cp "${apks[0]}" Wynonaha-42036db-arm64.apk
+            fi
+          done
+      - name: Verified ${{ steps.verify.outputs.current }} vs ${{ steps.verify.outputs.previous }}
+        uses: actions/upload-artifact@v7
+        with:
+          path: Wynonaha-42036db-arm64.apk
+          archive: false
+
   windows:
     if: github.ref == 'refs/heads/main'
     runs-on: windows-latest
@@ -150,7 +189,7 @@ jobs:
 
 
   android:
-    if: github.ref == 'refs/heads/android-port' || github.ref == 'refs/heads/android-ui-refresh'
+    if: github.ref == 'refs/heads/android-port' || (github.ref == 'refs/heads/android-ui-refresh' && !contains(github.event.head_commit.message, '[apk-check]'))
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
