@@ -38,7 +38,15 @@ with tempfile.TemporaryDirectory() as tmp, patch.object(
     w.show()
     QTest.qWait(50)
     assert w.tabs.count() == 4 and w.tabs.currentIndex() == 0 and not w.is_dev
-    assert not w.btn_flash.isEnabled() and not w.btn_erase.isEnabled()
+    assert w.btn_flash.isEnabled() == bool(w.selected_fw)
+    assert not w.btn_erase.isEnabled()
+    with patch.object(main.QMessageBox, "warning") as notice, patch.object(main, "FlashWorker") as worker:
+        w.catalog_list.setCurrentRow(0)
+        assert w.btn_flash.isEnabled()
+        w.btn_flash.click()
+        notice.assert_called_once()
+        worker.assert_not_called()
+        assert not w.busy
     catalog = w.catalog_list
     assert catalog.count() == 122
     for width, height in [(640, 320), (320, 568), (360, 640), (430, 900), (390, 820)]:

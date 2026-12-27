@@ -1679,7 +1679,7 @@ class Phone:
             and not self.busy
             and not any(d.isRunning() for d in getattr(self, "detectors", []))
         )
-        self.btn_flash.setEnabled(bool(ready and self.selected_fw and self.available))
+        self.btn_flash.setEnabled(self.flash_click_ready())
         self.btn_erase.setEnabled(ready)
         self.btn_refresh.setEnabled(
             not self.busy
@@ -1829,6 +1829,7 @@ class Phone:
                 or self.tabs.currentIndex() != 1
             ):
                 self.pending_action = None
+                self.update_flash_button()
             elif d["access"]:
                 self.pending_action = None
                 self.usb_action(project)
@@ -1914,21 +1915,13 @@ class Phone:
             message = tr("USB доступен", "USB available")
         self.monitor_status.setText(message)
         erase = usb_erase.supported(d)
-        self.btn_erase.setEnabled(erase and not self.busy)
-        demo = bool(usb_erase.match(self.selected_fw, self.personal))
-        self.btn_flash.setEnabled(erase and demo and not self.busy)
+        self.btn_erase.setEnabled(erase and not self.busy and not self.pending_action)
+        self.btn_flash.setEnabled(self.flash_click_ready())
         self.chip_label.setText(
             android_usb.label(d)
             + " · "
             + (
-                (
-                    tr("ESP32-S3 · режим BOOT", "ESP32-S3 · BOOT mode")
-                    if demo
-                    else tr(
-                        "Запись этого BIN не поддерживается",
-                        "This BIN is not supported for writing",
-                    )
-                )
+                tr("Совместимость проверяется при запуске", "Compatibility checked on start")
                 if erase
                 else tr(
                     "Запись и стирание недоступны", "Writing and erasing unavailable"
@@ -2109,11 +2102,70 @@ class Phone:
         self._auto_scan_timer.start()
         self.update_flash_button()
 
+    def flash_click_ready(self):
+        # The button is an invitation to start the preflight, not a promise
+        # that the selected file can be written to the connected board.
+        return bool(
+            self.selected_fw
+            and not self.busy
+            and not self.import_job
+            and not self.pending_action
+        )
+
+    def flash_unavailable(self, message):
+        self.status_label.setText(message)
+        self.status_label.show()
+        self.flash_log.append(message)
+        QMessageBox.warning(
+            self, self.text_for("Прошивка недоступна", "Cannot flash"), message
+        )
+
     def do_flash(self):
+        if not self.flash_click_ready():
+            return
+        tr = self.text_for
+        if any(d.isRunning() for d in getattr(self, "detectors", [])):
+            self.flash_unavailable(tr(
+                "Дождитесь окончания определения устройства.",
+                "Wait for device detection to finish.",
+            ))
+            return
         if self.host_usb:
+            device = self.usb_device()
+            if not device:
+                self.flash_unavailable(tr(
+                    "Подключите ESP32 через USB OTG.",
+                    "Connect ESP32 via USB OTG.",
+                ))
+                return
+            if not usb_erase.supported(device):
+                self.flash_unavailable(tr(
+                    "Этот USB-интерфейс пока не поддерживает запись в Android-версии.",
+                    "This USB interface does not support writing in the Android build yet.",
+                ))
+                return
             project = usb_erase.match(self.selected_fw, self.personal)
-            if project:
-                self.usb_action(project)
+            if project is None:
+                self.flash_unavailable(tr(
+                    "Этот BIN пока не поддерживается USB-загрузчиком Android. "
+                    "Память платы не изменена.",
+                    "This BIN is not yet supported by the Android USB writer. "
+                    "Board memory has not been changed.",
+                ))
+                return
+            self.usb_action(project)
+            return
+        if not self.selected_port:
+            self.flash_unavailable(tr(
+                "Подключите ESP32 через USB OTG.",
+                "Connect ESP32 via USB OTG.",
+            ))
+            return
+        if not self.available:
+            self.flash_unavailable(tr(
+                "Нет доступного образа для записи. Проверьте файл и источник прошивки.",
+                "No supported image is available. Check the firmware file and source.",
+            ))
             return
         self.operation(super().do_flash)
 
@@ -2135,6 +2187,7 @@ class Phone:
                 android_usb.request_access(d["id"])
                 self.pending_action = (d["id"], fw, project)
                 self.permission_timer.start(30000)
+                self.update_flash_button()
                 text = self.text_for("Разрешите доступ к USB.", "Allow USB access.")
             except OSError:
                 text = self.text_for("Нет доступа к USB", "USB access denied")

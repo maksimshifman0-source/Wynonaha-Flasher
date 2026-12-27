@@ -249,7 +249,19 @@ with tempfile.TemporaryDirectory() as tmp, patch.dict(
     until(lambda: not w.monitor_worker)
     with patch.object(QMessageBox, "question", return_value=QMessageBox.No):
         w.btn_erase.click()
-    assert not w.busy and not w.btn_flash.isEnabled()
+    assert not w.busy
+    # A catalog entry can open preflight even when it cannot be written.
+    previous = w.selected_fw
+    w.selected_fw = {"id": "test-incompatible", "name": "Test image", "chip": "ESP32-S3"}
+    w.update_flash_button()
+    assert w.btn_flash.isEnabled()
+    with patch.object(QMessageBox, "warning") as notice, patch.object(usb_erase, "S3Erase") as writer:
+        w.btn_flash.click()
+        notice.assert_called_once()
+        writer.assert_not_called()
+        assert not w.busy
+    w.selected_fw = previous
+    w.update_flash_button()
     calls = []
     written = bytearray()
 

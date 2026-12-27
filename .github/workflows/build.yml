@@ -200,8 +200,10 @@ jobs:
           echo "Устанавливаю $ANDROID_REQ"
           pip install -r "$ANDROID_REQ"
 
-      - name: Check Python source
-        run: python -m py_compile app/main.py
+      - name: Check Python source and flash preflight
+        run: |
+          python -m py_compile app/main.py app/mobile.py app/urdu.py
+          python tests/android_flash_button.py
 
       - name: Cache NDK and SDK
         uses: actions/cache@v4

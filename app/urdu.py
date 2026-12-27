@@ -1,6 +1,12 @@
 """Urdu strings for the Android interface. Model and protocol names stay unchanged."""
 
 UR = {
+    "Compatibility checked on start": "شروع کرتے وقت مطابقت کی جانچ کی جائے گی",
+    "Cannot flash": "فرم ویئر لکھنا ممکن نہیں",
+    "Wait for device detection to finish.": "آلے کی شناخت مکمل ہونے کا انتظار کریں۔",
+    "This USB interface does not support writing in the Android build yet.": "اینڈرائیڈ ورژن میں یہ USB انٹرفیس ابھی فرم ویئر لکھنے کی سہولت نہیں دیتا۔",
+    "This BIN is not yet supported by the Android USB writer. Board memory has not been changed.": "اینڈرائیڈ USB رائٹر ابھی اس BIN کو سپورٹ نہیں کرتا۔ بورڈ کی میموری میں کوئی تبدیلی نہیں ہوئی۔",
+    "No supported image is available. Check the firmware file and source.": "کوئی قابلِ استعمال امیج دستیاب نہیں۔ فرم ویئر فائل اور ذریعہ چیک کریں۔",
     "Waiting for Android USB permission…": "اینڈرائیڈ کی USB اجازت کا انتظار ہے…",
     "Android could not open the USB device.": "اینڈرائیڈ USB آلہ نہیں کھول سکا۔",
     "Port unavailable. Close other USB apps.": "پورٹ دستیاب نہیں۔ دوسری USB ایپس بند کریں۔",
