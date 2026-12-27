@@ -8,6 +8,7 @@ import hashlib
 import json
 import operator
 import struct
+import types
 from functools import reduce
 from pathlib import Path
 from time import monotonic
@@ -60,13 +61,28 @@ def match(fw, library):
             and fw.get("chip") == "ESP32-S3"
         ):
             return card
+    if fw.get("chip") == "ESP32-S3" and fw.get("merged"):
+        return dict(fw, custom=True, local=local)
     return None
 
 
 def verified(card, local=None):
     image = next((image for project, image in projects() if project == card), None)
     if image is None:
-        raise ValueError("project")
+        if not card.get("custom"):
+            raise ValueError("project")
+        if local is None:
+            raise ValueError("image")
+        with local.open("rb") as source:
+            data = source.read()
+        if not data:
+            raise ValueError("image")
+        img = types.SimpleNamespace(
+            SIZE=len(data),
+            SHA256=hashlib.sha256(data).hexdigest(),
+            MD5=hashlib.md5(data).hexdigest(),
+        )
+        return img, data
     if local is None:
         data = zlib.decompress(base64.b64decode(image.DATA, validate=True))
     else:

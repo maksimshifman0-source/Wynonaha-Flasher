@@ -1617,6 +1617,8 @@ class Phone:
         )
         private = bool(self.personal.path(fw))
         project = usb_erase.match(fw, self.personal)
+        if project not in (usb_erase.DEMO, usb_erase.STOPWATCH):
+            project = None
         self.save_copy.setText(tr("Сохранить в «Мои»", "Save to Mine"))
         self.save_copy.setVisible(bool(project and not private))
         if private or project:
@@ -2201,6 +2203,21 @@ class Phone:
         ):
             return
         local = self.personal.path(fw) if project else None
+        if project is not None and local is None:
+            from app import catalog_info
+            from app.main import FIRMWARE_DIR
+            candidate = Path(FIRMWARE_DIR, catalog_info.local_name(fw))
+            if candidate.is_file():
+                local = candidate
+            else:
+                self.status_label.setText(
+                    self.text_for(
+                        "Файл прошивки не найден на устройстве. Добавьте BIN в «Мои» или скачайте его из каталога.",
+                        "Firmware file not found on device. Add the BIN to Mine or download it from the catalog.",
+                    )
+                )
+                self.status_label.show()
+                return
         self.operation(lambda: self.start_usb_erase(d["id"], project, local))
 
     def start_usb_erase(self, device, project, local):
