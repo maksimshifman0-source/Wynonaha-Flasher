@@ -49,7 +49,7 @@ jobs:
           path: dist/WynonahaFlasher-Setup-windows.exe
 
   linux:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
 
@@ -74,7 +74,7 @@ jobs:
 
   release:
     needs: [windows, linux]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Download Windows exe
         uses: actions/download-artifact@v4
