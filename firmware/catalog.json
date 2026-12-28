@@ -1666,6 +1666,21 @@
       "sha256": "a43d3a9e927e577c3ebf1d4facd7da6ca27d66cc6628cef4ee54a86fc2fecead",
       "status": "published",
       "stub": true
+    },
+    {
+      "id": "бин-сейчас-1",
+      "name": "бин сейчас",
+      "version": "1",
+      "chip": "ESP32-S3",
+      "form_factor": "Обычная",
+      "flash_size": "16MB",
+      "psram": "8MB",
+      "author": "wynonaha",
+      "description": "бин под экран 140 ",
+      "bin": "Bruce-smoochiee-n16r8.bin",
+      "wiring_images": [],
+      "sha256": "0bfd92986a7f4176a5ec4aacb09c117995bf1d576d209e19b39dc585f61b0a9e",
+      "status": "published"
     }
   ]
 }
