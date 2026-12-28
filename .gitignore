@@ -22,3 +22,4 @@ android-apk/*.log
 res/settings.json
 *.bak
 *.bak2
+windows-build/
